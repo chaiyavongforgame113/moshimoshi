@@ -8,7 +8,7 @@ import type { SignalLevel } from '@/lib/types'
 type Size = 'xs' | 'sm' | 'md' | 'lg'
 
 const SIZES: Record<Size, { bar: number; gap: number; h: number; text: string }> = {
-  xs: { bar: 3, gap: 2, h: 12, text: 'text-[11px]' },
+  xs: { bar: 3, gap: 2, h: 12, text: 'text-xs' },
   sm: { bar: 4, gap: 2, h: 16, text: 'text-xs' },
   md: { bar: 6, gap: 3, h: 22, text: 'text-sm' },
   lg: { bar: 10, gap: 5, h: 40, text: 'text-base' },

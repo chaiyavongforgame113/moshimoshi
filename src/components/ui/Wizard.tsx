@@ -27,8 +27,9 @@ import { leaveField } from './OwnOption'
  * "ข้ามไปก่อน"), onSkip? (clear that step's answer; runs before moving on).
  * Enter in a one-line input means Next (never in a textarea or while an IME is composing).
  * Each new step moves focus to its title and scrolls the wizard's top back into view.
- * The action row sticks to the bottom of the screen above the phone menu, or to the bottom
- * of a Sheet: `placement` finds out which by itself ('auto'), or say 'page' / 'sheet'.
+ * The action row sticks to the bottom of the screen above the phone menu (at the shell's
+ * --dock-bottom), or to the bottom of a Sheet: `placement` finds out which by itself ('auto'),
+ * or say 'page' / 'sheet'.
  */
 
 export interface WizardStep {
@@ -185,11 +186,13 @@ export function Wizard({ steps, step, onStep, onFinish, finishLabel, busy = fals
       <div
         className={
           inSheet
-            ? 'sticky bottom-[env(safe-area-inset-bottom)] z-10 mt-6 bg-linear-to-t from-cream from-60% to-transparent pt-5 pb-3 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[env(safe-area-inset-bottom)] after:bg-cream'
-            : 'sticky bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-20 mt-8 lg:bottom-5'
+            ? 'sticky bottom-0 z-10 mt-6 bg-linear-to-t from-cream from-60% to-transparent pt-5 pb-3 after:absolute after:inset-x-0 after:top-full after:h-[max(1.25rem,env(safe-area-inset-bottom))] after:bg-cream lg:after:h-6'
+            : 'sticky bottom-[var(--dock-bottom,calc(6.25rem+env(safe-area-inset-bottom)))] z-20 mt-8 lg:bottom-5'
         }
       >
-        <div className="glass flex flex-wrap items-center justify-between gap-2 rounded-[1.75rem] p-2">
+        {/* floats over the page: solid white with the lift shadow, never see-through. Always one row
+            (a second row would cover the field above): on phones Back is an icon circle and Next shrinks */}
+        <div className="flex items-center justify-between gap-2 rounded-[1.75rem] bg-white p-2 shadow-[inset_0_1.5px_0_rgb(255_255_255/0.95),var(--shadow-lift)]">
           {back && (
             <Button
               variant="secondary"
@@ -209,7 +212,7 @@ export function Wizard({ steps, step, onStep, onFinish, finishLabel, busy = fals
               onPointerDown={leaveField}
               onClick={skip}
               disabled={busy}
-              className="min-h-12 max-w-[5.75rem] shrink-0 rounded-full px-3 text-center font-display text-sm leading-tight font-semibold text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink disabled:opacity-45"
+              className="min-h-12 max-w-[5.75rem] shrink-0 rounded-full min-[375px]:max-w-none px-3 text-center font-display text-sm leading-tight font-semibold text-ink-soft transition-colors hover:bg-cream-2 hover:text-ink disabled:text-ink-faint"
             >
               {t('ข้ามไปก่อน', 'Skip for now')}
             </motion.button>
@@ -230,7 +233,8 @@ export function Wizard({ steps, step, onStep, onFinish, finishLabel, busy = fals
                   <ArrowRight size={18} strokeWidth={2.6} className="shrink-0 max-[400px]:hidden" aria-hidden />
                 )
               }
-              className={`min-w-0 ${ok ? '' : 'opacity-70 saturate-50'}`}
+              // not ready yet: the flat cream "disabled" look (it still answers a press with the hint)
+              className={`min-w-0 ${ok ? '' : 'bg-cream-3! text-ink-soft shadow-none!'}`}
             >
               <span className="min-w-0 truncate">{last ? (finishLabel ?? t('เสร็จแล้ว', 'Done')) : t('ถัดไป', 'Next')}</span>
             </Button>
@@ -314,7 +318,7 @@ function Progress({ step, total, reduce }: { step: number; total: number; reduce
         return (
           <motion.span
             key={n}
-            className="relative block overflow-hidden rounded-full bg-ink/10"
+            className="relative block overflow-hidden rounded-full bg-cream-3 shadow-[inset_0_1px_2px_rgb(201_120_90/0.15)]"
             style={{ flexBasis: 0 }}
             initial={false}
             animate={{ flexGrow: current ? 2.6 : 1, height: current ? 12 : 8 }}

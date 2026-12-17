@@ -109,8 +109,9 @@ function PickClip({ roomId, changing, onDone }: { roomId: string; changing: bool
         <label htmlFor={`${id}-link`} className="mb-1.5 block font-display text-sm font-semibold text-ink">
           {t('ลิงก์คลิป', 'Clip link')}
         </label>
-        <div className="flex min-h-12 items-center gap-2 rounded-2xl border border-line bg-white px-3 focus-within:ring-3 focus-within:ring-lavender">
-          <Link2 size={18} strokeWidth={2.4} className="shrink-0 text-ink-soft" aria-hidden />
+        {/* the search-field recipe: a white pill sunk softly, the focus ring on the whole pill */}
+        <div className="flex h-13 items-center gap-2.5 rounded-full bg-white pr-2 pl-4 ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-focus">
+          <Link2 size={20} strokeWidth={2.4} className="shrink-0 text-ink-soft" aria-hidden />
           <input
             ref={input}
             id={`${id}-link`}
@@ -151,7 +152,7 @@ function PickClip({ roomId, changing, onDone }: { roomId: string; changing: bool
 
       <div aria-live="polite">
         {blocked && (
-          <p className="flex items-start gap-1.5 rounded-2xl bg-white/80 p-3 text-sm text-ink">
+          <p className="flex items-start gap-1.5 rounded-[1.25rem] bg-white p-3 text-sm text-ink ring-1 ring-line/70">
             <CircleAlert size={16} strokeWidth={2.4} className="mt-0.5 shrink-0 text-coral-deep" aria-hidden />
             <span className="min-w-0">
               {t(
@@ -190,8 +191,8 @@ function ClipPreview({ video, preview }: { video: VideoRef; preview?: VideoPrevi
   const [broken, setBroken] = useState<string | null>(null)
   const title = preview?.title ?? (preview ? untitled(video.provider) : undefined)
   return (
-    <div className="flex items-center gap-3 rounded-3xl border border-line bg-white p-2.5 shadow-[var(--shadow-soft)]">
-      <span className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-2xl bg-cream-3 sm:w-36">
+    <div className="flex items-center gap-3 rounded-[1.25rem] bg-white p-2.5 ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
+      <span className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-[0.875rem] bg-cream-3 sm:w-36">
         {thumb && broken !== thumb ? (
           <img src={thumb} alt="" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 size-full object-cover" onError={() => setBroken(thumb)} />
         ) : (
@@ -212,8 +213,8 @@ function ClipPreview({ video, preview }: { video: VideoRef; preview?: VideoPrevi
         {preview?.author && <p className="truncate text-xs text-ink-soft">{preview.author}</p>}
         {video.startAt && (
           <p className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold text-ink">
-            <span className="inline-flex items-center gap-1 rounded-full bg-butter/50 px-2 py-0.5">
-              <Clock3 size={12} strokeWidth={2.6} aria-hidden />
+            <span className="inline-flex items-center gap-1 rounded-full bg-butter-light px-2 py-0.5">
+              <Clock3 size={14} strokeWidth={2.6} aria-hidden />
               {t(`เริ่มที่ ${formatClock(video.startAt)}`, `Starts at ${formatClock(video.startAt)}`)}
             </span>
           </p>

@@ -133,7 +133,7 @@ function RoomCard({ room, i, still }: { room: Room; i: number; still?: boolean }
   return (
     <Link
       to={`/app/rooms/${room.id}`}
-      className={`group relative block shrink-0 rounded-[1.75rem] border border-white bg-white p-4 shadow-[var(--shadow-soft)] transition-[translate,rotate,box-shadow] duration-300 ease-squish hover:-translate-y-1.5 hover:rotate-0 hover:shadow-[var(--shadow-lift)] focus-visible:rotate-0 ${
+      className={`group relative block shrink-0 rounded-[1.75rem] bg-white p-4 shadow-[var(--shadow-clay)] transition-[translate,rotate,scale,box-shadow] duration-300 ease-squish hover:-translate-y-1.5 hover:rotate-0 hover:shadow-[var(--shadow-lift)] focus-visible:rotate-0 active:scale-[0.97] ${
         still ? 'w-full' : 'w-[17rem] sm:w-[19rem]'
       } ${still ? '' : i % 2 ? 'rotate-[1.4deg]' : '-rotate-[1.2deg]'}`}
       style={{ backgroundImage: `linear-gradient(170deg, ${p.light} 0%, white 55%)` }}
@@ -144,7 +144,7 @@ function RoomCard({ room, i, still }: { room: Room; i: number; still?: boolean }
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate font-display text-lg font-semibold">{room.name}</span>
-          <span className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold text-ink">
+          <span className="tile mt-1 inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-ink">
             <span className="relative flex size-2">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />
               <span className="relative inline-flex size-2 rounded-full bg-success" />
@@ -154,20 +154,25 @@ function RoomCard({ room, i, still }: { room: Room; i: number; still?: boolean }
         </span>
       </span>
       <span className="mt-3 line-clamp-2 block min-h-[3.1rem] text-sm text-ink-soft">{room.tagline}</span>
-      <span className="mt-3 flex items-center justify-between gap-2 border-t border-dashed border-line pt-3 text-xs text-ink-soft">
-        <span className="inline-flex items-center gap-1">
-          <Clock3 size={13} aria-hidden />
-          {t(`คึกสุด ${room.primeTime}`, `Busiest ${room.primeTime}`)}
+      {/* one fact per line: busiest time, then who looks after the room (side by side they wrapped and cut the host's name) */}
+      <span className="tile mt-3 grid gap-1.5 px-3 py-2.5 text-xs text-ink-soft">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="inline-flex size-[22px] shrink-0 items-center justify-center" aria-hidden>
+            <Clock3 size={15} strokeWidth={2.4} />
+          </span>
+          <span className="truncate">{t(`คึกสุด ${room.primeTime}`, `Busiest ${room.primeTime}`)}</span>
         </span>
         {host ? (
-          <span className="inline-flex min-w-0 items-center gap-1.5">
+          <span className="flex min-w-0 items-center gap-2">
             <Avatar color={host.color} size={22} ring />
             <span className="truncate">{t(`พี่${host.name}ดูแล`, `Hosted by ${host.name}`)}</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1">
-            <UsersRound size={13} aria-hidden />
-            {room.memberCount.toLocaleString(dateLocale())}
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex size-[22px] shrink-0 items-center justify-center" aria-hidden>
+              <UsersRound size={15} strokeWidth={2.4} />
+            </span>
+            <span className="truncate">{room.memberCount.toLocaleString(dateLocale())}</span>
           </span>
         )}
       </span>
@@ -180,21 +185,22 @@ export function RoomsMarquee() {
   const [stopped, setStopped] = useState(false)
   const rooms = ROOMS.map(roomInLang)
   return (
-    <section id="rooms" aria-labelledby="rooms-title" className="relative scroll-mt-24 py-20 outline-none lg:py-28">
-      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-end md:justify-between">
+    <section id="rooms" aria-labelledby="rooms-title" className="relative scroll-mt-24 py-8 outline-none sm:py-16 lg:py-28">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 sm:px-6 md:flex-row md:items-end md:justify-between md:gap-5">
         <SectionIntro
           id="rooms-title"
           eyebrow={t('ห้องคุย', 'Rooms')}
           icon={<DoorOpen size={15} />}
-          tone="bg-mint/60"
-          title={t('มีห้องที่ใช่รออยู่ทุกคืน', "There's a room for you, every\u00A0night")}
+          tone="mint"
+          // the space keeps "ทุกคืน" in one piece (titles break only between short phrases)
+          title={t('มีห้องที่ใช่ รออยู่ทุกคืน', "There's a room for you, every\u00A0night")}
         >
           {t(
             'ทุกห้องมีคนคุยกันอยู่ มีพี่โมชิคอยต้อนรับ ไม่ต้องรู้จักใครก่อนก็นั่งได้เลย',
             "Every room is buzzing, with Mochi hosts to welcome you. You don't need to know anyone, just pull up a seat.",
           )}
         </SectionIntro>
-        <div className="flex items-center gap-2 self-start md:self-auto">
+        <div className="flex items-center justify-center gap-2 md:justify-start">
           {!reduce && (
             <IconButton label={stopped ? t('เลื่อนต่อ', 'Resume scrolling') : t('หยุดเลื่อน', 'Pause scrolling')} aria-pressed={stopped} onClick={() => setStopped((v) => !v)}>
               {stopped ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />}
@@ -207,7 +213,7 @@ export function RoomsMarquee() {
       </div>
 
       {reduce ? (
-        <ul className="mx-auto mt-10 grid max-w-6xl gap-4 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <ul className="mx-auto mt-6 grid max-w-6xl gap-3 px-4 sm:mt-10 sm:grid-cols-2 sm:gap-4 sm:px-6 lg:grid-cols-4">
           {rooms.map((r, i) => (
             <li key={r.id}>
               <RoomCard room={r} i={i} still />
@@ -215,11 +221,11 @@ export function RoomsMarquee() {
           ))}
         </ul>
       ) : (
-        <div className="mt-6">
+        <div className="mt-2 sm:mt-6">
           <Marquee
             label={t('ห้องคุยทั้งหมด เลื่อนอัตโนมัติ หยุดเมื่อชี้หรือโฟกัส', 'All rooms, scrolling on their own. Hover or focus to pause')}
             speed={34}
-            pad="pt-5 pb-10"
+            pad="pt-4 pb-8"
             stopped={stopped}
           >
             {rooms.map((r, i) => (

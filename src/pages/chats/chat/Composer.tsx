@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type Ref, type Ref
 import { useCoarsePointer } from '@/lib/hooks'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
+import { dock, dockCard } from './ChatPanels'
 import { Ideas } from './Ideas'
 
 interface ComposerProps {
@@ -56,7 +57,7 @@ export function Composer({ value, onChange, onSend, name, quickReplies, locked, 
   }
 
   return (
-    <div className="safe-bottom sticky bottom-0 z-30 border-t border-line/70 bg-cream/85 px-3 pt-2.5 backdrop-blur-xl lg:static lg:rounded-b-[2rem] lg:bg-white/70 lg:px-5 lg:pt-4 lg:pb-4">
+    <div className={dock}>
       <div ref={box} className="relative">
         <AnimatePresence>
           {hint && (
@@ -66,7 +67,8 @@ export function Composer({ value, onChange, onSend, name, quickReplies, locked, 
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4 }}
               transition={spring.bouncy}
-              className="absolute bottom-full left-0 mb-2 flex max-w-xs items-start gap-2 rounded-2xl bg-ink px-3.5 py-2.5 text-sm text-cream shadow-[var(--shadow-lift)]"
+              style={{ transformOrigin: 'bottom left' }}
+              className="absolute bottom-full left-0 mb-2.5 flex max-w-xs items-start gap-2 rounded-[1.25rem] bg-ink px-3.5 py-2.5 text-sm text-cream shadow-[var(--shadow-lift)]"
             >
               <Lock size={15} className="mt-0.5 shrink-0" aria-hidden />
               {lockedHint ??
@@ -77,9 +79,10 @@ export function Composer({ value, onChange, onSend, name, quickReplies, locked, 
             </motion.p>
           )}
         </AnimatePresence>
-        {/* @container: the Ideas button shows its word once the composer has room for it */}
+        {/* @container: the Ideas button shows its word once the composer has room for it.
+            One white clay pill: photo · ideas · the text box · send. The pill shows the focus ring for the text box. */}
         <form
-          className="@container flex items-end gap-2"
+          className={`@container flex items-end gap-1 p-1.5 transition-shadow has-[textarea:focus-visible]:ring-[3px] has-[textarea:focus-visible]:ring-focus ${dockCard}`}
           onSubmit={(e) => {
             e.preventDefault()
             submit()
@@ -97,8 +100,8 @@ export function Composer({ value, onChange, onSend, name, quickReplies, locked, 
             }}
             aria-label={locked ? t('ส่งรูป (ยังล็อกอยู่ ต้องยินยอมทั้งคู่ก่อน)', 'Send a photo (locked until you both agree)') : t('ส่งรูป', 'Send a photo')}
             aria-busy={busy || undefined}
-            className={`relative inline-flex size-11 shrink-0 items-center justify-center rounded-full shadow-[var(--shadow-soft)] transition-colors ${
-              locked ? 'bg-white text-ink-soft' : 'bg-mint text-ink'
+            className={`relative inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors ${
+              locked ? 'bg-cream-2 text-ink-soft hover:bg-cream-3' : 'bg-mint text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.1),inset_0_1.5px_0_rgb(255_255_255/0.7)]'
             }`}
           >
             {busy ? (
@@ -109,11 +112,11 @@ export function Composer({ value, onChange, onSend, name, quickReplies, locked, 
                 transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
               />
             ) : (
-              <ImagePlus size={20} />
+              <ImagePlus size={20} strokeWidth={2.3} />
             )}
             {locked && (
-              <span className="absolute -top-0.5 -right-0.5 flex size-4.5 items-center justify-center rounded-full bg-cream-3 ring-2 ring-white" aria-hidden>
-                <Lock size={9} strokeWidth={3} />
+              <span className="absolute -top-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-cream-3 text-ink ring-2 ring-white" aria-hidden>
+                <Lock size={10} strokeWidth={3} />
               </span>
             )}
           </motion.button>
@@ -151,7 +154,7 @@ export function Composer({ value, onChange, onSend, name, quickReplies, locked, 
               }
             }}
             placeholder={t(`ทัก${name}หน่อย…`, `Say hi to ${name}…`)}
-            className="block max-h-34 min-h-11 flex-1 resize-none rounded-[1.4rem] border border-line bg-white px-4 py-2.5 leading-normal text-ink placeholder:text-ink-faint focus:border-lavender"
+            className="block max-h-34 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-normal text-ink outline-none placeholder:text-ink-faint focus-visible:outline-none"
           />
           <motion.button
             type="submit"
@@ -160,7 +163,7 @@ export function Composer({ value, onChange, onSend, name, quickReplies, locked, 
             whileTap={{ scale: 0.85, rotate: -12 }}
             animate={{ scale: value.trim() ? 1 : 0.92 }}
             transition={spring.bouncy}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-coral text-ink shadow-[var(--shadow-puffy)] disabled:opacity-45"
+            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-coral text-ink shadow-[var(--shadow-puffy)] transition-colors disabled:bg-cream-3 disabled:text-ink-soft disabled:shadow-none after:absolute after:-inset-1 after:rounded-full"
           >
             <SendHorizontal size={20} strokeWidth={2.4} />
           </motion.button>

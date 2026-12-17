@@ -11,7 +11,7 @@ import { useMoshi } from '@/lib/store'
 import type { MatchResult, User } from '@/lib/types'
 import { toOpener, useIsMine } from '@/pages/people/lib'
 import { PageSkeleton } from '@/pages/people/Skeleton'
-import { ChatHeader, EndedNote, HelloSentBanner, IcebreakerCard, IncomingActions, IncomingBanner, TrustLadder, WaitingNote, type Topic } from './chat/ChatPanels'
+import { ChatHeader, ChatStart, EndedNote, IcebreakerCard, IncomingActions, IncomingBanner, TrustLadder, WaitingNote, type Topic } from './chat/ChatPanels'
 import { Composer } from './chat/Composer'
 import { ImageViewer, SendImageSheet, type PhotoView } from './chat/ImageSheets'
 import { MessageList, TypingBubble } from './chat/MessageList'
@@ -273,13 +273,16 @@ function ChatRoom({ chatId, them, match }: { chatId: string; them: User; match: 
   }
 
   return (
-    <div className="-mx-4 flex min-h-dvh flex-col lg:mx-0 lg:mt-8 lg:-mb-8 lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden lg:rounded-[2rem] lg:border lg:border-line lg:bg-white/55 lg:shadow-[var(--shadow-soft)] lg:backdrop-blur-xl">
+    // phones: the whole screen (no tab bar); desktop: one opaque chat card, its message list scrolling inside
+    <div className="-mx-4 flex min-h-dvh flex-col lg:mx-0 lg:mt-8 lg:-mb-8 lg:h-[calc(100dvh-4rem)] lg:min-h-0 lg:overflow-hidden lg:rounded-[2rem] lg:bg-surface-2 lg:shadow-[var(--shadow-lift)] lg:ring-1 lg:ring-line/70">
       <h1 className="sr-only">{t(`แชทกับ${them.name}`, `Chat with ${them.name}`)}</h1>
       <ChatHeader them={them} level={match.level} typing={typing} waiting={waiting} incoming={phase === 'incoming'} />
 
-      {/* lg:relative: the card's backdrop blur would otherwise hold the list's sr-only labels, which then
-          spill out below this scroller and let the card itself scroll (header gone, a gap under the composer) */}
-      <div ref={scroller} className="flex flex-1 flex-col gap-3 px-4 pt-4 pb-5 *:shrink-0 lg:relative lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-6">
+      {/* lg:relative: keeps the list's sr-only labels inside this scroller, so they can't spill out below it
+          and let the card itself scroll (header gone, a gap under the composer).
+          ChatStart grows into a short chat's spare room, so there's no bare band above or below the messages */}
+      <div ref={scroller} className="flex flex-1 flex-col gap-3 px-4 pt-3 pb-2 *:shrink-0 lg:relative lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:px-6 lg:pt-5">
+        <ChatStart them={them} match={match} phase={phase} />
         {/* topics + trust ladder only make sense once they've picked up */}
         {/* an intro chat's question pair is its icebreaker: the topic cards wait until it's done */}
         {phase === 'open' && (pair.step === 'none' || pair.step === 'revealed') && <IcebreakerCard topics={topics} onUse={applyTopic} />}
@@ -290,11 +293,11 @@ function ChatRoom({ chatId, them, match }: { chatId: string; them: User; match: 
             <TrustLadder name={them.name} consent={consent} onToggle={(on) => setMediaConsent(chatId, on)} />
           </div>
         )}
+        {/* a hello we sent says "waiting" in the header and the dock note (and its system line): no banner here too */}
         <AnimatePresence>
-          {waiting && <HelloSentBanner key="waiting" them={them} />}
           {phase === 'incoming' && <IncomingBanner key="incoming" them={them} />}
         </AnimatePresence>
-        <div className="mt-2 flex-1">
+        <div className="mt-1">
           <MessageList
             messages={messages}
             them={them}
@@ -371,18 +374,18 @@ function ChatNotFound() {
   return (
     <div>
       <PageHeader back="/app/chats" title={t('ไม่เจอแชทนี้', "Can't find this chat")} />
-      <div className="card mt-4 flex flex-col items-center gap-3 rounded-3xl px-6 py-12 text-center">
-        <Avatar color="peach" size={96} face="sleepy" />
+      <div className="card flex flex-col items-center gap-3 px-6 py-8 text-center">
+        <Avatar color="peach" size={88} face="sleepy" />
         <h2 className="font-display text-xl font-semibold">{t('แชทนี้เงียบไปแล้ว', 'This chat has gone quiet')}</h2>
-        <p className="max-w-sm text-ink-soft">
+        <p className="max-w-xs text-ink-soft">
           {t(
             'แชทนี้อาจไม่มีแล้ว หรือลิงก์ไม่ถูกต้อง กลับไปดูแชททั้งหมด หรือหาคนคลื่นเดียวกันคุยต่อก็ได้นะ',
             'This chat may be gone, or the link is off. Head back to your chats, or find someone on your wavelength to talk to.',
           )}
         </p>
-        <div className="mt-2 flex flex-wrap justify-center gap-2">
-          <ButtonLink to="/app/chats">{t('กลับไปหน้าแชท', 'Back to chats')}</ButtonLink>
-          <ButtonLink to="/app/people" variant="soft">
+        <div className="mt-1 grid w-full max-w-xs gap-2">
+          <ButtonLink to="/app/chats" block>{t('กลับไปหน้าแชท', 'Back to chats')}</ButtonLink>
+          <ButtonLink to="/app/people" variant="soft" block>
             {t('หาคนคลื่นเดียวกัน', 'Find people on your wavelength')}
           </ButtonLink>
         </div>

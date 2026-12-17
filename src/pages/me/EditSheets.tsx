@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Sparkles } from 'lucide-react'
+import { Check, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Avatar, Button, Chip, leaveField, OwnOption, Sheet, Wizard } from '@/components/ui'
 import { CHAT_STYLES, chatStyleLabel, hasChatStyle, isAllDay, ONLINE_LABEL, OWN_STYLE_MAX, ownChatStyle } from '@/data/tags'
@@ -9,7 +9,7 @@ import {
   LIFE_STAGE_MAX,
   LIFE_STAGE_TEXT_MAX,
   LIFE_STAGES,
-  lifeStageEmoji,
+  lifeStageIcon,
   lifeStageLabel,
   normalizeLifeStages,
   sharedLifeStages,
@@ -19,14 +19,22 @@ import { useMoshi } from '@/lib/store'
 import type { MochiColor, OnlineSlot } from '@/lib/types'
 import { BIO_MAX, MAX_STYLES } from '@/pages/onboarding/model'
 import { SLOT_OPTIONS } from '@/pages/onboarding/options'
+import { toneVars } from './bubble'
 import { ColorSwatches } from './ColorSwatches'
 import { StoriesWizard } from './StoriesWizard'
 import { TagsWizard } from './TagsWizard'
 
 export type EditKind = 'basics' | 'tags' | 'stories' | 'life' | 'online' | 'style'
 
+// the text field recipe (MASTER §7.8): a soft pressed well with a line ring, the focus ring on focus
 const field =
-  'mt-1.5 block w-full rounded-2xl border border-line bg-white px-4 py-3 text-ink shadow-[inset_0_2px_4px_rgb(59_38_34/0.04)] placeholder:text-ink-faint focus:border-lavender'
+  'mt-2 block min-h-12 w-full bg-white px-4 py-3 text-base text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus'
+
+// a one-question sheet's Save: pinned to the sheet's bottom so a long list never hides it. Sticky stops
+// at the sheet's bottom padding (max(1.25rem, safe area); 1.5rem on lg), so the cream strip under it is
+// that tall: nothing scrolls by in the band under the button, and a tap there lands on the bar, not the list
+const SAVE_BAR =
+  'sticky bottom-0 z-10 -mx-5 bg-cream px-5 pt-3 pb-1 after:absolute after:inset-x-0 after:top-full after:h-[max(1.25rem,env(safe-area-inset-bottom))] after:bg-cream lg:after:h-6'
 
 const NAME_MAX = 20
 
@@ -92,7 +100,7 @@ function BasicsWizard({ onDone }: { onDone: () => void }) {
           valid: shownName.trim().length > 0,
           content: (
             <div>
-              <label htmlFor={`${id}-name`} className="font-display font-semibold">
+              <label htmlFor={`${id}-name`} className="px-1 font-display font-semibold text-ink">
                 {t('ชื่อเล่น', 'Nickname')}
               </label>
               <input
@@ -104,9 +112,9 @@ function BasicsWizard({ onDone }: { onDone: () => void }) {
                 enterKeyHint="next"
                 placeholder={t('ชื่อที่อยากให้เพื่อนเรียก', 'The name friends know you by')}
                 aria-describedby={`${id}-name-count`}
-                className={field}
+                className={`${field} rounded-full`}
               />
-              <p id={`${id}-name-count`} className="mt-1 text-right text-xs text-ink-soft">
+              <p id={`${id}-name-count`} className="mt-1.5 px-1 text-right text-xs text-ink-soft tabular-nums">
                 {t(`${name.length}/${NAME_MAX} ตัวอักษร`, `${name.length}/${NAME_MAX} characters`)}
               </p>
             </div>
@@ -118,7 +126,7 @@ function BasicsWizard({ onDone }: { onDone: () => void }) {
           hint: t('ประโยคเดียวก็น่ารักแล้ว ไม่ต้องยาว', 'One line is plenty'),
           content: (
             <div>
-              <label htmlFor={`${id}-bio`} className="font-display font-semibold">
+              <label htmlFor={`${id}-bio`} className="px-1 font-display font-semibold text-ink">
                 {t('แนะนำตัวสั้นๆ', 'A short intro')}
               </label>
               <textarea
@@ -129,9 +137,9 @@ function BasicsWizard({ onDone }: { onDone: () => void }) {
                 onChange={(e) => setBio(e.target.value)}
                 placeholder={t('เช่น ชอบอนิเมะ เกมชิลๆ และคาเฟ่เงียบๆ', 'e.g. Into anime, chill games and quiet cafés')}
                 aria-describedby={`${id}-bio-count`}
-                className={`${field} resize-none`}
+                className={`${field} resize-none rounded-[1.25rem]`}
               />
-              <p id={`${id}-bio-count`} className="mt-1 text-right text-xs text-ink-soft">
+              <p id={`${id}-bio-count`} className="mt-1.5 px-1 text-right text-xs text-ink-soft tabular-nums">
                 {t(`${bio.length}/${BIO_MAX} ตัวอักษร`, `${bio.length}/${BIO_MAX} characters`)}
               </p>
             </div>
@@ -142,7 +150,7 @@ function BasicsWizard({ onDone }: { onDone: () => void }) {
           title: t('โมชิของเราสีอะไรดี?', 'What color is your Mochi?'),
           hint: t('สีนี้จะเป็นสีประจำตัวเราในแอป', 'This becomes your color around the app'),
           content: (
-            <div className="flex flex-col items-center gap-2">
+            <div className="card flex flex-col items-center gap-2 px-3 pt-5 pb-2">
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={color}
@@ -155,7 +163,7 @@ function BasicsWizard({ onDone }: { onDone: () => void }) {
                 </motion.span>
               </AnimatePresence>
               <p className="max-w-full truncate font-display text-lg font-semibold text-ink">{displayName(shownName)}</p>
-              <ColorSwatches value={color} onChange={setColor} legend={t('สีโมชิของเรา', "My Mochi's color")} size={34} className="flex max-w-full justify-center" />
+              <ColorSwatches value={color} onChange={setColor} legend={t('สีโมชิของเรา', "My Mochi's color")} size={40} cell="basis-1/4" className="mt-1 w-full max-w-[22rem]" />
             </div>
           ),
         },
@@ -179,12 +187,13 @@ function OnlineForm({ onDone }: { onDone: () => void }) {
         updateMe({ online: SLOT_OPTIONS.map((o) => o.id).filter((s) => slots.includes(s)) })
         onDone()
       }}
-      className="space-y-5 pb-2"
+      className="space-y-5"
     >
       <p id={`${id}-hint`} className="text-sm text-ink-soft">
         {t('เลือกได้หลายช่วง คนที่ออนไลน์ช่วงเดียวกันจะได้คุยกันทันใจ', 'Pick as many as you like. People around at the same times get to chat in the moment')}
       </p>
-      <div role="group" aria-label={t('ช่วงที่มักออนไลน์', "When I'm usually online")} aria-describedby={`${id}-hint`} className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
+      {/* four equal tiles in a 2 × 2 grid: icon on top, the time of day, its hours; picked = butter with a check */}
+      <div role="group" aria-label={t('ช่วงที่มักออนไลน์', "When I'm usually online")} aria-describedby={`${id}-hint`} className="grid grid-cols-2 gap-3">
         {SLOT_OPTIONS.map(({ id: slot, Icon, time }) => {
           const on = slots.includes(slot)
           return (
@@ -193,17 +202,38 @@ function OnlineForm({ onDone }: { onDone: () => void }) {
               type="button"
               aria-pressed={on}
               onClick={() => toggle(slot)}
-              whileTap={{ scale: 0.95 }}
+              whileTap={{ scale: 0.96 }}
               transition={spring.bouncy}
-              className={`flex min-h-16 min-w-0 items-center gap-2.5 rounded-2xl border-2 px-3 text-left transition-colors ${on ? 'border-sky bg-sky/45' : 'border-line bg-white hover:bg-white/80'}`}
+              className={`relative flex min-w-0 flex-col items-center gap-1.5 rounded-[1.25rem] px-2 pt-4 pb-3 text-center transition-[background-color,box-shadow] ${
+                on ? 'bg-butter-light ring-2 ring-butter-shade' : 'bg-white ring-1 ring-line/70 shadow-[var(--shadow-clay)] hover:bg-cream'
+              }`}
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)]" aria-hidden>
-                <Icon size={18} />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-display text-[15px] font-semibold text-ink">{ONLINE_LABEL[slot]}</span>
-                <span className="block text-xs text-ink-soft">{time}</span>
-              </span>
+              <motion.span
+                aria-hidden
+                animate={{ scale: on ? 1.08 : 1, rotate: on ? -6 : 0 }}
+                transition={spring.bouncy}
+                className="zone-icon size-12 rounded-[1.125rem]"
+                style={toneVars(on ? 'butter' : 'sky')}
+              >
+                <Icon size={22} strokeWidth={2.4} />
+              </motion.span>
+              <span className="block max-w-full font-display text-[1.0625rem] leading-snug font-semibold text-ink">{ONLINE_LABEL[slot]}</span>
+              <span className="block max-w-full text-xs text-ink-soft">{time}</span>
+              <AnimatePresence initial={false}>
+                {on && (
+                  <motion.span
+                    key="on"
+                    aria-hidden
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    exit={{ scale: 0 }}
+                    transition={spring.bouncy}
+                    className="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-butter-shade text-ink"
+                  >
+                    <Check size={14} strokeWidth={3} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </motion.button>
           )
         })}
@@ -217,16 +247,18 @@ function OnlineForm({ onDone }: { onDone: () => void }) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={spring.soft}
-            className="rainbow-chip flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-center font-display text-[15px] font-semibold text-ink"
+            className="rainbow-chip flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-center font-display text-[0.9375rem] font-semibold text-ink"
           >
             <Sparkles size={18} strokeWidth={2.4} aria-hidden className="shrink-0" />
             {t('ออนไลน์ได้ทั้ง 24 ชั่วโมง!', "You're around 24/7!")}
           </motion.p>
         )}
       </AnimatePresence>
-      <Button type="submit" block size="lg">
-        {t('บันทึก', 'Save')}
-      </Button>
+      <div className={SAVE_BAR}>
+        <Button type="submit" block size="lg" iconRight={<Check size={20} strokeWidth={2.6} aria-hidden />}>
+          {t('บันทึก', 'Save')}
+        </Button>
+      </div>
     </form>
   )
 }
@@ -255,7 +287,7 @@ function StyleForm({ onDone }: { onDone: () => void }) {
         updateMe({ chatStyle: styles })
         onDone()
       }}
-      className="space-y-5 pb-2"
+      className="space-y-5"
     >
       <p className="text-sm text-ink-soft">
         {t(
@@ -263,7 +295,8 @@ function StyleForm({ onDone }: { onDone: () => void }) {
           `Let friends know how you like to chat. Pick up to ${MAX_STYLES}. There's no wrong answer`,
         )}
       </p>
-      <div className="flex flex-wrap gap-2">
+      {/* a balanced chip cloud: rows centred, so short last rows don't leave a lopsided gap */}
+      <div className="flex flex-wrap justify-center gap-2">
         {choices.map((s) => (
           <Chip key={s} color={me.color} selected={styles.includes(s)} onClick={() => toggle(s)}>
             {chatStyleLabel(s)}
@@ -271,9 +304,11 @@ function StyleForm({ onDone }: { onDone: () => void }) {
         ))}
         <OwnOption name={t('พิมพ์สไตล์การคุยเอง', 'Type your own chat style')} placeholder={t('เช่น ชอบส่งมีม', 'e.g. Sends lots of memes')} maxLength={OWN_STYLE_MAX} onAdd={addOwn} />
       </div>
-      <Button type="submit" block size="lg" onPointerDown={leaveField}>
-        {t('บันทึก', 'Save')}
-      </Button>
+      <div className={SAVE_BAR}>
+        <Button type="submit" block size="lg" onPointerDown={leaveField} iconRight={<Check size={20} strokeWidth={2.6} aria-hidden />}>
+          {t('บันทึก', 'Save')}
+        </Button>
+      </div>
     </form>
   )
 }
@@ -305,7 +340,7 @@ function LifeStagesForm({ onDone }: { onDone: () => void }) {
         setLifeStages(stages)
         onDone()
       }}
-      className="space-y-5 pb-2"
+      className="space-y-5"
     >
       <p id={`${id}-hint`} className="text-sm text-ink-soft">
         {t(
@@ -313,22 +348,21 @@ function LifeStagesForm({ onDone }: { onDone: () => void }) {
           `Pick up to ${LIFE_STAGE_MAX}. People in the same season of life just get each other, and Mochi can match you more closely`,
         )}
       </p>
-      <div role="group" aria-label={t('ช่วงชีวิตตอนนี้', "Where I'm at in life")} aria-describedby={`${id}-hint`} className="flex flex-wrap gap-2">
-        {choices.map((v) => (
-          <Chip
-            key={v}
-            color="sky"
-            selected={stages.includes(v)}
-            onClick={() => toggle(v)}
-            icon={
-              <span aria-hidden className="shrink-0">
-                {lifeStageEmoji(v)}
-              </span>
-            }
-          >
-            {lifeStageLabel(v)}
-          </Chip>
-        ))}
+      <div role="group" aria-label={t('ช่วงชีวิตตอนนี้', "Where I'm at in life")} aria-describedby={`${id}-hint`} className="flex flex-wrap justify-center gap-2">
+        {choices.map((v) => {
+          const Icon = lifeStageIcon(v)
+          return (
+            <Chip
+              key={v}
+              color="sky"
+              selected={stages.includes(v)}
+              onClick={() => toggle(v)}
+              icon={<Icon size={16} strokeWidth={2.4} aria-hidden className="shrink-0" />}
+            >
+              {lifeStageLabel(v)}
+            </Chip>
+          )
+        })}
         <OwnOption
           name={t('พิมพ์ช่วงชีวิตของเราเอง', 'Type your own life stage')}
           placeholder={t('เช่น กำลังเตรียมสอบ', 'e.g. Studying for exams')}
@@ -336,9 +370,11 @@ function LifeStagesForm({ onDone }: { onDone: () => void }) {
           onAdd={addOwn}
         />
       </div>
-      <Button type="submit" block size="lg" onPointerDown={leaveField}>
-        {t('บันทึก', 'Save')}
-      </Button>
+      <div className={SAVE_BAR}>
+        <Button type="submit" block size="lg" onPointerDown={leaveField} iconRight={<Check size={20} strokeWidth={2.6} aria-hidden />}>
+          {t('บันทึก', 'Save')}
+        </Button>
+      </div>
     </form>
   )
 }

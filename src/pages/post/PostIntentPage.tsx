@@ -1,15 +1,15 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Pencil, X } from 'lucide-react'
+import { Info, Pencil, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { KineticText } from '@/components/motion'
-import { MochiStage, View3D } from '@/components/three'
 import { Button, PageHeader, Sheet, Wizard, Zone, type WizardStep } from '@/components/ui'
 import { useMyIntent, useRoom, useRooms } from '@/data/hooks'
 import { getLang, t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
 import type { Intent, IntentTemplate } from '@/lib/types'
+import { MochiSays, toneVars } from './bits'
 import { IntentCard } from './IntentCard'
 import { MAX_ACTIVE, MyIntents } from './MyIntents'
 import { PostSuccess } from './PostSuccess'
@@ -157,10 +157,13 @@ export default function PostIntentPage() {
         : t('เพื่อนๆ จะเห็นแบบนี้ ถ้าโอเคก็โพสต์ได้เลย', 'This is what everyone sees. Happy with it? Post away'),
       content: (
         <div className="flex flex-col gap-3">
-          <IntentCard intent={intent} me={me} className="shadow-[var(--shadow-lift)]" />
+          <IntentCard intent={intent} me={me} />
           {!editing && activeCount >= MAX_ACTIVE && (
-            <p className="rounded-2xl bg-butter/40 p-3 text-sm text-ink">
-              {t(`มีครบ ${MAX_ACTIVE} โพสต์แล้ว โพสต์ใหม่จะแทนที่อันที่เก่าที่สุดนะ`, `You already have ${MAX_ACTIVE} invites. A new one replaces your oldest`)}
+            <p className="flex items-start gap-2.5 rounded-xl bg-butter-light p-3 text-sm text-ink">
+              <Info size={18} strokeWidth={2.4} aria-hidden className="mt-0.5 shrink-0" />
+              <span className="min-w-0">
+                {t(`มีครบ ${MAX_ACTIVE} โพสต์แล้ว โพสต์ใหม่จะแทนที่อันที่เก่าที่สุดนะ`, `You already have ${MAX_ACTIVE} invites. A new one replaces your oldest`)}
+              </span>
             </p>
           )}
         </div>
@@ -204,19 +207,25 @@ export default function PostIntentPage() {
     if (blocked && e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) setTried(cur.key)
   }
 
+  // the narrow bubble breaks between the two halves, never inside "ไม่|ถึงนาที" or "พร้อม|ส่ง"
+  const two = (a: string, b: string) => (
+    <>
+      {a} <span className="inline-block">{b}</span>
+    </>
+  )
   const cheers = [
-    t('ชวนเพื่อนมาเล่นด้วยกัน ไม่ถึงนาทีก็เสร็จ', 'Invite friends to play. Done in under a minute'),
-    t('เดี๋ยวโมชิหาคนที่ชอบเรื่องเดียวกันให้นะ', 'Mochi will find people who love it too'),
+    two(t('ชวนเพื่อนมาเล่นด้วยกัน', 'Invite friends to play.'), t('ไม่ถึงนาทีก็เสร็จ', 'Done in under a minute')),
+    two(t('เดี๋ยวโมชิหาคน', 'Mochi will find people'), t('ที่ชอบเรื่องเดียวกันให้นะ', 'who love it too')),
     t('ตอนไหนก็ได้ที่เราสะดวก', 'Whenever suits you'),
     t('โมชิช่วยเขียนให้แล้วนะ', 'Mochi wrote you a line'),
-    t('น่ารักมาก! พร้อมส่งแล้ว', 'Looking great! Ready to send'),
+    two(t('น่ารักมาก!', 'Looking great!'), t('พร้อมส่งแล้ว', 'Ready to send')),
   ]
 
   return (
     <>
       <PageHeader
         back={editing ? undefined : '/app/people?tab=invites'}
-        title={<KineticText key={editing ? 'edit' : 'new'} text={editing ? t('แก้โพสต์ชวนเล่น', 'Edit your invite') : t('ชวนเล่น', 'Invite to play')} />}
+        title={<KineticText text={editing ? t('แก้โพสต์ชวนเล่น', 'Edit your invite') : t('ชวนเล่น', 'Invite to play')} />}
         subtitle={editing ? t('แก้ได้ทุกข้อ แล้วกดอัปเดต', 'Change anything, then update') : t('ชวนคนที่ชอบเรื่องเดียวกันมาเล่นด้วยกัน', 'Invite people who love the same things')}
       />
 
@@ -227,41 +236,38 @@ export default function PostIntentPage() {
           </motion.div>
         ) : (
           <motion.div key="compose" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -8 }} transition={spring.soft}>
-            {/* Mochi cheers along; the 3D box has no background on top of it */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <View3D className="size-20 shrink-0 sm:size-24" label={t('น้องโมชิช่วยชวนเพื่อน', 'Little Mochi helping with your invite')}>
-                <MochiStage color={tpl?.color ?? 'peach'} expression={at === steps.length - 1 ? 'happy' : 'talk'} zoom={0.85} />
-              </View3D>
-              <div className="relative min-w-0 flex-1 rounded-3xl rounded-bl-md bg-white px-4 py-2.5 shadow-[var(--shadow-soft)]">
-                <span aria-hidden className="absolute bottom-3 -left-2 size-4 rotate-45 rounded-[4px] bg-white" />
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.p
-                    key={at}
-                    initial={reduce ? false : { opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                    transition={{ duration: 0.18 }}
-                    className="relative font-display leading-snug font-semibold text-ink"
-                  >
-                    {cheers[at]}
-                  </motion.p>
-                </AnimatePresence>
-              </div>
-            </div>
+            {/* Mochi cheers along; the bubble sits beside the 3D box, never on it */}
+            <MochiSays color={tpl?.color ?? 'peach'} expression={at === steps.length - 1 ? 'happy' : 'talk'} label={t('น้องโมชิช่วยชวนเพื่อน', 'Little Mochi helping with your invite')}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.p
+                  key={at}
+                  initial={reduce ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                  className="font-display text-base leading-snug font-semibold text-ink"
+                >
+                  {cheers[at]}
+                </motion.p>
+              </AnimatePresence>
+            </MochiSays>
 
             {editing && (
-              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-3xl border-2 border-lavender bg-lavender/20 p-2 pl-4" role="status">
-                <Pencil size={17} aria-hidden className="shrink-0 text-ink" />
-                <p className="min-w-0 flex-[1_1_12rem] truncate text-sm text-ink">
-                  <b className="font-display font-semibold">{t('กำลังแก้: ', 'Editing: ')}</b>“{editing.text}”
+              <div className="card mt-4 flex items-center gap-3 p-3 pl-3.5" role="status">
+                <span className="zone-icon" style={toneVars('butter')} aria-hidden>
+                  <Pencil size={18} strokeWidth={2.4} />
+                </span>
+                <p className="min-w-0 flex-1 text-sm text-ink">
+                  <b className="block font-display text-base font-semibold">{t('กำลังแก้: ', 'Editing: ')}</b>
+                  <span className="block truncate text-ink-soft">“{editing.text}”</span>
                 </p>
-                <Button size="sm" variant="ghost" icon={<X size={16} aria-hidden />} onClick={askStop}>
+                <Button size="sm" variant="secondary" icon={<X size={16} aria-hidden />} onClick={askStop} className="shrink-0 px-3.5">
                   {t('เลิกแก้', 'Stop editing')}
                 </Button>
               </div>
             )}
 
-            <Zone tone={tpl?.color ?? 'peach'} className="mt-3">
+            <Zone tone={tpl?.color ?? 'peach'} className="mt-4">
               <div onClickCapture={onClickCapture} onKeyDownCapture={onKeyDownCapture}>
                 <Wizard
                   steps={steps}

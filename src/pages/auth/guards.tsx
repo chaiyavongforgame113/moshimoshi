@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { LogOut, RotateCcw } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Navigate, useLocation } from 'react-router'
 import { Avatar, Button } from '@/components/ui'
 import { useDataError, useDataReady } from '@/data/hooks'
@@ -92,12 +93,13 @@ export function LiveToast() {
     return () => window.clearTimeout(timer)
   }, [notice, clear])
 
-  return (
+  // portalled to <body>: an open Sheet makes #root inert, and the toast must stay tappable and announced above it
+  return createPortal(
     <div
       aria-live="polite"
       // while a watch-together player is pinned to the top (html[data-sticky-player]), the toast moves
       // to the bottom so nothing covers the video (YouTube's no-overlay rule)
-      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[60] flex justify-center px-4 lg:top-auto lg:bottom-8 [html[data-sticky-player]_&]:top-auto [html[data-sticky-player]_&]:bottom-[calc(env(safe-area-inset-bottom)+7rem)]"
+      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.75rem)] z-[70] flex justify-center px-4 lg:top-auto lg:bottom-8 [html[data-sticky-player]_&]:top-auto [html[data-sticky-player]_&]:bottom-[calc(env(safe-area-inset-bottom)+7rem)]"
     >
       <AnimatePresence>
         {notice && (
@@ -109,13 +111,14 @@ export function LiveToast() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.96, transition: { duration: 0.16 } }}
             transition={spring.bouncy}
-            className="pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full bg-ink py-2 pr-4 pl-2 text-left text-sm font-semibold text-cream shadow-[var(--shadow-lift)]"
+            className="pointer-events-auto flex min-h-11 max-w-md items-center gap-2.5 rounded-[1.75rem] bg-ink py-2 pr-4 pl-2 text-left text-sm leading-snug font-semibold text-cream shadow-[inset_0_1.5px_0_rgb(255_255_255/0.12),var(--shadow-lift)]"
           >
             <Avatar color="peach" size={30} face="wow" />
-            <span>{notice.text}</span>
+            <span className="min-w-0">{notice.text}</span>
           </motion.button>
         )}
       </AnimatePresence>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -46,8 +46,9 @@ export function LegalLinks({
 
   // a draft isn't in force yet, so nobody is asked to accept it
   if (consent) {
-    const termsLink = link('/terms', terms)
-    const privacyLink = link('/privacy', privacy)
+    // inline links in the sentence: the padding only grows the tap area to 44px, the lines don't move
+    const termsLink = link('/terms', terms, 'py-3.5')
+    const privacyLink = link('/privacy', privacy, 'py-3.5')
     let line
     if (IS_DRAFT) {
       line = en ? (
@@ -66,9 +67,12 @@ export function LegalLinks({
   }
 
   return (
-    <nav aria-label={t('เอกสารทางกฎหมาย', 'Legal documents')} className={`flex flex-wrap items-center gap-x-2 text-sm ${look.text} ${className}`}>
+    <nav aria-label={t('เอกสารทางกฎหมาย', 'Legal documents')} className={`flex flex-wrap items-center gap-x-2 text-sm max-[359px]:gap-x-4 ${look.text} ${className}`}>
       {link('/privacy', privacy, 'inline-flex min-h-11 items-center')}
-      <span aria-hidden>·</span>
+      {/* the narrowest phones may wrap the two links: no dot left hanging at a line end */}
+      <span aria-hidden className="max-[359px]:hidden">
+        ·
+      </span>
       {link('/terms', terms, 'inline-flex min-h-11 items-center')}
     </nav>
   )

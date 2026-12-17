@@ -60,9 +60,10 @@ export function AvatarStack({
         ))}
       </AnimatePresence>
       {more > 0 && (
+        // tucked under the last face like the others, so its words sit in the part that shows (the "+" stays visible)
         <span
-          className="relative inline-flex items-center justify-center rounded-full bg-cream-3 font-display text-[11px] font-semibold text-ink ring-2 ring-white"
-          style={{ width: size, height: size, marginLeft: -size * 0.32 }}
+          className="relative inline-flex items-center justify-center rounded-full bg-cream-3 pr-0.5 font-display text-[11px] font-semibold text-ink ring-2 ring-white"
+          style={{ minWidth: size, height: size, marginLeft: -size * 0.32, paddingLeft: size * 0.32 + 2 }}
         >
           +{more}
         </span>
@@ -118,7 +119,7 @@ export function HostBadge({ userId, withName = true, className = '' }: { userId?
   if (!u) return null
   return (
     <span
-      className={`inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full bg-butter/45 py-0.5 pr-3 pl-0.5 text-xs font-semibold text-ink ${className}`}
+      className={`inline-flex h-7 max-w-full shrink-0 items-center gap-1.5 rounded-full bg-butter-light pr-2.5 pl-0.5 text-xs font-semibold text-ink ${className}`}
     >
       <Avatar color={u.color} size={24} face="happy" ring />
       <span className="min-w-0 truncate">
@@ -159,8 +160,11 @@ function Burst() {
 }
 
 /**
- * Squishy on/off button with a celebratory pop when switched on.
- * `compact` = round icon-only below md (label stays for screen readers).
+ * Squishy on/off button with a celebratory pop when switched on. On = a puffy mint pill with a
+ * check and its own words ("เข้าแล้ว"), so the state reads without colour; off = coral, or the
+ * white pill when `quiet`. `compact` = round icon-only below md (label stays for screen readers);
+ * `compact="xs"` with `size="sm"` = round only on the smallest phones (< 360px).
+ * `size="sm"` = 40px tall (44px tap area) for a card's corner.
  */
 export function PopToggle({
   on,
@@ -188,13 +192,21 @@ export function PopToggle({
   quiet?: boolean
   iconOn?: ReactNode
   iconOff?: ReactNode
-  compact?: boolean
-  size?: 'md' | 'lg'
+  compact?: boolean | 'xs'
+  size?: 'sm' | 'md' | 'lg'
   className?: string
 }) {
   const reduce = useReducedMotion()
   const [burst, setBurst] = useState(0)
-  const sizing = size === 'lg' ? 'h-12 px-6 text-[15px]' : compact ? 'h-11 w-11 md:w-auto md:px-4 text-sm' : 'h-11 px-4 text-sm'
+  const sizing =
+    size === 'lg'
+      ? 'h-12 px-6 text-[15px]'
+      : size === 'sm'
+        ? `h-10 px-3.5 text-sm after:absolute after:inset-x-0 after:-inset-y-0.5 ${compact === 'xs' ? 'max-[359px]:w-10 max-[359px]:px-0 max-[359px]:after:-inset-x-0.5' : ''}`
+        : compact
+          ? 'h-11 w-11 md:w-auto md:px-4 text-sm'
+          : 'h-11 px-4 text-sm'
+  const mint = MOCHI.mint
   return (
     <motion.button
       type="button"
@@ -207,22 +219,24 @@ export function PopToggle({
         if (!on) setBurst((b) => b + 1)
         onToggle()
       }}
-      whileTap={{ scale: 0.88 }}
+      whileTap={{ scale: 0.9 }}
       initial={false}
-      animate={{ scale: on && !reduce ? [1, 1.14, 0.97, 1] : 1 }}
+      // pops only when switched on here (burst), not every time a list mounts with it already on
+      animate={{ scale: on && burst > 0 && !reduce ? [1, 1.14, 0.97, 1] : 1 }}
       transition={{ duration: 0.45, ease: ease.out }}
-      className={`relative z-10 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full whitespace-nowrap font-display font-semibold transition-colors ${sizing} ${
+      className={`relative z-10 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full whitespace-nowrap font-display font-semibold transition-[background-color,box-shadow] ${sizing} ${
         on
-          ? 'bg-mint/70 text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.12)]'
+          ? ''
           : quiet
-            ? 'border border-line bg-white text-ink shadow-[var(--shadow-soft)] hover:bg-cream'
-            : 'bg-coral text-ink shadow-[var(--shadow-puffy)] hover:brightness-105'
+            ? 'bg-white text-ink shadow-[var(--shadow-clay)] ring-1 ring-line/70 hover:bg-cream'
+            : 'bg-coral text-ink shadow-[var(--shadow-puffy)] hover:bg-[color-mix(in_srgb,var(--color-coral),white_12%)]'
       } ${className}`}
+      style={on ? { background: mint.base, color: mint.ink, boxShadow: `inset 0 -2.5px 0 ${mint.shade}, inset 0 1.5px 0 rgb(255 255 255 / 0.6)` } : undefined}
     >
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={on ? 'on' : 'off'}
-          className="inline-flex"
+          className={`inline-flex ${!on && quiet ? 'text-coral-deep' : ''}`}
           initial={{ scale: 0, rotate: -70 }}
           animate={{ scale: 1, rotate: 0 }}
           exit={{ scale: 0, rotate: 70 }}
@@ -231,7 +245,7 @@ export function PopToggle({
           {on ? iconOn : iconOff}
         </motion.span>
       </AnimatePresence>
-      <span className={compact ? 'sr-only md:not-sr-only' : ''}>{on ? labelOn : labelOff}</span>
+      <span className={compact === 'xs' ? 'max-[359px]:sr-only' : compact ? 'sr-only md:not-sr-only' : ''}>{on ? labelOn : labelOff}</span>
       {srExtra && <span className="sr-only">{srExtra}</span>}
       {burst > 0 && !reduce && <Burst key={burst} />}
     </motion.button>
@@ -245,24 +259,28 @@ export function JoinButton({
   onToggle,
   compact,
   size,
+  quiet,
   className,
 }: {
   room: Room
   joined: boolean
   onToggle: () => void
-  compact?: boolean
-  size?: 'md' | 'lg'
+  compact?: boolean | 'xs'
+  size?: 'sm' | 'md' | 'lg'
+  /** the white pill instead of coral: for a list of cards, where every card has one */
+  quiet?: boolean
   className?: string
 }) {
   return (
     <PopToggle
       on={joined}
       onToggle={onToggle}
-      labelOn={t('อยู่ในห้องแล้ว', "You're in")}
+      labelOn={size === 'lg' ? t('อยู่ในห้องแล้ว', "You're in") : t('เข้าแล้ว', 'Joined')}
       labelOff={size === 'lg' ? t('เข้าห้องนี้', 'Join this room') : t('เข้าห้อง', 'Join')}
       ariaLabel={t(`เข้าห้อง${room.name}`, `Join ${room.name}`)}
       compact={compact}
       size={size}
+      quiet={quiet}
       className={className}
     />
   )
@@ -343,7 +361,7 @@ export function SameToggle({
       animate={{ scale: on && !reduce ? [1, 1.16, 1] : 1 }}
       transition={{ duration: 0.4, ease: ease.out }}
       className={`relative inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-ink transition-colors after:absolute after:-inset-y-1.5 after:inset-x-0 ${
-        on ? '' : 'bg-white/80 ring-1 ring-line'
+        on ? '' : 'bg-white shadow-[0_2px_0_var(--color-line)] ring-1 ring-line/70 hover:bg-cream'
       } ${className}`}
       style={on ? { background: p.base, boxShadow: `inset 0 -2px 0 ${p.shade}` } : undefined}
     >

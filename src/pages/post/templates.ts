@@ -40,7 +40,8 @@ export const TEMPLATES: TemplateDef[] = [
   loc<TemplateDef>({
     key: 'play',
     label: L('เล่นเกมด้วยกัน', 'Play games together'),
-    hint: L('ลงเกมด้วยกัน จะแรงค์หรือชิลก็ได้', 'Squad up, ranked or just chill'),
+    // \u2060 (word joiner): Chromium's Thai dictionary would break "แรง|ค์"
+    hint: L('ลงเกมด้วยกัน จะแรง\u2060ค์หรือชิลก็ได้', 'Squad up, ranked or just chill'),
     Icon: Gamepad2,
     color: 'lavender',
     role: 'peer',

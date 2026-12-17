@@ -51,9 +51,9 @@ export function WatchNoteLine({ message }: { message: ChatMessage }) {
   const title = message.text || untitled(provider)
   const name = by ? displayName(by.name) : undefined
   return (
-    <span className="inline-flex max-w-full items-start gap-1.5 rounded-2xl bg-white/80 px-3 py-1.5 text-left text-xs text-ink shadow-[var(--shadow-soft)]">
-      <span aria-hidden className="mt-px inline-flex size-4 shrink-0 items-center justify-center rounded-md" style={{ background: MOCHI.lavender.base }}>
-        <MonitorPlay size={11} strokeWidth={2.6} />
+    <span className="inline-flex max-w-full items-center gap-2 rounded-[1.25rem] bg-white py-1 pr-3.5 pl-1 text-left text-xs text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
+      <span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-full" style={{ background: MOCHI.lavender.base, color: MOCHI.lavender.ink }}>
+        <MonitorPlay size={14} strokeWidth={2.4} />
       </span>
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {by?.id === me.id
@@ -72,12 +72,9 @@ export function WatchNoteLine({ message }: { message: ChatMessage }) {
 export function WatchingBadge({ watch }: { watch: RoomWatch }) {
   const title = watch.title ?? untitled(watch.provider)
   return (
-    <p
-      className="relative mt-3 flex min-h-11 items-center gap-2 rounded-2xl px-3 py-2 text-sm text-ink"
-      style={{ background: MOCHI.lavender.light, boxShadow: `inset 0 0 0 1.5px ${MOCHI.lavender.base}` }}
-    >
-      <span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg" style={{ background: MOCHI.lavender.base }}>
-        <MonitorPlay size={14} strokeWidth={2.6} />
+    <p className="relative mt-3 flex min-h-11 items-center gap-2.5 rounded-[1.25rem] bg-lavender-light py-2 pr-3 pl-2 text-sm text-ink">
+      <span aria-hidden className="inline-flex size-7 shrink-0 items-center justify-center rounded-[0.625rem]" style={{ background: MOCHI.lavender.base, color: MOCHI.lavender.ink }}>
+        <MonitorPlay size={16} strokeWidth={2.4} />
       </span>
       <span className="min-w-0 flex-1 truncate">
         <b className="font-display">{t('กำลังดูด้วยกัน', 'Watching together')}</b> · {title}
@@ -91,15 +88,16 @@ export function WatchingBadge({ watch }: { watch: RoomWatch }) {
 /** "ดูคลิปด้วยกัน" in the room's top bar (members, while nothing is on). */
 export function WatchEntry({ onClick }: { onClick: () => void }) {
   return (
+    // phones: a 44px white circle beside the info button (the room's name keeps its room); the word shows from 640px
     <button
       type="button"
       onClick={onClick}
       aria-label={t('เปิดคลิปดูด้วยกัน', 'Watch a clip together')}
       title={t('เปิดคลิปดูด้วยกัน', 'Watch a clip together')}
-      className="ml-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white/90 px-3.5 font-display text-sm font-semibold whitespace-nowrap text-ink shadow-[var(--shadow-soft)] ring-1 ring-line transition-colors hover:bg-white"
+      className="inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-white font-display text-sm font-semibold whitespace-nowrap text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)] transition-[scale,background-color] duration-150 ease-squish hover:bg-cream active:scale-90 sm:w-auto sm:px-3.5"
     >
-      <MonitorPlay size={18} strokeWidth={2.4} aria-hidden />
-      <span className="hidden min-[360px]:inline">{t('ดูด้วยกัน', 'Watch')}</span>
+      <MonitorPlay size={20} strokeWidth={2.4} aria-hidden />
+      <span className="hidden sm:inline">{t('ดูด้วยกัน', 'Watch')}</span>
     </button>
   )
 }

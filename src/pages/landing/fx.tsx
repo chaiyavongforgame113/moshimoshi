@@ -82,13 +82,16 @@ export function TiltCard({
   radius?: string
 }) {
   const tilt = useTilt()
+  // phones stack cards in one column: they stay straight so their edges line up with the page
+  const wide = useMediaQuery('(min-width: 768px)')
+  const r = wide ? rotate : 0
   return (
     <motion.div
       style={tilt.style}
       onPointerMove={tilt.onPointerMove}
       onPointerLeave={tilt.onPointerLeave}
-      initial={{ rotate }}
-      animate={{ rotate }}
+      initial={{ rotate: r }}
+      animate={{ rotate: r }}
       whileHover={{ rotate: 0, y: -8, scale: 1.02 }}
       transition={{ type: 'spring', stiffness: 260, damping: 20 }}
       className={`relative ${className}`}

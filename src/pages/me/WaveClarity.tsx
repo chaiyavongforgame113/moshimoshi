@@ -1,12 +1,13 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { ArrowRight, Radio, Sparkles } from 'lucide-react'
+import { ArrowRight, Radio, Sparkles, Users } from 'lucide-react'
 import { useEffect, useRef } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { Avatar, Button, Section, zoneAction } from '@/components/ui'
+import { useNavigate } from 'react-router'
+import { Avatar, Button, ButtonLink, Section } from '@/components/ui'
 import { MOCHI } from '@/lib/colors'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
+import { toneVars } from './bubble'
 import type { EditKind } from './EditSheets'
 import { useWave, type WaveProgress } from './wave'
 
@@ -47,49 +48,37 @@ export function WaveClarity({ onEdit }: { onEdit: (kind: EditKind, step?: number
   return (
     <Section
       tone="lavender"
-      icon={<Radio size={18} strokeWidth={2.4} />}
+      icon={<Radio size={20} strokeWidth={2.4} />}
       title={t('คลื่นชัดขึ้น', 'Clearer wave')}
       note={clear ? undefined : t('ยิ่งเล่าเรื่องของเรา ยิ่งเจอคนคลื่นเดียวกันง่าย', 'The more you share, the easier your people find you')}
-      action={
-        clear ? (
-          <Link to="/app/people" className={zoneAction}>
-            {t('ดูคนคลื่นเดียวกัน', 'See my people')}
-          </Link>
-        ) : undefined
-      }
     >
       <WaveBar wave={wave} reduce={reduce} />
 
       {next ? (
         <>
-          <p aria-live="polite" className="mt-3 font-display text-[17px] leading-snug font-semibold text-ink">
-            {left === 1 ? t('อีกอย่างเดียว คลื่นจะชัดขึ้น', 'Just one more thing for a clearer wave') : t(`อีก ${left} อย่าง คลื่นจะชัดขึ้น`, `${left} more things for a clearer wave`)}
-          </p>
-          <div className="mt-3 rounded-3xl bg-white p-4 shadow-[var(--shadow-soft)]">
-            <div className="flex items-start gap-3">
-              <span
-                aria-hidden
-                className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-ink shadow-[inset_0_-3px_0_rgb(59_38_34/0.1)]"
-                style={{ background: MOCHI[next.item.tone].base }}
-              >
-                <next.item.Icon size={20} strokeWidth={2.4} />
+            <p aria-live="polite" className="mt-3 font-display text-[1.0625rem] leading-snug font-semibold text-ink">
+              {left === 1 ? t('อีกอย่างเดียว คลื่นจะชัดขึ้น', 'Just one more thing for a clearer wave') : t(`อีก ${left} อย่าง คลื่นจะชัดขึ้น`, `${left} more things for a clearer wave`)}
+            </p>
+            <div className="tile mt-3 flex items-start gap-3 p-4">
+              <span aria-hidden className="zone-icon size-12 rounded-[1.125rem]" style={toneVars(next.item.tone)}>
+                <next.item.Icon size={22} strokeWidth={2.4} />
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-ink-soft">
                   {t('ขั้นต่อไป', 'Next up')} · {next.item.name()}
                   {next.item.need > 1 && <span className="tabular-nums"> ({Math.min(next.have, next.item.need)}/{next.item.need})</span>}
                 </p>
-                <p className="mt-0.5 text-[15px] text-ink">{next.item.why()}</p>
+                <p className="mt-0.5 text-[0.9375rem] text-ink">{next.item.why()}</p>
               </div>
             </div>
             {/* one element for every piece, so the focus comes back to it when a sheet closes */}
-            <Button onClick={go} iconRight={<ArrowRight size={18} strokeWidth={2.4} className="shrink-0" aria-hidden />} className="mt-3 w-full min-w-0 sm:w-auto">
+            <Button onClick={go} size="lg" iconRight={<ArrowRight size={20} strokeWidth={2.4} className="shrink-0" aria-hidden />} className="mt-3 w-full min-w-0 md:w-auto">
               <span className="min-w-0 leading-tight whitespace-normal text-balance">{next.item.cta(next.left)}</span>
             </Button>
-          </div>
         </>
       ) : (
-        <div className="mt-3 flex items-center gap-3 rounded-3xl bg-white p-4 shadow-[var(--shadow-soft)]">
+        <>
+        <div className="tile mt-3 flex items-center gap-3 p-4">
           <motion.span
             className="relative shrink-0"
             initial={reduce ? false : { scale: 0.6, rotate: -8 }}
@@ -102,7 +91,7 @@ export function WaveClarity({ onEdit }: { onEdit: (kind: EditKind, step?: number
             </span>
           </motion.span>
           <div className="min-w-0">
-            <h3 ref={happy} tabIndex={-1} className="font-display text-lg leading-snug font-semibold text-ink focus:outline-none">
+            <h3 ref={happy} tabIndex={-1} className="font-display text-[1.0625rem] leading-snug font-semibold text-ink focus:outline-none">
               {t('คลื่นของเราชัดแจ๋วแล้ว!', 'Your wave is crystal clear!')}
             </h3>
             <p className="text-sm text-ink-soft">
@@ -110,12 +99,17 @@ export function WaveClarity({ onEdit }: { onEdit: (kind: EditKind, step?: number
             </p>
           </div>
         </div>
+        {/* under the good news with its words always showing (a bare icon in the title band said too little on phones) */}
+        <ButtonLink to="/app/people" variant="secondary" icon={<Users size={18} strokeWidth={2.4} aria-hidden />} className="mt-3 w-full md:w-auto">
+          {t('ดูคนคลื่นเดียวกัน', 'See my people')}
+        </ButtonLink>
+        </>
       )}
     </Section>
   )
 }
 
-/** One squishy segment per piece, each in its own color; a half-done piece fills halfway, the next one breathes. */
+/** One squishy segment per piece, each in its own color, in a soft pressed track; a half-done piece fills halfway, the next one breathes. */
 function WaveBar({ wave, reduce }: { wave: WaveProgress; reduce: boolean }) {
   return (
     <div
@@ -134,13 +128,9 @@ function WaveBar({ wave, reduce }: { wave: WaveProgress; reduce: boolean }) {
         return (
           <motion.span
             key={s.item.key}
-            className="relative block min-w-0 flex-1 overflow-hidden rounded-full bg-ink/10"
+            className="relative block h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-cream-3 shadow-[inset_0_1px_2px_rgb(201_120_90/0.15)]"
             initial={false}
-            animate={
-              isNext && !reduce
-                ? { height: [10, 14, 10], transition: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } }
-                : { height: s.done ? 12 : 10, transition: spring.bouncy }
-            }
+            animate={isNext && !reduce ? { scaleY: [1, 1.35, 1], transition: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' } } : { scaleY: 1, transition: spring.bouncy }}
           >
             <motion.span
               className="absolute inset-0 origin-left rounded-full"

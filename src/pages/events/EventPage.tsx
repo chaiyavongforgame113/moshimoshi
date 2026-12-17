@@ -1,9 +1,9 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { CalendarClock, CalendarX, ChevronLeft, DoorOpen, Hourglass, PartyPopper, Repeat, RotateCw, Settings2, Users } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { CalendarX, ChevronLeft, Clock, DoorOpen, Hourglass, PartyPopper, Repeat, RotateCw, Settings2, Users } from 'lucide-react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { MochiStage, View3D } from '@/components/three'
-import { Avatar, Button, ButtonLink, IconButton, RoomIcon, ShowMore, Zone } from '@/components/ui'
+import { Avatar, Button, ButtonLink, IconButton, RoomIcon, ShowMore, Zone, zoneAction } from '@/components/ui'
 import {
   retrySessionLoad,
   useCanManageEvents,
@@ -24,7 +24,7 @@ import { useMoshi } from '@/lib/store'
 import type { EventPhase, MochiColor, Room, Session, User } from '@/lib/types'
 import { PageSkeleton } from '@/pages/people/Skeleton'
 import { AvatarStack } from '@/pages/rooms/bits'
-import { EventCard, OpenDot, PhaseBadge } from './EventCard'
+import { DateBlock, EventCard, OpenDot, PhaseBadge } from './EventCard'
 import { EventChat, Note } from './EventChat'
 import { durationLabel, useEventsNow } from './lib'
 import { ManageEventSheet, manageOptions } from './ManageEvent'
@@ -55,7 +55,7 @@ function EventView({ session }: { session: Session }) {
   const tone: MochiColor = room?.color ?? 'lavender'
 
   return (
-    <div className="pb-6">
+    <div className="pb-4">
       <TopBar session={session} room={room} phase={phase} now={now} />
       <PhaseAnnouncer phase={phase} />
       <Hero session={session} room={room} now={now} />
@@ -71,7 +71,7 @@ function EventView({ session }: { session: Session }) {
           {phase === 'upcoming' && <Upcoming session={session} tone={tone} />}
           {phase === 'open' && <EventChat session={session} room={room} phase={phase} now={now} />}
           {phase === 'closed' && <Closed session={session} room={room} now={now} />}
-          {phase === 'cancelled' && <Cancelled session={session} room={room} now={now} />}
+          {phase === 'cancelled' && <Cancelled session={session} room={room} />}
         </motion.div>
       </AnimatePresence>
     </div>
@@ -90,22 +90,33 @@ function goBack(navigate: ReturnType<typeof useNavigate>, fallback: string) {
 function TopBar({ session, room, phase, now }: { session: Session; room?: Room; phase: EventPhase; now: number }) {
   const navigate = useNavigate()
   return (
-    <div className="safe-top sticky top-0 z-30 -mx-4 mb-3 flex items-center gap-3 bg-cream/80 px-4 pb-2 backdrop-blur-xl lg:mx-0 lg:rounded-b-3xl lg:px-2 lg:pt-6">
+    <div className="safe-top sticky top-0 z-30 -mx-4 mb-4 flex min-h-[4.25rem] items-center gap-3 bg-cream px-4 pb-2.5 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-cream after:to-transparent lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-8 lg:after:hidden">
       <IconButton label={t('ย้อนกลับ', 'Back')} onClick={() => goBack(navigate, room ? `/app/rooms/${room.id}` : '/app/rooms?tab=events')}>
         <ChevronLeft size={22} />
       </IconButton>
-      {room && (
-        <Link to={`/app/rooms/${room.id}`} className="flex min-w-0 items-center gap-2 rounded-full pr-2" aria-label={t(`ไปที่ห้อง${room.name}`, `Go to ${room.name}`)}>
-          <RoomIcon room={room} size={34} />
-          <span className="truncate font-display font-semibold text-ink">{room.name}</span>
-        </Link>
-      )}
-      {phase === 'open' && (
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-mint px-3 py-1.5 font-display text-xs font-semibold text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.12)]">
-          <OpenDot />
-          {formatCountdown(session, now)}
-        </span>
-      )}
+      {/* a chat-header block: room badge, its name, and (while open) the time left under it; the
+          whole block is the room link (stretched), so the name keeps the full width */}
+      <div className="relative flex min-h-11 min-w-0 items-center gap-2 rounded-full py-0.5 pr-2 transition-[scale] duration-150 ease-squish has-[a:active]:scale-95 has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-focus">
+        {room && <RoomIcon room={room} size={34} />}
+        <div className="min-w-0">
+          {room && (
+            <Link
+              to={`/app/rooms/${room.id}`}
+              className="block truncate font-display text-[15px] leading-snug font-semibold text-ink outline-none after:absolute after:inset-0 after:rounded-full after:content-['']"
+              aria-label={t(`ไปที่ห้อง${room.name}`, `Go to ${room.name}`)}
+            >
+              {room.name}
+            </Link>
+          )}
+          {phase === 'open' && (
+            <p className="flex items-center gap-1.5 text-xs leading-snug font-semibold text-ink-soft">
+              {/* still: the hero's phase badge carries the one pulse */}
+              <OpenDot still />
+              <span className="truncate tabular-nums">{formatCountdown(session, now)}</span>
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
@@ -135,55 +146,75 @@ function PhaseAnnouncer({ phase }: { phase: EventPhase }) {
 }
 
 function Hero({ session, room, now }: { session: Session; room?: Room; now: number }) {
-  // before it opens the big countdown below has the time left (to the second); the badge just says "ยังไม่เริ่ม"
-  const upcoming = eventPhase(session, now) === 'upcoming'
   const features = useServerFeatures()
   const canManage = useCanManageEvents(session.roomId)
   const host = usePerson(session.hostId)
   const [managing, setManaging] = useState(false)
-  const p = MOCHI[room?.color ?? 'lavender']
+  const tone: MochiColor = room?.color ?? 'lavender'
+  const p = MOCHI[tone]
   const can = manageOptions(session, now)
   const hostName = host?.name ?? session.hostName
+  const manage = canManage && features.events && (can.cancel || can.stop) && (
+    <button type="button" onClick={() => setManaging(true)} aria-haspopup="dialog" className={`${zoneAction} ml-auto`}>
+      <Settings2 size={16} strokeWidth={2.4} aria-hidden />
+      {t('จัดการ', 'Manage')}
+    </button>
+  )
   return (
-    <section aria-labelledby="event-title" className="relative overflow-hidden rounded-[2rem] border border-white bg-white/85 p-5 shadow-[var(--shadow-lift)] sm:p-6">
-      <span aria-hidden className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full opacity-70 blur-3xl" style={{ background: p.base }} />
-      <span aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 size-48 rounded-full opacity-40 blur-3xl" style={{ background: MOCHI.butter.base }} />
-      <div className="relative flex flex-wrap items-center justify-between gap-2">
-        <PhaseBadge session={session} now={now} size="md" countdown={!upcoming} />
-        {canManage && features.events && (can.cancel || can.stop) && (
-          <button
-            type="button"
-            onClick={() => setManaging(true)}
-            aria-haspopup="dialog"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink"
-          >
-            <Settings2 size={16} strokeWidth={2.4} aria-hidden />
-            {t('จัดการ', 'Manage')}
-          </button>
-        )}
+    <section aria-labelledby="event-title" className="card relative isolate overflow-hidden p-4 sm:p-5">
+      <span aria-hidden className="pointer-events-none absolute -top-24 -right-20 -z-10 size-64 rounded-full" style={{ background: `radial-gradient(closest-side, ${p.base}, transparent)` }} />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-28 -left-20 -z-10 size-56 rounded-full"
+        style={{ background: `radial-gradient(closest-side, ${MOCHI.butter.light}, transparent)` }}
+      />
+      {/* the same order as an event card: date square and title, where it is now, then the rest */}
+      <div className="flex items-stretch gap-3.5">
+        <DateBlock session={session} now={now} tone={tone} size="lg" />
+        <div className="flex min-w-0 flex-1 flex-col justify-center">
+          <h1 id="event-title" className="font-display text-2xl leading-snug font-bold text-balance [overflow-wrap:anywhere] text-ink min-[400px]:text-[1.625rem] lg:text-3xl">
+            {session.title}
+          </h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-soft">
+            <span className="inline-flex items-center gap-1.5">
+              <Clock size={15} strokeWidth={2.4} aria-hidden className="shrink-0" />
+              {durationLabel(session.durationMin)}
+            </span>
+            {session.repeatsWeekly && (
+              <span className="inline-flex items-center gap-1.5">
+                <Repeat size={15} strokeWidth={2.4} aria-hidden className="shrink-0" />
+                {t('ทุกสัปดาห์', 'Every week')}
+              </span>
+            )}
+          </p>
+        </div>
       </div>
-      <h1 id="event-title" className="relative mt-3 font-display text-2xl leading-snug font-semibold text-balance [overflow-wrap:anywhere] text-ink sm:text-3xl">
-        {session.title}
-      </h1>
-      {session.description && <p className="relative mt-2 text-[15px] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere] text-ink-soft">{session.description}</p>}
-      <ul className="relative mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-ink">
-        <li className="inline-flex items-center gap-1.5">
-          <CalendarClock size={16} strokeWidth={2.4} aria-hidden className="shrink-0" />
-          {eventWhenLabel(session.startsAt, now)} · {durationLabel(session.durationMin)}
-        </li>
-        {session.repeatsWeekly && (
-          <li className="inline-flex items-center gap-1.5">
-            <Repeat size={16} strokeWidth={2.4} aria-hidden className="shrink-0" />
-            {t('ทุกสัปดาห์', 'Every week')}
-          </li>
-        )}
-        {hostName && (
-          <li className="inline-flex min-w-0 items-center gap-1.5">
-            {host ? <Avatar color={host.color} size={22} ring face="happy" /> : <Users size={16} strokeWidth={2.4} aria-hidden />}
-            <span className="min-w-0 truncate">{t(`ชวนคุยโดย ${hostName}`, `Hosted by ${hostName}`)}</span>
-          </li>
-        )}
-      </ul>
+      {/* the phase only: the time left lives in one place, the big countdown before it opens and the sticky
+          top bar while open (still in view once the hero scrolls away under the chat) */}
+      <div className="mt-3.5">
+        <PhaseBadge session={session} now={now} size="md" countdown={false} />
+      </div>
+      {session.description && <p className="mt-3 text-base leading-relaxed whitespace-pre-line [overflow-wrap:anywhere] text-ink-soft">{session.description}</p>}
+      {(hostName || manage) && (
+        <div className="tile mt-4 flex min-h-16 items-center gap-3 px-3 py-2.5">
+          {hostName && (
+            <>
+              {host ? (
+                <Avatar color={host.color} size={40} face="happy" />
+              ) : (
+                <span className="zone-icon" style={{ '--zone': p.base, '--zone-ink': p.ink, '--zone-shade': p.shade } as CSSProperties} aria-hidden>
+                  <Users size={20} strokeWidth={2.4} />
+                </span>
+              )}
+              <p className="min-w-0 flex-1">
+                <span className="block text-xs leading-snug text-ink-soft">{t('ชวนคุยโดย', 'Hosted by')}</span>
+                <span className="block truncate font-display text-[1.0625rem] leading-normal font-semibold text-ink">{hostName}</span>
+              </p>
+            </>
+          )}
+          {manage}
+        </div>
+      )}
       <ManageEventSheet session={managing ? session : null} onClose={() => setManaging(false)} />
     </section>
   )
@@ -197,23 +228,31 @@ function Upcoming({ session, tone }: { session: Session; tone: MochiColor }) {
   return (
     <>
       {/* see-through tray: the mascot's 3D is drawn behind the page, so nothing opaque may sit over it */}
-      <Zone tone={tone} className="mt-5 bg-transparent" icon={<Hourglass size={18} strokeWidth={2.4} />} title={t('อีกนิดเดียวก็เปิดแล้ว', 'Opening soon')}>
-        <div className="grid items-center gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+      <Zone
+        tone={tone}
+        className="mt-4 bg-transparent"
+        icon={<Hourglass size={20} strokeWidth={2.4} />}
+        title={t('อีกนิดเดียวก็เปิดแล้ว', 'Opening soon')}
+        note={
+          <span className="inline-flex items-center gap-1">
+            <DoorOpen size={14} strokeWidth={2.4} aria-hidden className="shrink-0" />
+            {t('ห้องจะเปิดเองตอนถึงเวลา', 'The room opens by itself when it’s time')}
+          </span>
+        }
+      >
+        {/* from 640px the mascot and the countdown sit side by side, centred as one group (no empty right half) */}
+        <div className="grid items-center gap-2 sm:grid-cols-[11rem_auto] sm:justify-center sm:gap-6">
           <View3D
-            className="mx-auto h-36 w-40 sm:h-44 sm:w-44"
+            className="mx-auto h-32 w-36 sm:h-44 sm:w-44"
             label={t('น้องโมชิ รอเปิดอีเวนต์อย่างตื่นเต้น', 'Little Mochi, excited for the event to start')}
           >
             <MochiStage color={tone} expression={going ? 'happy' : 'wow'} zoom={0.92} deco />
           </View3D>
           <div className="min-w-0 text-center sm:text-left">
             <Countdown session={session} />
-            <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-ink-soft">
-              <DoorOpen size={16} strokeWidth={2.4} aria-hidden className="shrink-0" />
-              {t('ห้องจะเปิดเองตอนถึงเวลา', 'The room opens by itself when it’s time')}
-            </p>
           </div>
         </div>
-        <div className="mt-5 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+        <div className="mt-4 flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center sm:justify-center sm:gap-4">
           <RsvpButton session={session} going={going} onToggle={() => rsvp.toggle(session)} size="lg" className="w-full sm:w-auto" />
           <p className="text-center text-sm text-ink-soft sm:text-left" aria-live="polite">
             {going
@@ -259,9 +298,12 @@ function Countdown({ session }: { session: Session }) {
     <div>
       <p className="font-display text-sm font-semibold text-ink-soft">{t('เปิดในอีก', 'Opens in')}</p>
       {/* the tiles are for the eyes; the line below them is what a screen reader reads */}
-      <div aria-hidden className="mt-1.5 flex flex-wrap justify-center gap-2 sm:justify-start">
+      <div aria-hidden className="mt-2 flex justify-center gap-2 sm:justify-start">
         {tiles.map((tile) => (
-          <span key={tile.unit} className="flex min-w-[4.25rem] flex-col items-center rounded-3xl bg-white px-3 py-2 shadow-[var(--shadow-puffy)]">
+          <span
+            key={tile.unit}
+            className="tile flex w-[4.75rem] flex-col items-center px-2 py-2"
+          >
             <span className="relative flex h-10 items-center overflow-hidden font-display text-4xl leading-none font-bold text-ink tabular-nums">
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
@@ -296,16 +338,19 @@ function WhoIsGoing({ session }: { session: Session }) {
   return (
     <Zone
       tone="mint"
-      className="mt-5"
-      icon={<Users size={18} strokeWidth={2.4} />}
+      className="mt-4"
+      icon={<Users size={20} strokeWidth={2.4} />}
       title={t('ใครจะไปบ้าง', "Who's going")}
       note={count > 0 ? t(`${count} คนจะไป`, `${count} going`) : undefined}
     >
       {attendees.length === 0 ? (
-        <p className="py-2 text-center text-sm text-ink-soft">
-          {unseen > 0
-            ? t(`มี ${unseen} คนจะไป`, `${unseen} going`)
-            : t('ยังไม่มีใครกดไปด้วยเลย กด “ไปด้วย” ด้านบนเป็นคนแรกนะ', "Nobody's said they're going yet. Tap “I'm going” above to be the first")}
+        <p className="tile flex min-h-14 items-center gap-3 px-3.5 py-2.5 text-sm text-ink-soft">
+          <Avatar color="mint" size={40} face={unseen > 0 ? 'happy' : 'wink'} />
+          <span className="min-w-0">
+            {unseen > 0
+              ? t(`มี ${unseen} คนจะไป`, `${unseen} going`)
+              : t('ยังไม่มีใครกดไปด้วยเลย กด “ไปด้วย” ด้านบนเป็นคนแรกนะ', "Nobody's said they're going yet. Tap “I'm going” above to be the first")}
+          </span>
         </p>
       ) : (
         <>
@@ -313,12 +358,14 @@ function WhoIsGoing({ session }: { session: Session }) {
             items={attendees}
             initial={6}
             getKey={(u) => u.id}
-            listClassName="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 md:grid-cols-3"
+            // the last row is never half empty: a lone last tile spans the row; from md (3 across, on a 6-column grid)
+            // a last pair splits the row into two equal halves
+            listClassName="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 md:grid-cols-6 min-[360px]:max-md:[&>li:last-child:nth-child(odd)]:col-span-2 md:[&>li]:col-span-2 md:[&>li:last-child:nth-child(3n+1)]:col-span-6 md:[&>li:last-child:nth-child(3n+2)]:col-span-3 md:[&>li:nth-last-child(2):nth-child(3n+1)]:col-span-3"
             itemClassName="min-w-0"
             moreLabel={(n) => t(`ดูคนที่จะไปเพิ่ม (อีก ${n})`, `Show more (${n} more)`)}
             render={(u) => <PersonChip user={u} me={u.id === myId} />}
           />
-          {unseen > 0 && <p className="mt-2 text-sm text-ink-soft">{t(`และอีก ${unseen} คน`, `and ${unseen} more`)}</p>}
+          {unseen > 0 && <p className="mt-3 text-center text-sm text-ink-soft">{t(`และอีก ${unseen} คน`, `and ${unseen} more`)}</p>}
         </>
       )}
     </Zone>
@@ -329,14 +376,14 @@ function PersonChip({ user: u, me }: { user: User; me: boolean }) {
   const body = (
     <>
       <Avatar color={u.color} size={36} face={me ? 'happy' : undefined} online={me ? undefined : u.isOnline} />
-      <span className="min-w-0 truncate font-display text-sm font-semibold text-ink">{me ? t('เรา', 'You') : displayName(u.name)}</span>
+      <span className="min-w-0 truncate font-display text-[15px] font-semibold text-ink">{me ? t('เรา', 'You') : displayName(u.name)}</span>
     </>
   )
-  const box = 'flex min-h-12 min-w-0 items-center gap-2.5 rounded-2xl bg-white px-2.5 py-1.5 shadow-[var(--shadow-soft)]'
+  const box = 'tile flex h-full min-h-14 min-w-0 items-center gap-2.5 px-2.5 py-2'
   return me ? (
-    <span className={box}>{body}</span>
+    <span className={`${box} ring-2 ring-butter-shade`}>{body}</span>
   ) : (
-    <Link to={`/app/people/${u.id}`} className={`${box} transition-colors hover:bg-cream-2`}>
+    <Link to={`/app/people/${u.id}`} className={`${box} transition-[scale,background-color] duration-150 ease-squish hover:bg-mint-light active:scale-[0.97]`}>
       {body}
     </Link>
   )
@@ -352,9 +399,9 @@ function Closed({ session, room, now }: { session: Session; room?: Room; now: nu
   const count = session.going + (going ? 1 : 0)
   return (
     <>
-      <Zone tone="mint" className="mt-5" icon={<PartyPopper size={18} strokeWidth={2.4} />} title={t('จบแล้ว ขอบคุณที่มาร่วม', 'That’s a wrap. Thanks for coming')}>
-        <div className="flex flex-wrap items-center gap-3">
-          <Avatar color="mint" size={60} face="happy" />
+      <Zone tone="mint" className="mt-4" icon={<PartyPopper size={20} strokeWidth={2.4} />} title={t('จบแล้ว ขอบคุณที่มาร่วม', 'That’s a wrap. Thanks for coming')}>
+        <div className="tile flex items-center gap-3 p-3.5">
+          <Avatar color="mint" size={56} face="happy" />
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg leading-snug font-semibold text-ink">
               {count > 0 ? t(`มาด้วยกัน ${count} คน`, `${count} ${count === 1 ? 'person' : 'people'} came`) : t('ขอบคุณที่แวะมานะ', 'Thanks for stopping by')}
@@ -381,14 +428,16 @@ function NextRound({ session, room, now }: { session: Session; room?: Room; now:
   const { next, later, skipped } = nextRound(session, events, now)
   if (next)
     return (
-      <div className="mt-4">
-        <EventCard session={next} variant="compact" showRoom={false} eyebrow={t(`รอบหน้า · ${eventWhenLabel(next.startsAt, now)}`, `Next round · ${eventWhenLabel(next.startsAt, now)}`)} />
+      <div className="mt-3">
+        <EventCard session={next} variant="compact" showRoom={false} eyebrow={t('รอบหน้า', 'Next round')} />
       </div>
     )
   if (later)
     return (
-      <p className="mt-4 flex items-center gap-2 rounded-2xl bg-cream-2 px-4 py-3 text-sm text-ink">
-        <Repeat size={16} strokeWidth={2.4} aria-hidden className="shrink-0" />
+      <p className="tile mt-3 flex items-center gap-3 px-3.5 py-3 text-sm text-ink">
+        <span className="zone-icon" aria-hidden>
+          <Repeat size={20} strokeWidth={2.4} />
+        </span>
         <span className="min-w-0">
           {skipped.length > 0 &&
             t(`รอบ ${eventWhenLabel(skipped[0].startsAt, now)} งดนะ · `, `No round on ${eventWhenLabel(skipped[0].startsAt, now)} · `)}
@@ -400,18 +449,18 @@ function NextRound({ session, room, now }: { session: Session; room?: Room; now:
     )
   if (!room) return null
   return (
-    <ButtonLink to={`/app/rooms/${room.id}`} icon={<DoorOpen size={18} strokeWidth={2.4} aria-hidden />} className="mt-4 w-full sm:w-auto">
+    <ButtonLink to={`/app/rooms/${room.id}`} size="lg" icon={<DoorOpen size={20} strokeWidth={2.4} aria-hidden />} className="mt-4 w-full sm:w-auto">
       {t('กลับไปคุยในห้อง', 'Back to the room chat')}
     </ButtonLink>
   )
 }
 
-function Cancelled({ session, room, now }: { session: Session; room?: Room; now: number }) {
+function Cancelled({ session, room }: { session: Session; room?: Room }) {
   const events = useEvents({ roomId: session.roomId })
   const next = findNextInSeries(session, events)
   return (
     <>
-      <Zone tone="cream" className="mt-5" icon={<CalendarX size={18} strokeWidth={2.4} />} title={t('อีเวนต์นี้ยกเลิกแล้ว', 'This event was canceled')}>
+      <Zone tone="cream" className="mt-4" icon={<CalendarX size={20} strokeWidth={2.4} />} title={t('อีเวนต์นี้ยกเลิกแล้ว', 'This event was canceled')}>
         <Note
           face="sleepy"
           color="cream"
@@ -419,14 +468,14 @@ function Cancelled({ session, room, now }: { session: Session; room?: Room; now:
           body={t('ไม่เป็นไรนะ ยังมีเพื่อนๆ คุยกันในห้องอยู่ แวะไปทักกันได้เลย', 'No worries, friends are still chatting in the room. Pop in and say hi')}
         >
           {room && (
-            <ButtonLink to={`/app/rooms/${room.id}`} icon={<DoorOpen size={18} strokeWidth={2.4} aria-hidden />} className="mt-4">
+            <ButtonLink to={`/app/rooms/${room.id}`} size="lg" icon={<DoorOpen size={20} strokeWidth={2.4} aria-hidden />} className="mt-4 w-full sm:w-auto">
               {t('กลับไปที่ห้อง', 'Back to the room')}
             </ButtonLink>
           )}
         </Note>
         {next && (
-          <div className="mt-2">
-            <EventCard session={next} variant="compact" showRoom={false} eyebrow={t(`รอบหน้า · ${eventWhenLabel(next.startsAt, now)}`, `Next round · ${eventWhenLabel(next.startsAt, now)}`)} />
+          <div className="mt-1">
+            <EventCard session={next} variant="compact" showRoom={false} eyebrow={t('รอบหน้า', 'Next round')} />
           </div>
         )}
       </Zone>
@@ -446,42 +495,47 @@ function EventLoadFailed({ sessionId }: { sessionId: string }) {
     return () => window.clearTimeout(id)
   }, [trying])
   return (
-    <div className="flex min-h-[70dvh] flex-col items-center justify-center px-4 py-12 text-center">
-      <motion.span className="inline-flex" initial={{ rotate: -8, y: 10, opacity: 0 }} animate={{ rotate: 0, y: 0, opacity: 1 }} transition={spring.bouncy}>
-        <Avatar color="peach" size={120} face="sleepy" />
-      </motion.span>
-      <h1 className="mt-5 font-display text-2xl font-semibold">{t('ยังเปิดอีเวนต์นี้ไม่ได้', "We couldn't open this event")}</h1>
-      <p className="mt-2 max-w-sm text-ink-soft" role="status">
-        {t('เน็ตอาจหลุดไปแป๊บนึง ลองใหม่อีกทีนะ พอต่อเน็ตได้จะลองให้เองด้วย', 'The connection may have dropped for a moment. Try again, or it will retry once you’re back online')}
-      </p>
-      <Button
-        className="mt-6"
-        icon={<RotateCw size={18} strokeWidth={2.6} aria-hidden />}
-        disabled={trying}
-        onClick={() => {
-          setTrying(true)
-          retrySessionLoad(sessionId)
-        }}
-      >
-        {t('ลองอีกครั้ง', 'Try again')}
-      </Button>
+    <div className="flex min-h-[70dvh] items-center py-6">
+      <div className="card flex w-full flex-col items-center gap-3 px-6 py-8 text-center">
+        <motion.span className="inline-flex" initial={{ rotate: -8, y: 10, opacity: 0 }} animate={{ rotate: 0, y: 0, opacity: 1 }} transition={spring.bouncy}>
+          <Avatar color="peach" size={104} face="sleepy" />
+        </motion.span>
+        <h1 className="font-display text-xl font-semibold text-balance">{t('ยังเปิดอีเวนต์นี้ไม่ได้', "We couldn't open this event")}</h1>
+        <p className="max-w-xs text-ink-soft" role="status">
+          {t('เน็ตอาจหลุดไปแป๊บนึง ลองใหม่อีกทีนะ พอต่อเน็ตได้จะลองให้เองด้วย', 'The connection may have dropped for a moment. Try again, or it will retry once you’re back online')}
+        </p>
+        <Button
+          size="lg"
+          className="mt-2 w-full sm:w-auto"
+          icon={<RotateCw size={18} strokeWidth={2.6} aria-hidden />}
+          disabled={trying}
+          onClick={() => {
+            setTrying(true)
+            retrySessionLoad(sessionId)
+          }}
+        >
+          {t('ลองอีกครั้ง', 'Try again')}
+        </Button>
+      </div>
     </div>
   )
 }
 
 function EventNotFound() {
   return (
-    <div className="flex min-h-[70dvh] flex-col items-center justify-center px-4 py-12 text-center">
-      <motion.span className="inline-flex" initial={{ rotate: -8, y: 10, opacity: 0 }} animate={{ rotate: 0, y: 0, opacity: 1 }} transition={spring.bouncy}>
-        <Avatar color="lavender" size={120} face="sleepy" />
-      </motion.span>
-      <h1 className="mt-5 font-display text-2xl font-semibold">{t('ไม่เจออีเวนต์นี้เลย', "We can't find this event")}</h1>
-      <p className="mt-2 max-w-sm text-ink-soft">
-        {t('อีเวนต์นี้อาจถูกลบไปพร้อมห้อง หรือลิงก์พิมพ์ผิดไปนิดนึง ยังมีอีเวนต์อื่นรออยู่นะ', 'It may have gone with its room, or the link has a tiny typo. Other events are waiting')}
-      </p>
-      <ButtonLink to="/app/rooms?tab=events" className="mt-6" icon={<ChevronLeft size={18} strokeWidth={2.6} />}>
-        {t('ไปดูอีเวนต์อื่น', 'See other events')}
-      </ButtonLink>
+    <div className="flex min-h-[70dvh] items-center py-6">
+      <div className="card flex w-full flex-col items-center gap-3 px-6 py-8 text-center">
+        <motion.span className="inline-flex" initial={{ rotate: -8, y: 10, opacity: 0 }} animate={{ rotate: 0, y: 0, opacity: 1 }} transition={spring.bouncy}>
+          <Avatar color="lavender" size={104} face="sleepy" />
+        </motion.span>
+        <h1 className="font-display text-xl font-semibold text-balance">{t('ไม่เจออีเวนต์นี้เลย', "We can't find this event")}</h1>
+        <p className="max-w-xs text-ink-soft">
+          {t('อีเวนต์นี้อาจถูกลบไปพร้อมห้อง หรือลิงก์พิมพ์ผิดไปนิดนึง ยังมีอีเวนต์อื่นรออยู่นะ', 'It may have gone with its room, or the link has a tiny typo. Other events are waiting')}
+        </p>
+        <ButtonLink to="/app/rooms?tab=events" size="lg" className="mt-2 w-full sm:w-auto" icon={<ChevronLeft size={18} strokeWidth={2.6} aria-hidden />}>
+          {t('ไปดูอีเวนต์อื่น', 'See other events')}
+        </ButtonLink>
+      </div>
     </div>
   )
 }

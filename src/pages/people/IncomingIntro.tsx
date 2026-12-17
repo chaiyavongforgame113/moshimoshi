@@ -72,15 +72,15 @@ export function IncomingIntroCard({ intro, primary = true }: { intro: IntroReque
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={spring.soft}
       aria-label={t(`โมชิอยากแนะนำ ${u.name} ให้รู้จัก`, `Mochi would like you to meet ${u.name}`)}
-      className="card relative h-full overflow-hidden rounded-[2rem] p-4 sm:p-5"
+      className="card relative h-full overflow-hidden p-4 sm:p-5"
     >
       <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={{ background: `linear-gradient(180deg, ${p.light}, transparent)` }} />
 
       {/* Mochi speaks first: a little bubble, like a third person in the chat */}
       <div className="relative flex items-start gap-2.5">
         <Avatar color="peach" size={40} face="wink" label={MOCHI_NAME()} className="shrink-0" />
-        <div className="min-w-0 rounded-3xl rounded-tl-md bg-white px-3.5 py-2 shadow-[var(--shadow-soft)]">
-          <p className="text-[11px] font-semibold text-ink-soft">{MOCHI_NAME()}</p>
+        <div className="min-w-0 rounded-[1.25rem] rounded-tl-md bg-white px-3.5 py-2 shadow-[var(--shadow-clay)] ring-1 ring-line/70">
+          <p className="text-xs font-semibold text-ink-soft">{MOCHI_NAME()}</p>
           <p className="font-display text-[17px] leading-snug font-semibold break-words text-ink">
             {t(`โมชิอยากแนะนำ ${u.name} ให้รู้จัก`, `Mochi would love for you to meet ${u.name}`)}
           </p>
@@ -90,7 +90,7 @@ export function IncomingIntroCard({ intro, primary = true }: { intro: IntroReque
       <Link
         to={`/app/people/${u.id}`}
         data-cursor={t('ดูโปรไฟล์', 'View profile')}
-        className="group relative mt-3 flex items-center gap-3 rounded-3xl bg-white/80 p-2.5 pr-2 shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-white"
+        className="group relative mt-3 flex items-center gap-3 rounded-xl bg-white p-2.5 pr-2 ring-1 ring-line/70 transition-[scale,background-color] duration-150 ease-squish hover:bg-cream active:scale-[0.98]"
       >
         <span className="relative flex size-14 shrink-0 items-center justify-center">
           <Rings color={p.shade} size={54} count={2} speed={2.4} />
@@ -124,15 +124,15 @@ export function OutgoingIntroRow({ intro }: { intro: IntroRequest }) {
   if (!u) return null
   const expired = intro.status === 'expired'
   return (
-    <div className={`flex items-center gap-3 rounded-[1.6rem] p-3 ${expired ? 'bg-cream-2/70' : 'bg-white/85 shadow-[var(--shadow-soft)]'}`}>
+    <div className={`flex items-center gap-3 rounded-xl p-3 ${expired ? 'bg-cream-2' : 'bg-white shadow-[var(--shadow-clay)] ring-1 ring-line/70'}`}>
       <span className="relative shrink-0">
         <Avatar color={u.color} size={46} face={expired ? 'sleepy' : 'wow'} />
-        <span className="absolute -right-1 -bottom-1 inline-flex size-5 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)]" aria-hidden>
-          {expired ? <Leaf size={11} strokeWidth={2.6} /> : <Hourglass size={11} strokeWidth={2.6} />}
+        <span className="absolute -right-1 -bottom-1 inline-flex size-6 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-clay)]" aria-hidden>
+          {expired ? <Leaf size={13} strokeWidth={2.6} /> : <Hourglass size={13} strokeWidth={2.6} />}
         </span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-[16px] font-semibold text-ink">
+        <span className="block truncate font-display text-[1.0625rem] font-semibold text-ink">
           {expired ? u.name : t(`รอ ${u.name} อยู่นะ`, `Waiting on ${u.name}`)}
         </span>
         <span className="block text-xs break-words text-ink-soft">

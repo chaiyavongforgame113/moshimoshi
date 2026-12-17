@@ -1,11 +1,14 @@
 import { motion } from 'motion/react'
+import { MessagesSquare } from 'lucide-react'
 import { useRooms } from '@/data/hooks'
 import { tagOf } from '@/data/tags'
+import { CATEGORY_COLOR } from '@/lib/colors'
 import { t } from '@/lib/i18n'
 import { fadeUp } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
 import { suggestedIntent, type StepProps } from '../model'
-import { Pill } from '../parts/Pill'
+import { CATEGORY_ICON } from '../options'
+import { ChoiceGrid, type Choice } from '../parts/ChoiceGrid'
 import { PostPreview } from '../parts/PostPreview'
 
 /**
@@ -18,16 +21,22 @@ export function StepTopic({ draft, update }: StepProps) {
   const topic = suggestedIntent(draft, province, rooms)?.tagId
   // loved ones first: they're the likeliest pick
   const ordered = [...draft.loves.filter((id) => draft.tags.includes(id)), ...draft.tags.filter((id) => !draft.loves.includes(id))]
+  // each topic in its group's colour and icon (one they typed themselves gets a chat bubble)
+  const choices: Choice[] = ordered.map((id) => {
+    const tag = tagOf(id)
+    const Icon = tag ? CATEGORY_ICON[tag.category] : MessagesSquare
+    return { value: id, label: tag?.label ?? id, icon: <Icon size={19} strokeWidth={2.3} />, color: tag ? CATEGORY_COLOR[tag.category] : 'pink' }
+  })
 
   return (
-    <div className="space-y-4">
-      <motion.div variants={fadeUp} role="group" aria-label={t('หัวข้อที่อยากคุย', 'Topic to talk about')} className="flex flex-wrap gap-2">
-        {ordered.map((id) => (
-          <Pill key={id} selected={topic === id} onClick={() => update({ intentTag: id })} color="pink">
-            <span className="min-w-0 truncate">{tagOf(id)?.label ?? id}</span>
-          </Pill>
-        ))}
-      </motion.div>
+    <div className="flex flex-1 flex-col gap-4">
+      <ChoiceGrid
+        label={t('หัวข้อที่อยากคุย', 'Topic to talk about')}
+        choices={choices}
+        selected={topic ? [topic] : []}
+        onToggle={(id) => update({ intentTag: id })}
+        color="pink"
+      />
 
       <motion.div variants={fadeUp}>
         <PostPreview draft={draft} update={update} province={province} rooms={rooms} />

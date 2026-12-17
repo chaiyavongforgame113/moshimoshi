@@ -490,8 +490,9 @@ function scorePair(me: User, them: User, myIntents: Intent[], { stats, stages, i
   if (rare.length) {
     reasons.push({
       kind: 'rareTag',
+      // \u2060 (word joiner): "(หายากนะ!)" stays on one line instead of "(หา" / "ยากนะ!)"
       text: t(
-        `ชอบ ${rare.slice(0, 2).map((s) => s.tag.label).join(' และ ')} เหมือนกัน (หายากนะ!)`,
+        `ชอบ ${rare.slice(0, 2).map((s) => s.tag.label).join(' และ ')} เหมือนกัน (หา\u2060ยาก\u2060นะ!)`,
         `You both picked ${rare.slice(0, 2).map((s) => s.tag.label).join(' and ')} (that's rare!)`,
       ),
       weight: 0.9,

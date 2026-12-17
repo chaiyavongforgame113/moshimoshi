@@ -55,7 +55,7 @@ export function Tabs<K extends string>({
     <div
       role="tablist"
       onKeyDown={onKeyDown}
-      className={`grid min-w-0 auto-cols-fr grid-flow-col gap-1 rounded-[1.6rem] bg-white/70 p-1 shadow-[var(--shadow-soft)] ${className}`}
+      className={`grid min-w-0 auto-cols-fr grid-flow-col gap-1 rounded-full bg-cream-2 p-1 shadow-[inset_0_2px_4px_rgb(201_120_90/0.12),inset_0_-1px_0_rgb(255_255_255/0.8)] ${className}`}
     >
       {items.map((t) => {
         const active = t.key === value
@@ -73,23 +73,24 @@ export function Tabs<K extends string>({
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(t.key)}
-            className={`relative flex min-h-11 min-w-0 items-center justify-center rounded-[1.35rem] px-2 py-1 font-display text-[13px] leading-tight font-semibold transition-colors sm:px-4 sm:text-sm ${active ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
+            className={`relative flex min-h-11 min-w-0 items-center justify-center rounded-full px-1.5 py-1 font-display text-xs leading-tight font-semibold transition-[color,scale] duration-150 ease-squish active:scale-95 min-[375px]:text-sm sm:px-4 ${active ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
           >
             {active && (
               <motion.span
                 layoutId={`tab-${id}`}
-                className="absolute inset-0 rounded-[1.35rem] bg-butter shadow-[inset_0_-2px_0_rgb(59_38_34/0.12)]"
-                transition={spring.bouncy}
+                className="absolute inset-0 rounded-full bg-white shadow-[inset_0_-2px_0_rgb(201_120_90/0.12),0_6px_14px_-8px_rgb(201_92_64/0.5)]"
+                transition={spring.soft}
               />
             )}
             <span className="relative flex min-w-0 items-center justify-center gap-1.5">
               {t.icon && (
-                <span className="hidden shrink-0 sm:inline-flex" aria-hidden>
+                <span className={`shrink-0 ${items.length > 2 ? 'hidden sm:inline-flex' : 'inline-flex'} ${active ? 'text-coral-deep' : ''}`} aria-hidden>
                   {t.icon}
                 </span>
               )}
-              {/* words wrap at spaces (Thai at word breaks); only a single word wider than the whole tab is split */}
-              <span className="line-clamp-2 min-w-0 text-center wrap-break-word">{t.label}</span>
+              {/* words wrap at spaces (Thai at word breaks); only a single word wider than the whole tab is split.
+                  The clamp clips its box, so it reaches 4px higher (same layout) to keep stacked Thai tone marks (คลื่น) whole */}
+              <span className="-mt-1 line-clamp-2 min-w-0 pt-1 text-center wrap-break-word">{t.label}</span>
             </span>
             {/* below sm the count sits on the tab's corner, so it never takes width from the label */}
             {!!t.badge && (

@@ -31,7 +31,7 @@ export function leaveField() {
 }
 
 /**
- * "อื่นๆ": the last choice in a list of options. A dashed pill that opens into
+ * "อื่นๆ": the last choice in a list of options. A white pill that opens into
  * a small field, so people can say it in their own words when nothing fits.
  * Enter adds it and never moves on to the next step or submits a surrounding form.
  * Leaving the field also adds it: typed words are never lost to a Next or Save
@@ -121,7 +121,13 @@ export function OwnOption({ label, name, placeholder, maxLength, onAdd, stayOpen
           transition={spring.bouncy}
           onBlur={onBlur}
           onKeyDown={onFieldKeyDown}
-          className={`flex min-h-13 w-full max-w-md min-w-0 items-center gap-2 rounded-full border-2 border-peach bg-white py-1 pr-1.5 pl-4 shadow-[var(--shadow-soft)] focus-within:ring-4 focus-within:ring-peach/30 ${className}`}
+          // a press anywhere on the pill (its padding, the counter) types into the field instead of leaving it
+          onMouseDown={(e) => {
+            if (e.target === input.current) return
+            e.preventDefault()
+            input.current?.focus({ preventScroll: true })
+          }}
+          className={`flex min-h-13 w-full max-w-md min-w-0 items-center gap-2 rounded-full bg-white py-1 pr-1 pl-4 shadow-[var(--shadow-clay)] ring-1 ring-line focus-within:ring-[3px] focus-within:ring-focus ${className}`}
         >
           <label htmlFor={id} className="sr-only">
             {name}
@@ -136,10 +142,10 @@ export function OwnOption({ label, name, placeholder, maxLength, onAdd, stayOpen
             placeholder={placeholder}
             enterKeyHint="done"
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-base leading-[1.8] text-ink outline-none placeholder:text-ink-faint"
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-base leading-[1.8] text-ink outline-none placeholder:text-ink-faint"
           />
           {text.length >= maxLength - 6 && (
-            <span className="shrink-0 text-[11px] font-semibold text-ink-faint tabular-nums" aria-hidden>
+            <span className="shrink-0 text-xs font-semibold text-ink-faint tabular-nums" aria-hidden>
               {text.length}/{maxLength}
             </span>
           )}
@@ -148,7 +154,7 @@ export function OwnOption({ label, name, placeholder, maxLength, onAdd, stayOpen
             {...holdsFocus}
             onClick={close}
             aria-label={t('ยกเลิก', 'Cancel')}
-            className="grid size-10 shrink-0 place-items-center rounded-full text-ink-soft transition-colors hover:bg-cream hover:text-ink"
+            className="grid size-11 shrink-0 place-items-center rounded-full text-ink-soft transition-colors hover:bg-cream hover:text-ink"
           >
             <X size={17} aria-hidden />
           </button>
@@ -160,7 +166,7 @@ export function OwnOption({ label, name, placeholder, maxLength, onAdd, stayOpen
             whileTap={ready ? { scale: 0.88 } : undefined}
             transition={spring.bouncy}
             aria-label={t(`เพิ่ม ${text.trim()}`, `Add ${text.trim()}`)}
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-coral text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.14)] transition-opacity disabled:bg-ink/10 disabled:text-ink-faint disabled:shadow-none"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-coral text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.14),inset_0_1.5px_0_rgb(255_255_255/0.6)] transition-colors disabled:bg-cream-3 disabled:text-ink-soft disabled:shadow-none"
           >
             <Check size={18} strokeWidth={3} aria-hidden />
           </motion.button>
@@ -183,7 +189,7 @@ export function OwnOption({ label, name, placeholder, maxLength, onAdd, stayOpen
             setOpen(true)
           }}
           aria-label={name}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 border-dashed border-ink/25 bg-white/70 px-4 text-sm font-semibold whitespace-nowrap text-ink transition-colors hover:border-peach hover:bg-white ${className}`}
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold whitespace-nowrap text-ink shadow-[var(--shadow-clay)] ring-1 ring-line/70 transition-colors hover:bg-cream ${className}`}
         >
           <PencilLine size={15} aria-hidden />
           {label ?? t('อื่นๆ ระบุเอง', 'Other (type your own)')}

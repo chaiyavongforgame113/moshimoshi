@@ -1,6 +1,6 @@
-import { CalendarClock, DoorOpen, LifeBuoy, MapPin, MessageCircle, MessageCircleHeart, Radio, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Avatar, ButtonLink, ReasonIcon, RoomIcon, SignalMeter, Zone } from '@/components/ui'
+import { CalendarClock, DoorOpen, LifeBuoy, MapPin, MessageCircle, MessageCircleHeart, Phone, Radio, Users } from 'lucide-react'
+import { useId, type ReactNode } from 'react'
+import { Avatar, ButtonLink, ReasonIcon, RoomIcon, SignalMeter } from '@/components/ui'
 import { useChats, useMatch, usePerson, useRoom, useRoomStats, useSession } from '@/data/hooks'
 import { MOCHI } from '@/lib/colors'
 import { eventPhase, eventWhenLabel } from '@/lib/events'
@@ -9,6 +9,7 @@ import { MIN_LEVEL } from '@/lib/matching'
 import type { MochiColor } from '@/lib/types'
 import { chatToOpen } from '@/pages/chats/lib'
 import { useEventHref, useEventsNow } from '@/pages/events/lib'
+import { toneVars } from '../Block'
 import type { Card } from './engine'
 import { HOTLINES } from './safety'
 
@@ -30,13 +31,14 @@ export function SuggestionCard({ card, onGo }: { card: Card; onGo: () => void })
   }
 }
 
+/** A suggestion in the chat: a flat white block in the thread (the well is its only frame), its tone washing down from the top. */
 function Shell({ tone, children }: { tone: MochiColor; children: ReactNode }) {
   const p = MOCHI[tone]
   return (
     <div className="sm:pl-11">
       <article
-        className="relative max-w-sm overflow-hidden rounded-[2rem] border-2 bg-white p-4 shadow-[var(--shadow-soft)]"
-        style={{ borderColor: p.base, backgroundImage: `linear-gradient(180deg, ${p.light}, #fff 70%)` }}
+        className="relative max-w-sm overflow-hidden rounded-[1.5rem] bg-white p-4 ring-1 ring-line/70"
+        style={{ backgroundImage: `linear-gradient(180deg, ${p.light}, white 5.5rem)` }}
       >
         {children}
       </article>
@@ -54,7 +56,7 @@ function RoomCard({ id, onGo }: { id: string; onGo: () => void }) {
       <div className="flex items-center gap-3">
         <RoomIcon room={room} size={52} />
         <div className="min-w-0 flex-1">
-          <h3 className={`font-display text-lg leading-snug font-semibold ${wrap}`}>{room.name}</h3>
+          <h3 className={`font-display text-[1.0625rem] leading-snug font-semibold ${wrap}`}>{room.name}</h3>
           <p className="line-clamp-2 text-sm text-ink-soft">{room.tagline}</p>
         </div>
       </div>
@@ -83,7 +85,7 @@ function PersonCard({ id, onGo }: { id: string; onGo: () => void }) {
       <div className="flex items-center gap-3">
         <Avatar color={u.color} size={52} face="happy" online={u.isOnline} />
         <div className="min-w-0 flex-1">
-          <h3 className={`font-display text-lg leading-snug font-semibold ${wrap}`}>{u.name}</h3>
+          <h3 className={`font-display text-[1.0625rem] leading-snug font-semibold ${wrap}`}>{u.name}</h3>
           <p className="flex items-center gap-1 text-xs text-ink-soft">
             <MapPin size={13} aria-hidden />
             <span className="truncate">{known(u.province)}</span>
@@ -122,7 +124,7 @@ function SessionCard({ id, onGo }: { id: string; onGo: () => void }) {
       <div className="flex items-center gap-3">
         {room ? <RoomIcon room={room} size={52} /> : <Avatar color="lavender" size={52} face="happy" />}
         <div className="min-w-0 flex-1">
-          <h3 className={`font-display text-lg leading-snug font-semibold ${wrap}`}>{session.title}</h3>
+          <h3 className={`font-display text-[1.0625rem] leading-snug font-semibold ${wrap}`}>{session.title}</h3>
           {room && <p className={`text-sm text-ink-soft ${wrap}`}>{room.name}</p>}
         </div>
       </div>
@@ -149,7 +151,7 @@ function SessionCard({ id, onGo }: { id: string; onGo: () => void }) {
 function BrowseCard({ onGo }: { onGo: () => void }) {
   return (
     <Shell tone="peach">
-      <p className="text-sm text-ink-soft">{t('ห้องต่างๆ มีเพื่อนๆ แวะมานั่งคุยกันทั้งวัน', 'Friends drop into the rooms all day long')}</p>
+      <p className="text-center text-sm text-ink-soft">{t('ห้องต่างๆ มีเพื่อนๆ แวะมานั่งคุยกันทั้งวัน', 'Friends drop into the rooms all day long')}</p>
       <ButtonLink to="/app/rooms" onClick={onGo} block className="mt-3" icon={<DoorOpen size={18} aria-hidden />}>
         {t('ไปดูห้องทั้งหมด', 'Browse rooms')}
       </ButtonLink>
@@ -160,7 +162,7 @@ function BrowseCard({ onGo }: { onGo: () => void }) {
 function BrowsePeopleCard({ onGo }: { onGo: () => void }) {
   return (
     <Shell tone="pink">
-      <p className="text-sm text-ink-soft">{t('ไปดูว่าใครคลื่นตรงกับเราบ้าง', "See who's on your wavelength")}</p>
+      <p className="text-center text-sm text-ink-soft">{t('ไปดูว่าใครคลื่นตรงกับเราบ้าง', "See who's on your wavelength")}</p>
       <ButtonLink to="/app/people" onClick={onGo} block className="mt-3" icon={<Users size={18} aria-hidden />}>
         {t('ดูคนคลื่นเดียวกัน', 'People on your wavelength')}
       </ButtonLink>
@@ -174,30 +176,47 @@ function BrowsePeopleCard({ onGo }: { onGo: () => void }) {
  * A hotline really is a phone call, so this card says so plainly.
  */
 export function HotlineCard() {
+  const titleId = useId()
   return (
     <div className="sm:pl-11">
-      <Zone tone="pink" icon={<LifeBuoy size={18} strokeWidth={2.4} />} title={t('มีคนพร้อมรับฟังเราอยู่นะ', 'Someone is ready to listen')} className="max-w-sm">
-        <ul className="space-y-2">
+      <section
+        aria-labelledby={titleId}
+        className="relative max-w-sm overflow-hidden rounded-[1.5rem] bg-white p-4 ring-1 ring-line/70"
+        style={{ ...toneVars('pink'), backgroundImage: `linear-gradient(180deg, ${MOCHI.pink.light}, white 5.5rem)` }}
+      >
+        <header className="flex items-center gap-3">
+          <span className="zone-icon" aria-hidden>
+            <LifeBuoy size={20} strokeWidth={2.4} />
+          </span>
+          <h3 id={titleId} className="min-w-0 font-display text-[1.0625rem] leading-snug font-semibold text-ink">
+            {t('มีคนพร้อมรับฟังเราอยู่นะ', 'Someone is ready to listen')}
+          </h3>
+        </header>
+        {/* plain rows split by a line, not boxes in the block */}
+        <ul className="mt-2 divide-y divide-line/70">
           {HOTLINES.map((h) => (
             <li key={h.number}>
               <a
                 href={`tel:${h.number}`}
                 aria-label={t(`โทร ${h.number} ${h.name} ${h.note}`, `Call ${h.number}, ${h.name}. ${h.note}`)}
-                className="flex min-h-16 items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[var(--shadow-soft)] ring-1 ring-line transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]"
+                className="group flex min-h-16 items-center gap-3 py-3 transition-[scale] duration-150 ease-squish active:scale-[0.98]"
               >
-                <span className="font-display text-3xl font-bold text-coral-deep tabular-nums">{h.number}</span>
+                <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-coral text-ink shadow-[var(--shadow-puffy)]">
+                  <Phone size={19} strokeWidth={2.4} />
+                </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block font-semibold text-ink ${wrap}`}>{h.name}</span>
+                  <span className="block font-display text-2xl leading-tight font-bold text-coral-deep tabular-nums group-hover:underline">{h.number}</span>
+                  <span className={`block leading-snug font-semibold text-ink ${wrap}`}>{h.name}</span>
                   <span className={`block text-xs text-ink-soft ${wrap}`}>{h.note}</span>
                 </span>
               </a>
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-xs text-ink-soft">
+        <p className="mt-2 text-xs text-ink-soft">
           {t('แตะเบอร์เพื่อโทรได้เลย ถ้าอยู่ต่างประเทศ ติดต่อเบอร์ฉุกเฉินของที่นั่นได้นะ', "Tap a number to call. Outside Thailand? Please contact your local emergency number")}
         </p>
-      </Zone>
+      </section>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion, type Variants } from 'motion/react'
 import {
   CalendarClock,
   CalendarDays,
@@ -22,18 +22,19 @@ import { IconButton, OwnOption } from '@/components/ui'
 import { OWN_TAG_MAX, ownTagId } from '@/data/tags'
 import { MOCHI } from '@/lib/colors'
 import { known, t } from '@/lib/i18n'
-import { spring } from '@/lib/motion'
+import { pop, spring, stagger } from '@/lib/motion'
 import type { IntentTemplate, IntentWhen, MochiColor } from '@/lib/types'
-import { PickChip, fieldClass } from './bits'
+import { OptionTile, PickChip, fieldClass, oddSpan, toneVars } from './bits'
 import { langOf, SLOTS_MAX, TEXT_MAX, todayISO, type Draft } from './draft'
 import { LANGS, PROVINCES, TEMPLATE_BY_KEY, TEMPLATES } from './templates'
 
 type Patch = (p: Partial<Draft>) => void
 
+/** a part that shows up under an answer: fades and slides in (transform and opacity only) */
 const reveal = {
-  initial: { opacity: 0, height: 0 },
-  animate: { opacity: 1, height: 'auto' },
-  exit: { opacity: 0, height: 0 },
+  initial: { opacity: 0, y: -6 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -6, transition: { duration: 0.12 } },
   transition: spring.soft,
 }
 
@@ -42,7 +43,7 @@ function Part({ label, children, className = '' }: { label: ReactNode; children:
   const id = useId()
   return (
     <div role="group" aria-labelledby={id} className={className}>
-      <p id={id} className="mb-2 font-display font-semibold text-ink">
+      <p id={id} className="mb-2.5 font-display text-base font-semibold text-ink">
         {label}
       </p>
       {children}
@@ -51,11 +52,21 @@ function Part({ label, children, className = '' }: { label: ReactNode; children:
 }
 
 // ------------------------------------------------------------------ 1. อยากทำอะไร?
-/** The 8 templates as big cards; picking one moves on. */
+const card: Variants = { ...pop, tap: { scale: 0.96 }, hover: { y: -3 } }
+const cardIcon: Variants = { tap: { rotate: -12, scale: 1.12 }, hover: { rotate: 8 } }
+
+/** The 8 templates as an equal grid of colourful cards; picking one moves on. */
 export function TemplatePick({ value, onPick }: { value: IntentTemplate | null; onPick: (k: IntentTemplate) => void }) {
   const reduce = useReducedMotion()
   return (
-    <div role="group" aria-label={t('แบบที่อยากชวน', 'Kind of invite')} className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4">
+    <motion.div
+      role="group"
+      aria-label={t('แบบที่อยากชวน', 'Kind of invite')}
+      variants={stagger(0.04)}
+      initial={reduce ? false : 'hidden'}
+      animate="show"
+      className="grid auto-rows-fr grid-cols-2 gap-3 md:grid-cols-4"
+    >
       {TEMPLATES.map((x) => {
         const on = value === x.key
         const p = MOCHI[x.color]
@@ -65,36 +76,32 @@ export function TemplatePick({ value, onPick }: { value: IntentTemplate | null; 
             type="button"
             aria-pressed={on}
             onClick={() => onPick(x.key)}
-            whileHover={reduce ? undefined : { y: -3 }}
-            whileTap={reduce ? undefined : { scale: 0.96 }}
+            variants={card}
+            whileHover={reduce ? undefined : 'hover'}
+            whileTap={reduce ? undefined : 'tap'}
             transition={spring.bouncy}
-            className="relative flex min-h-36 min-w-0 flex-col items-start gap-2 overflow-hidden rounded-[1.75rem] border-2 p-3 text-left outline-offset-2 sm:p-4"
+            className="relative flex h-full min-w-0 flex-col items-center gap-1.5 rounded-xl px-3 pt-3.5 pb-3 text-center"
             style={{
-              background: on ? p.light : 'rgb(255 255 255 / 0.85)',
-              borderColor: on ? p.shade : 'var(--color-line)',
-              boxShadow: on ? `inset 0 -4px 0 ${p.shade}, var(--shadow-puffy)` : 'var(--shadow-soft)',
+              background: p.light,
+              // selected wears the wizard's one "picked" look (butter ring and check, as OptionTile); the card keeps its tint
+              boxShadow: on ? `0 0 0 2.5px var(--color-butter-shade), inset 0 -3px 0 ${p.shade}` : 'inset 0 -3px 0 rgb(59 38 34 / 0.06), inset 0 1.5px 0 rgb(255 255 255 / 0.8)',
             }}
           >
-            <span aria-hidden className="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full opacity-70 blur-2xl" style={{ background: p.light }} />
-            <span
-              aria-hidden
-              className="relative inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-ink"
-              style={{ background: p.base, boxShadow: `inset 0 -3px 0 ${p.shade}, inset 0 1px 0 rgb(255 255 255 / 0.7)` }}
-            >
-              <x.Icon size={24} strokeWidth={2.3} />
-            </span>
-            <span className="relative font-display text-[15px] leading-snug font-semibold wrap-break-word text-ink sm:text-base">{x.label}</span>
-            <span className="relative line-clamp-2 text-xs leading-normal text-ink-soft sm:text-[13px]">{x.hint}</span>
+            <motion.span aria-hidden variants={cardIcon} transition={spring.bouncy} className="zone-icon mb-0.5 size-11" style={toneVars(x.color)}>
+              <x.Icon size={22} strokeWidth={2.3} />
+            </motion.span>
+            <span className="font-display text-base leading-snug font-semibold text-balance wrap-break-word text-ink">{x.label}</span>
+            <span className="line-clamp-3 text-xs leading-snug text-ink-soft">{x.hint}</span>
             <AnimatePresence>
               {on && (
                 <motion.span
                   key="on"
                   aria-hidden
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
+                  initial={{ scale: 0, rotate: -30 }}
+                  animate={{ scale: 1, rotate: 0 }}
                   exit={{ scale: 0 }}
                   transition={spring.bouncy}
-                  className="absolute top-2.5 right-2.5 inline-flex size-7 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)]"
+                  className="absolute top-2 right-2 inline-flex size-7 items-center justify-center rounded-full bg-butter-shade text-ink ring-2 ring-white"
                 >
                   <Check size={16} strokeWidth={3} />
                 </motion.span>
@@ -103,7 +110,7 @@ export function TemplatePick({ value, onPick }: { value: IntentTemplate | null; 
           </motion.button>
         )
       })}
-    </div>
+    </motion.div>
   )
 }
 
@@ -139,25 +146,28 @@ function LangGroup({ label, value, hide, onChange }: { label: ReactNode; value: 
   const own = value.trim() && !picked ? value.trim() : ''
   return (
     <Part label={label}>
-      <div className="flex flex-wrap gap-2">
+      <div className={`grid grid-cols-2 gap-2.5 md:grid-cols-4 ${oddSpan}`}>
         {LANGS.filter((l) => l.tag !== hide).map((l) => {
           const on = picked?.tag === l.tag
           return (
-            <PickChip key={l.tag} selected={on} color="sky" onClick={() => (on ? onChange('', '') : onChange(l.value, l.tag))}>
+            <PickChip key={l.tag} selected={on} color="sky" onClick={() => (on ? onChange('', '') : onChange(l.value, l.tag))} className="w-full">
               {known(l.value)}
             </PickChip>
           )
         })}
         {own && (
-          <PickChip selected color="sky" onClick={() => onChange('', '')}>
+          <PickChip selected color="sky" onClick={() => onChange('', '')} className="w-full">
             <span className="min-w-0 truncate">{own}</span>
           </PickChip>
         )}
+      </div>
+      <div className="mt-2.5">
         <OwnOption
           label={t('อื่นๆ', 'Other')}
           name={t('พิมพ์ชื่อภาษาเอง', 'Type a language')}
           placeholder={t('เช่น ภาษาจีน', 'e.g. Chinese')}
           maxLength={OWN_TAG_MAX}
+          className="w-full justify-center"
           onAdd={(text) => {
             const v = text.trim()
             const l = langOf(v)
@@ -175,12 +185,12 @@ function LangGroup({ label, value, hide, onChange }: { label: ReactNode; value: 
 // ------------------------------------------------------------------ 3. เมื่อไหร่?
 type WhenKey = IntentWhen | 'now'
 
-const whenOptions = (): { key: WhenKey; label: string; Icon: LucideIcon }[] => [
-  { key: 'now', label: t('ตอนนี้เลย', 'Right now'), Icon: Zap },
-  { key: 'tonight', label: t('คืนนี้', 'Tonight'), Icon: MoonStar },
-  { key: 'weekend', label: t('สุดสัปดาห์', 'This weekend'), Icon: CalendarDays },
-  { key: 'anytime', label: t('เมื่อไหร่ก็ได้', 'Anytime'), Icon: InfinityIcon },
-  { key: 'dated', label: t('เลือกวัน', 'Pick a day'), Icon: CalendarClock },
+const whenOptions = (): { key: WhenKey; label: string; Icon: LucideIcon; tone: MochiColor }[] => [
+  { key: 'now', label: t('ตอนนี้เลย', 'Right now'), Icon: Zap, tone: 'peach' },
+  { key: 'tonight', label: t('คืนนี้', 'Tonight'), Icon: MoonStar, tone: 'lavender' },
+  { key: 'weekend', label: t('สุดสัปดาห์', 'This weekend'), Icon: CalendarDays, tone: 'mint' },
+  { key: 'anytime', label: t('เมื่อไหร่ก็ได้', 'Anytime'), Icon: InfinityIcon, tone: 'sky' },
+  { key: 'dated', label: t('เลือกวัน', 'Pick a day'), Icon: CalendarClock, tone: 'pink' },
 ]
 
 /** When, then online or in person (in person asks the province, the finest place ever shown). */
@@ -200,26 +210,24 @@ export function WhenPick({ draft, patch }: { draft: Draft; patch: Patch }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <div role="group" aria-label={t('เวลา', 'Time')} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('เวลา', 'Time')} className="grid grid-cols-2 gap-2.5 [&>:last-child:nth-child(odd)]:col-span-2">
           {whenOptions().map((w) => (
-            <PickChip key={w.key} selected={current === w.key} color="sky" onClick={() => pickWhen(w.key)} icon={<w.Icon size={17} strokeWidth={2.3} aria-hidden />}>
-              {w.label}
-            </PickChip>
+            <OptionTile key={w.key} selected={current === w.key} onClick={() => pickWhen(w.key)} tone={w.tone} Icon={w.Icon} label={w.label} />
           ))}
         </div>
         {draft.keptWhenLabel && (
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
-            <CalendarClock size={15} aria-hidden /> {t(`ตอนนี้ตั้งไว้: ${known(draft.keptWhenLabel)}`, `Currently set: ${known(draft.keptWhenLabel)}`)}
+          <p className="mt-2.5 flex items-center gap-1.5 text-sm text-ink-soft">
+            <CalendarClock size={15} aria-hidden className="shrink-0" /> {t(`ตอนนี้ตั้งไว้: ${known(draft.keptWhenLabel)}`, `Currently set: ${known(draft.keptWhenLabel)}`)}
           </p>
         )}
 
         <AnimatePresence initial={false}>
           {(current === 'tonight' || current === 'dated') && (
-            <motion.div key="time" {...reveal} className="overflow-hidden">
-              <div className={`mt-3 grid items-end gap-3 ${current === 'dated' ? 'grid-cols-1 min-[380px]:grid-cols-2' : 'grid-cols-1 sm:max-w-56'}`}>
+            <motion.div key="time" {...reveal}>
+              <div className={`tile mt-3 grid items-end gap-3 p-3.5 ${current === 'dated' ? 'grid-cols-1 min-[400px]:grid-cols-2' : 'grid-cols-1'}`}>
                 {current === 'dated' && (
                   <div className="min-w-0">
-                    <label htmlFor={dateId} className="mb-1 block text-sm font-semibold">
+                    <label htmlFor={dateId} className="mb-1.5 block text-sm font-semibold text-ink">
                       {t('วันไหน', 'Which day')}
                     </label>
                     <input
@@ -228,15 +236,15 @@ export function WhenPick({ draft, patch }: { draft: Draft; patch: Patch }) {
                       min={todayISO()}
                       value={draft.date}
                       onChange={(e) => patch({ date: e.target.value, keptWhenLabel: undefined })}
-                      className={`${fieldClass} min-h-12`}
+                      className={fieldClass}
                     />
                   </div>
                 )}
                 <div className="min-w-0">
-                  <label htmlFor={timeId} className="mb-1 block text-sm font-semibold">
+                  <label htmlFor={timeId} className="mb-1.5 block text-sm font-semibold text-ink">
                     {t('ประมาณกี่โมง', 'Around what time')} <span className="font-normal text-ink-soft">{t('(ไม่ใส่ก็ได้)', '(optional)')}</span>
                   </label>
-                  <input id={timeId} type="time" value={draft.time} onChange={(e) => patch({ time: e.target.value, keptWhenLabel: undefined })} className={`${fieldClass} min-h-12`} />
+                  <input id={timeId} type="time" value={draft.time} onChange={(e) => patch({ time: e.target.value, keptWhenLabel: undefined })} className={fieldClass} />
                 </div>
               </div>
             </motion.div>
@@ -245,42 +253,21 @@ export function WhenPick({ draft, patch }: { draft: Draft; patch: Patch }) {
       </div>
 
       <Part label={t('ออนไลน์ หรือเจอตัว?', 'Online or in person?')}>
-        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-          {modes.map((m) => {
-            const on = draft.mode === m.key
-            const p = MOCHI[m.color]
-            return (
-              <motion.button
-                key={m.key}
-                type="button"
-                aria-pressed={on}
-                onClick={() => patch({ mode: m.key })}
-                whileTap={{ scale: 0.95 }}
-                transition={spring.bouncy}
-                className={`flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border p-3 text-left transition-colors ${on ? '' : 'border-line bg-white hover:bg-cream'}`}
-                style={on ? { background: p.light, borderColor: p.shade, boxShadow: `inset 0 -3px 0 ${p.shade}` } : undefined}
-              >
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-ink" style={{ background: p.base }} aria-hidden>
-                  <m.Icon size={20} strokeWidth={2.3} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-display font-semibold text-ink">{m.label}</span>
-                  <span className="block text-xs leading-normal text-ink-soft">{m.sub}</span>
-                </span>
-              </motion.button>
-            )
-          })}
+        <div className="grid grid-cols-2 gap-2.5">
+          {modes.map((m) => (
+            <OptionTile key={m.key} stack selected={draft.mode === m.key} onClick={() => patch({ mode: m.key })} tone={m.color} Icon={m.Icon} label={m.label} sub={m.sub} />
+          ))}
         </div>
 
         <AnimatePresence initial={false}>
           {draft.mode === 'offline' && (
-            <motion.div key="prov" {...reveal} className="overflow-hidden">
-              <div className="mt-3">
-                <label htmlFor={provId} className="mb-1 block text-sm font-semibold">
+            <motion.div key="prov" {...reveal}>
+              <div className="tile mt-3 p-3.5">
+                <label htmlFor={provId} className="mb-1.5 block text-sm font-semibold text-ink">
                   {t('จังหวัด', 'Province')}
                 </label>
                 <div className="relative">
-                  <select id={provId} value={draft.province} onChange={(e) => patch({ province: e.target.value })} className={`${fieldClass} min-h-12 appearance-none pr-11`}>
+                  <select id={provId} value={draft.province} onChange={(e) => patch({ province: e.target.value })} className={`${fieldClass} appearance-none pr-11`}>
                     {(PROVINCES.includes(draft.province) ? PROVINCES : [draft.province, ...PROVINCES]).map((p) => (
                       <option key={p} value={p}>
                         {known(p)}
@@ -289,8 +276,8 @@ export function WhenPick({ draft, patch }: { draft: Draft; patch: Patch }) {
                   </select>
                   <ChevronDown size={18} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-ink-soft" aria-hidden />
                 </div>
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-ink-soft">
-                  <Lock size={13} aria-hidden /> {t('แสดงแค่จังหวัด ไม่บอกที่อยู่ละเอียด', 'Only your province shows, never your exact address')}
+                <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-soft">
+                  <Lock size={14} aria-hidden className="shrink-0" /> {t('แสดงแค่จังหวัด ไม่บอกที่อยู่ละเอียด', 'Only your province shows, never your exact address')}
                 </p>
               </div>
             </motion.div>
@@ -314,8 +301,10 @@ export function NotePick({ draft, patch, suggested }: { draft: Draft; patch: Pat
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <label htmlFor={id} className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
-          <WandSparkles size={15} aria-hidden />
+        <label htmlFor={id} className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink">
+          <span aria-hidden className="zone-icon size-8 rounded-[0.75rem]" style={toneVars(own ? 'peach' : 'lavender')}>
+            <WandSparkles size={16} strokeWidth={2.4} />
+          </span>
           {own ? t('ข้อความของเรา', 'Your words') : t('โมชิเขียนไว้ให้แล้ว แก้ได้เลย', 'Mochi wrote this for you. Edit away')}
         </label>
         <input
@@ -327,21 +316,21 @@ export function NotePick({ draft, patch, suggested }: { draft: Draft; patch: Pat
           onChange={(e) => patch({ text: e.target.value, textTouched: true })}
           placeholder={tpl?.example}
           aria-describedby={countId}
-          className={`${fieldClass} min-h-12 text-[16px]`}
+          className={fieldClass}
         />
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-1 flex min-h-11 items-center justify-between gap-2">
           {own ? (
             <button
               type="button"
               onClick={() => patch({ text: '', textTouched: false })}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-ink-soft hover:bg-ink/5 hover:text-ink"
+              className="-ml-2 inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-ink-soft transition-[scale,background-color] duration-150 ease-squish hover:bg-ink/5 hover:text-ink active:scale-95"
             >
-              <RotateCcw size={15} aria-hidden /> {t('ใช้ประโยคที่โมชิเขียนให้', "Use Mochi's line")}
+              <RotateCcw size={15} aria-hidden className="shrink-0" /> <span className="truncate">{t('ใช้ประโยคที่โมชิเขียนให้', "Use Mochi's line")}</span>
             </button>
           ) : (
             <span />
           )}
-          <span id={countId} className={`text-xs tabular-nums ${near ? 'font-semibold text-ink' : 'text-ink-soft'}`}>
+          <span id={countId} className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs tabular-nums ${near ? 'bg-butter-light font-semibold text-ink' : 'text-ink-soft'}`}>
             <span className="sr-only">{t('จำนวนตัวอักษร ', 'Characters ')}</span>
             {value.length}/{TEXT_MAX}
           </span>
@@ -356,48 +345,60 @@ export function NotePick({ draft, patch, suggested }: { draft: Draft; patch: Pat
 /** "เปิดตี้ไว้แล้ว": the post says how many spots are still open. */
 function HostToggle({ draft, patch }: { draft: Draft; patch: Patch }) {
   const reduce = useReducedMotion()
-  const p = MOCHI.pink
   const set = (n: number) => patch({ slots: Math.min(SLOTS_MAX, Math.max(1, n)) })
   return (
-    <div className="rounded-3xl border-2 p-3 transition-colors sm:p-4" style={{ borderColor: draft.host ? p.shade : 'var(--color-line)', background: draft.host ? p.light : 'rgb(255 255 255 / 0.6)' }}>
-      <button type="button" role="switch" aria-checked={draft.host} onClick={() => patch({ host: !draft.host })} className="flex min-h-12 w-full items-center gap-3 rounded-2xl text-left outline-offset-4">
-        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-ink" style={{ background: p.base }} aria-hidden>
-          <UserPlus size={20} strokeWidth={2.3} />
+    <div className={`tile p-3 transition-[background-color] duration-200 ${draft.host ? 'bg-pink-light' : ''}`}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={draft.host}
+        onClick={() => patch({ host: !draft.host })}
+        className="flex min-h-12 w-full items-center gap-3 rounded-xl text-left outline-offset-4 transition-[scale] duration-150 ease-squish active:scale-[0.98]"
+      >
+        <span className="zone-icon" style={toneVars('pink')} aria-hidden>
+          <UserPlus size={20} strokeWidth={2.4} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-display font-semibold text-ink">{t('เปิดตี้ไว้แล้ว ยังขาดคน', 'Got a group, need a few more')}</span>
+          <span className="block font-display text-base leading-snug font-semibold text-balance text-ink">{t('เปิดตี้ไว้แล้ว ยังขาดคน', 'Got a group, need a few more')}</span>
           <span className="block text-xs text-ink-soft">{t('ไม่ใส่ก็ได้นะ', 'Totally optional')}</span>
         </span>
-        <span aria-hidden className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${draft.host ? 'bg-coral' : 'bg-ink/15'}`}>
+        <span
+          aria-hidden
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors duration-200 ${
+            draft.host ? 'bg-success shadow-[inset_0_-2px_0_rgb(59_38_34/0.12)]' : 'bg-cream-3 shadow-[inset_0_2px_4px_rgb(201_120_90/0.18)] ring-[1.5px] ring-ink-faint ring-inset'
+          }`}
+        >
           <motion.span
-            className="size-5 rounded-full bg-white shadow-[var(--shadow-soft)]"
+            className="size-6 rounded-full bg-white shadow-[0_2px_4px_rgb(59_38_34/0.18),inset_0_-2px_0_rgb(201_120_90/0.12)]"
             initial={false}
-            animate={{ x: draft.host ? 20 : 0 }}
-            transition={reduce ? { duration: 0 } : spring.bouncy}
+            animate={{ x: draft.host ? 24 : 0 }}
+            transition={reduce ? { duration: 0 } : spring.soft}
           />
         </span>
       </button>
 
       <AnimatePresence initial={false}>
         {draft.host && (
-          <motion.div key="slots" {...reveal} className="overflow-hidden">
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 p-3">
-              <div className="min-w-0 flex-[1_1_9rem]">
-                <p className="font-display font-semibold">{t('ขาดอีกกี่คน?', 'How many more?')}</p>
+          <motion.div key="slots" {...reveal}>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-pink/60 pt-3">
+              {/* 8rem basis: at 375 the words and the stepper share one row (wraps under 360) */}
+              <div className="min-w-0 flex-[1_1_8rem]">
+                <p className="font-display font-semibold text-ink">{t('ขาดอีกกี่คน?', 'How many more?')}</p>
                 <p className="text-xs text-ink-soft">
-                  {t(`เพื่อนๆ จะเห็นว่า "ขาดอีก ${draft.slots} คน"`, `People will see "${draft.slots} more ${draft.slots === 1 ? 'spot' : 'spots'} open"`)}
+                  {t('เพื่อนๆ จะเห็นว่า', 'People will see')}{' '}
+                  <span className="inline-block">{t(`"ขาดอีก ${draft.slots} คน"`, `"${draft.slots} more ${draft.slots === 1 ? 'spot' : 'spots'} open"`)}</span>
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <IconButton label={t('ลดจำนวนคน', 'Fewer')} disabled={draft.slots <= 1} onClick={() => set(draft.slots - 1)} className="disabled:opacity-40">
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                <IconButton label={t('ลดจำนวนคน', 'Fewer')} disabled={draft.slots <= 1} onClick={() => set(draft.slots - 1)}>
                   <Minus size={18} />
                 </IconButton>
-                <span className="w-8 text-center font-display text-2xl font-bold tabular-nums" aria-live="polite">
+                <span className="w-8 text-center font-display text-2xl font-bold text-ink tabular-nums" aria-live="polite">
                   <motion.span key={draft.slots} className="inline-block" initial={reduce ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={spring.bouncy}>
                     {draft.slots}
                   </motion.span>
                 </span>
-                <IconButton label={t('เพิ่มจำนวนคน', 'More')} disabled={draft.slots >= SLOTS_MAX} onClick={() => set(draft.slots + 1)} className="disabled:opacity-40">
+                <IconButton label={t('เพิ่มจำนวนคน', 'More')} disabled={draft.slots >= SLOTS_MAX} onClick={() => set(draft.slots + 1)}>
                   <Plus size={18} />
                 </IconButton>
               </div>

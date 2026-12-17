@@ -50,7 +50,7 @@ export function Avatar({ color, size = 48, face = 'smile', online, ring, label, 
             <stop offset="1" stopColor="#8A4F48" />
           </linearGradient>
         </defs>
-        {ring && <circle cx="50" cy="54" r="49" fill="none" stroke={p.shade} strokeWidth="3" strokeDasharray="4 5" />}
+        {ring && <circle cx="50" cy="54" r="48" fill="none" stroke={p.shade} strokeWidth="3" />}
         <ellipse cx="50" cy="92" rx="30" ry="4" fill="#3B2622" opacity="0.08" />
         {/* the 3D mochi's front silhouette: near-straight sides, round shoulders, soft flat base */}
         <path d={BODY} fill={`url(#g${id})`} />

@@ -1,5 +1,7 @@
 import { motion, useReducedMotion, type MotionStyle } from 'motion/react'
+import type { CSSProperties } from 'react'
 import {
+  ArrowRight,
   BatteryFull,
   BellRing,
   DoorOpen,
@@ -20,24 +22,25 @@ import { L, t, tx, type Txt } from '@/lib/i18n'
 import { roomInLang } from '@/lib/i18n/catalog'
 import { MOCHI } from '@/lib/colors'
 import { spring } from '@/lib/motion'
+import type { MochiColor } from '@/lib/types'
 import { Magnetic, useTilt } from './fx'
 import { KineticTitle } from './kinetic'
-import { Eyebrow, Squiggle, Twinkle } from './shared'
+import { Eyebrow, Squiggle, Twinkle, toneVars } from './shared'
 
-const BENEFITS: [LucideIcon, Txt, Txt][] = [
-  [Zap, L('เปิดไว เต็มจอ', 'Quick & full screen'), L('เหมือนแอปทั่วไป ไม่มีแถบเบราว์เซอร์', 'Just like any app, no browser bar')],
-  [BellRing, L('ไม่พลาดรอบคุย', 'Never miss a session'), L('แจ้งเตือนเมื่อมีคนตอบหรือรอบคุยเริ่ม', 'A ping when someone replies or a session starts')],
-  [Feather, L('เบาเครื่อง', 'Featherlight'), L('ไม่ต้องโหลดจากสโตร์ ไม่กินพื้นที่', 'No app store, barely takes up space')],
+const BENEFITS: [LucideIcon, MochiColor, Txt, Txt][] = [
+  [Zap, 'butter', L('เปิดไว เต็มจอ', 'Quick & full screen'), L('เหมือนแอปทั่วไป ไม่มีแถบเบราว์เซอร์', 'Just like any app, no browser bar')],
+  [BellRing, 'mint', L('ไม่พลาดรอบคุย', 'Never miss a session'), L('แจ้งเตือนเมื่อมีคนตอบหรือรอบคุยเริ่ม', 'A ping when someone replies or a session starts')],
+  [Feather, 'sky', L('เบาเครื่อง', 'Featherlight'), L('ไม่ต้องโหลดจากสโตร์ ไม่กินพื้นที่', 'No app store, barely takes up space')],
 ]
 
 export function InstallBand({ onInstall }: { onInstall: () => void }) {
   const tilt = useTilt(6)
   return (
-    <section id="install" aria-labelledby="install-title" className="relative scroll-mt-24 px-4 py-16 outline-none sm:px-6 lg:py-24">
+    <section id="install" aria-labelledby="install-title" className="relative scroll-mt-24 px-4 py-8 outline-none sm:px-6 sm:py-16 lg:py-24">
       <div
         onPointerMove={tilt.onPointerMove}
         onPointerLeave={tilt.onPointerLeave}
-        className="grain relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] border border-white/80 shadow-[var(--shadow-lift)]"
+        className="grain relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] shadow-[var(--shadow-lift)] sm:rounded-[2.5rem]"
         style={{ backgroundImage: `linear-gradient(135deg, ${MOCHI.peach.light} 0%, ${MOCHI.butter.light} 52%, ${MOCHI.pink.light} 100%)` }}
       >
         {/* soft shapes for depth */}
@@ -46,59 +49,65 @@ export function InstallBand({ onInstall }: { onInstall: () => void }) {
         <Squiggle className="absolute top-8 right-[42%] hidden w-28 rotate-6 opacity-70 lg:block" />
         <Twinkle className="absolute top-12 left-[46%] hidden size-6 animate-float lg:block" />
 
-        <div className="relative grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:p-14">
-          <div>
-            <Eyebrow icon={<Smartphone size={15} />} tone="bg-coral/50">
+        {/* phones: intro, then the phone picture, then the perks and the buttons; desktop: words left, phone right */}
+        <div className="relative grid items-center gap-6 p-5 sm:gap-8 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:gap-x-10 lg:gap-y-0 lg:p-14">
+          <div className="max-lg:text-center lg:self-end">
+            <Eyebrow icon={<Smartphone size={15} />} tone="peach">
               {t('แอปบนมือถือ', 'On your phone')}
             </Eyebrow>
             <KineticTitle
               id="install-title"
-              text={t('เก็บโมชิไว้บนหน้าจอโฮม', 'Keep Mochi on your home\u00A0screen')}
-              className="mt-4 text-[2.15rem] leading-[1.35] font-bold tracking-tight sm:text-5xl lg:text-[3.4rem] lg:leading-[1.25]"
+              text={t('เก็บโมชิไว้ บนหน้าจอโฮม', 'Keep Mochi on your home\u00A0screen')}
+              className="mt-3 text-[1.875rem] leading-[1.35] font-bold tracking-tight min-[400px]:text-[2.125rem] sm:mt-4 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.25]"
             />
-            <p className="mt-3 text-base text-ink-soft sm:text-lg">
+            <p className="mt-2 text-base text-pretty text-ink-soft max-lg:mx-auto max-lg:max-w-md sm:mt-3 sm:text-lg">
               {t(
                 'ติดตั้งได้ในไม่กี่วินาที เปิดปุ๊บก็เจอเพื่อนๆ ทันที เหมือนมีเพื่อนอยู่ในกระเป๋า',
                 'Installs in seconds. Tap it open and your friends are right there, like carrying them in your pocket.',
               )}
             </p>
-            <ul className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-              {BENEFITS.map(([Icon, title, body], i) => (
+          </div>
+
+          <div className="relative flex justify-center py-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:py-6">
+            <PhoneMockup style={tilt.style} />
+            <AppIconSticker />
+          </div>
+
+          <div className="lg:self-start">
+            {/* perks are white wells pressed into the band (one surface level, no card on a card) */}
+            <ul className="grid gap-2.5 sm:grid-cols-3 sm:gap-3 lg:mt-6 lg:grid-cols-1" style={{ '--zone-light': 'var(--color-card)' } as CSSProperties}>
+              {BENEFITS.map(([Icon, tone, title, body], i) => (
                 <motion.li
                   key={title.th}
                   initial={{ opacity: 0, x: -14 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ ...spring.soft, delay: i * 0.08 }}
-                  className="flex items-start gap-3 rounded-2xl bg-white/70 p-3"
+                  className="tile flex items-center gap-3 p-3 sm:items-start"
                 >
-                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white shadow-[var(--shadow-soft)]" aria-hidden>
-                    <Icon size={19} strokeWidth={2.3} />
+                  <span className="zone-icon" style={toneVars(tone)} aria-hidden>
+                    <Icon size={19} strokeWidth={2.4} />
                   </span>
-                  <span className="leading-snug">
+                  <span className="min-w-0 leading-snug">
                     <span className="block font-display font-semibold">{tx(title)}</span>
                     <span className="text-sm text-ink-soft">{tx(body)}</span>
                   </span>
                 </motion.li>
               ))}
             </ul>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Magnetic>
-                <Button size="lg" icon={<Download size={20} />} onClick={onInstall}>
+            {/* phones: two full-width buttons, install first; wider: side by side */}
+            <div className="mt-5 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
+              <Magnetic className="min-w-0">
+                <Button size="lg" icon={<Download size={20} />} onClick={onInstall} className="max-sm:w-full">
                   {t('ติดตั้งแอป', 'Install app')}
                 </Button>
               </Magnetic>
-              <Magnetic>
-                <ButtonLink to="/app" size="lg" variant="secondary">
+              <Magnetic className="min-w-0">
+                <ButtonLink to="/app" size="lg" variant="secondary" iconRight={<ArrowRight size={18} strokeWidth={2.4} />} className="max-sm:w-full">
                   {t('เปิดในเบราว์เซอร์', 'Open in browser')}
                 </ButtonLink>
               </Magnetic>
             </div>
-          </div>
-
-          <div className="relative flex justify-center py-2 lg:py-6">
-            <PhoneMockup style={tilt.style} />
-            <AppIconSticker />
           </div>
         </div>
       </div>
@@ -117,14 +126,15 @@ function AppIconSticker() {
       className="absolute bottom-6 left-0 z-10 sm:left-[8%] lg:-left-2"
       aria-hidden
     >
-      <div className={`flex flex-col items-center gap-1 rounded-[1.4rem] bg-white/90 p-2.5 shadow-[var(--shadow-lift)] ${reduce ? '' : 'animate-float'}`}>
+      <div className={`flex flex-col items-center gap-1 rounded-[1.4rem] bg-white p-2.5 shadow-[var(--shadow-lift)] ring-1 ring-line/70 ${reduce ? '' : 'animate-float'}`}>
         <img src="/logo.svg" alt="" width={56} height={56} className="size-14 rounded-[1.1rem]" />
-        <span className="text-[11px] font-semibold">moshimoshi</span>
+        <span className="font-display text-xs font-semibold">moshimoshi</span>
       </div>
     </motion.div>
   )
 }
 
+/** A little picture of the app on a phone. Every word in it is still 13px or more, so it stays readable on a phone. */
 function PhoneMockup({ style }: { style: MotionStyle }) {
   const reduce = useReducedMotion()
   const game = ROOM_BY_ID['game-night'] && roomInLang(ROOM_BY_ID['game-night'])
@@ -132,7 +142,8 @@ function PhoneMockup({ style }: { style: MotionStyle }) {
   return (
     <motion.div
       style={style}
-      className="relative w-[244px] sm:w-[268px]"
+      // phones and tablets: only the top of the phone shows, fading out, so the band stays short
+      className="relative w-[264px] max-lg:h-[23rem] max-lg:[mask-image:linear-gradient(to_bottom,#000_72%,transparent)] sm:w-[280px]"
       role="img"
       aria-label={t(
         'ตัวอย่างหน้าแอป moshimoshi บนมือถือ มีคนคลื่นเดียวกันและห้องที่คุยกันอยู่',
@@ -148,75 +159,78 @@ function PhoneMockup({ style }: { style: MotionStyle }) {
             <span className="absolute top-2 left-1/2 z-20 h-[22px] w-[82px] -translate-x-1/2 rounded-full bg-ink" />
             {/* slide-in notification */}
             <motion.div
-              className="absolute inset-x-2.5 top-9 z-20 flex items-center gap-2 rounded-2xl bg-white/95 p-2 shadow-[var(--shadow-soft)]"
-              initial={reduce ? false : { y: -70, opacity: 0 }}
+              className="absolute inset-x-2.5 top-10 z-20 flex items-center gap-2 rounded-[1.1rem] bg-white p-2 shadow-[var(--shadow-lift)] ring-1 ring-line/70"
+              initial={reduce ? false : { y: -80, opacity: 0 }}
               whileInView={{ y: 0, opacity: 1 }}
               viewport={{ once: true, amount: 0.6 }}
               transition={{ ...spring.bouncy, delay: 1 }}
             >
-              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-xl bg-mint/60">
-                <BellRing size={14} className="animate-wiggle" />
+              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[0.75rem] bg-mint shadow-[inset_0_-2px_0_var(--color-mint-shade)]">
+                <BellRing size={15} className={reduce ? '' : 'animate-wiggle'} />
               </span>
-              <span className="min-w-0 leading-tight">
-                <span className="block truncate text-[10px] font-semibold">{t('รอบคุยห้องเกมดึกเริ่มแล้ว~', 'Late-night gaming starts now~')}</span>
-                <span className="block truncate text-[9px] text-ink-soft">{t('พี่บอสรออยู่นะ แวะมาเลย', 'Your host is waiting, come on in')}</span>
+              <span className="min-w-0 leading-snug">
+                <span className="block truncate text-xs font-semibold">{t('ห้องเกมดึกเริ่มคุยแล้ว~', 'Game night starts now~')}</span>
+                <span className="block truncate text-xs text-ink-soft">{t('พี่บอสรออยู่ แวะมาเลย', 'Your host is waiting~')}</span>
               </span>
             </motion.div>
 
-            <div className="flex h-full flex-col px-3.5 pt-3">
-              <div className="flex items-center justify-between px-2 text-[10px] font-semibold">
+            <div className="flex h-full flex-col px-3 pt-2.5">
+              <div className="flex items-center justify-between px-2 text-xs font-semibold">
                 <span>21:04</span>
                 <span className="flex items-center gap-1">
-                  <SignalHigh size={11} />
-                  <Wifi size={11} />
-                  <BatteryFull size={13} />
+                  <SignalHigh size={12} />
+                  <Wifi size={12} />
+                  <BatteryFull size={14} />
                 </span>
               </div>
 
-              <div className="mt-14 flex items-center gap-2">
-                <Avatar color="peach" size={34} face="happy" />
-                <span className="leading-tight">
-                  <span className="block text-[10px] text-ink-soft">{t('โมชิโมชิ~', 'Moshi moshi~')}</span>
-                  <span className="block font-display text-[15px] font-semibold">{t('คืนนี้เป็นไงบ้าง?', "How's tonight going?")}</span>
+              <div className="mt-[4.75rem] flex items-center gap-2">
+                <Avatar color="peach" size={36} face="happy" />
+                <span className="min-w-0 leading-snug">
+                  <span className="block text-xs text-ink-soft">{t('โมชิโมชิ~', 'Moshi moshi~')}</span>
+                  <span className="block truncate font-display text-[15px] font-semibold">{t('คืนนี้เป็นไงบ้าง?', "How's tonight going?")}</span>
                 </span>
               </div>
               <div className="mt-2 flex gap-1">
                 {[t('สดใส', 'Sunny'), t('ชิลๆ', 'Chill'), t('เหนื่อยหน่อย', 'Bit tired')].map((m, i) => (
-                  <span key={m} className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${i === 0 ? 'bg-butter' : 'bg-white'}`}>
+                  <span key={m} className={`inline-flex h-6 items-center rounded-full px-2 text-xs font-semibold ${i === 0 ? 'bg-butter' : 'bg-white'}`}>
                     {m}
                   </span>
                 ))}
               </div>
 
-              <p className="mt-3 text-[10px] font-semibold text-ink-soft">{t('คนคลื่นเดียวกัน', 'On your wavelength')}</p>
-              <div className="mt-1 rounded-2xl bg-white p-2.5 shadow-[var(--shadow-soft)]">
+              <p className="mt-3 text-xs font-semibold text-ink-soft">{t('คนคลื่นเดียวกัน', 'On your wavelength')}</p>
+              <div className="mt-1 rounded-[1rem] bg-white p-2 shadow-[var(--shadow-clay)]">
                 <div className="flex items-center gap-2">
                   <Avatar color="lavender" size={30} online />
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block font-display text-[12px] font-semibold">เจได</span>
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="block font-display text-sm font-semibold">เจได</span>
                     <SignalMeter level={4} size="xs" short />
                   </span>
                 </div>
                 <div className="mt-1.5 flex gap-1">
-                  <span className="rounded-full bg-lavender/35 px-1.5 text-[9px] font-semibold">Hollow Knight</span>
-                  <span className="rounded-full bg-pink/35 px-1.5 text-[9px] font-semibold">Frieren</span>
+                  <span className="inline-flex h-6 items-center rounded-full bg-lavender-light px-2 text-xs font-semibold">Hollow Knight</span>
+                  <span className="inline-flex h-6 items-center rounded-full bg-pink-light px-2 text-xs font-semibold">Frieren</span>
                 </div>
               </div>
 
-              <p className="mt-3 text-[10px] font-semibold text-ink-soft">{t('ห้องที่คุยกันอยู่', 'Rooms chatting now')}</p>
+              <p className="mt-3 text-xs font-semibold text-ink-soft">{t('ห้องที่คุยกันอยู่', 'Rooms chatting now')}</p>
               <div className="mt-1 space-y-1.5">
                 {[game, anime].filter(Boolean).map((r) => (
-                  <div key={r.id} className="flex items-center gap-2 rounded-xl bg-white/80 p-1.5">
-                    <RoomIcon room={r} size={26} />
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span className="block truncate text-[11px] font-semibold">{r.name}</span>
-                      <span className="block text-[9px] text-ink-soft">{t(`${r.onlineCount} คนกำลังคุย`, `${r.onlineCount} chatting`)}</span>
+                  <div key={r.id} className="flex items-center gap-2 rounded-[0.9rem] bg-white p-1.5 pr-2">
+                    <RoomIcon room={r} size={28} />
+                    <span className="min-w-0 flex-1 leading-snug">
+                      <span className="block truncate text-xs font-semibold">{r.name}</span>
+                      <span className="flex items-center gap-1 text-xs text-ink-soft">
+                        <span className="size-1.5 shrink-0 rounded-full bg-success" />
+                        <span className="truncate">{t(`${r.onlineCount} คนกำลังคุย`, `${r.onlineCount} chatting`)}</span>
+                      </span>
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-auto mb-3 flex h-11 items-center justify-around rounded-2xl bg-white/95 shadow-[var(--shadow-soft)]">
+              <div className="mt-auto mb-3 flex h-11 items-center justify-around rounded-2xl bg-white shadow-[var(--shadow-clay)]">
                 <MoonStar size={16} />
                 <DoorOpen size={16} />
                 <span className="-mt-5 inline-flex size-9 items-center justify-center rounded-full bg-coral shadow-[var(--shadow-puffy)] ring-2 ring-cream">

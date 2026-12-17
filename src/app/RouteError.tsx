@@ -43,7 +43,7 @@ export function RouteError() {
 
   return (
     <main className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-10">
-      <div className="card flex w-full max-w-md flex-col items-center gap-3 rounded-[2rem] px-6 py-10 text-center">
+      <div className="card flex w-full max-w-md flex-col items-center gap-3 px-6 py-8 text-center">
         <Avatar color="sky" size={104} face="sleepy" />
         <h1 className="mt-1 font-display text-2xl font-semibold text-ink">{chunk ? t('สัญญาณสะดุดนิดนึง', 'The signal hiccuped') : t('อุ๊ย สายหลุดไปแป๊บนึง', 'Oops, the line dropped for a sec')}</h1>
         <p className="max-w-xs text-ink-soft">

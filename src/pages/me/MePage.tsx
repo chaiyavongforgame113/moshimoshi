@@ -6,6 +6,7 @@ import { IconButton, PageHeader } from '@/components/ui'
 import { useDataMode, useDataReady, useServerFeatures } from '@/data/hooks'
 import { t } from '@/lib/i18n'
 import { useMoshi } from '@/lib/store'
+import { useMyWaveCard } from '@/pages/compare/useMyWaveCard'
 import { WaveCardEntry } from '@/pages/compare/WaveCardEntry'
 import { AboutBlock } from '@/pages/people/profile/ProfileSections'
 import { PageSkeleton } from '@/pages/people/Skeleton'
@@ -42,9 +43,14 @@ export default function MePage() {
   const live = useDataMode() === 'live'
   // a shared card's link opens signed out only once wave_card_preview is on the server
   const waveCards = useServerFeatures().waveCard
+  // the wave card's zone takes my archetype's tone, so its neighbours step aside when they share it (MASTER §2)
+  const archetypeTone = useMyWaveCard().wave.archetype.tone
+  const waveTone = waveCards ? archetypeTone : undefined
   const ready = useDataReady()
   const me = useMoshi((s) => s.me)
   if (!ready) return <PageSkeleton label={t('กำลังโหลดโปรไฟล์ของเรา…', 'Loading your profile…')} />
+  // order: who I am (hero), what to add next, then how I chat, my stories, interests, rooms and
+  // invites, and last the account and settings lists
   return (
     <div>
       <PageHeader
@@ -52,12 +58,20 @@ export default function MePage() {
         subtitle={t('เพื่อนๆ จะเห็นหน้าของเราแบบนี้', 'This is how friends see you')}
         action={
           <IconButton label={t('แก้ไขโปรไฟล์', 'Edit profile')} onClick={() => open('basics')}>
-            <Pencil size={18} />
+            <Pencil size={18} strokeWidth={2.4} />
           </IconButton>
         }
       />
-      <AboutBlock user={me} edits={{ style: () => open('style'), online: () => open('online') }} />
       <MeHero onEdit={open} />
+      <Reveal>
+        <WaveClarity onEdit={open} />
+      </Reveal>
+      <Reveal>
+        <AboutBlock user={me} edits={{ style: () => open('style'), online: () => open('online') }} />
+      </Reveal>
+      <Reveal>
+        <MyPrompts onEdit={() => open('stories')} />
+      </Reveal>
       <Reveal>
         <MyTags onEdit={() => open('tags')} />
       </Reveal>
@@ -65,27 +79,21 @@ export default function MePage() {
         <MyRooms />
       </Reveal>
       <Reveal>
-        <MyPrompts onEdit={() => open('stories')} />
-      </Reveal>
-      <Reveal>
-        <WaveClarity onEdit={open} />
+        <MyIntents tone={waveTone === 'butter' ? 'peach' : 'butter'} />
       </Reveal>
       {waveCards && (
         <Reveal>
-          <WaveCardEntry />
+          <WaveCardEntry className="mt-4" />
         </Reveal>
       )}
-      <Reveal>
-        <MyIntents />
-      </Reveal>
+      {live && (
+        <Reveal>
+          <Account tone={waveTone === 'peach' ? 'pink' : 'peach'} />
+        </Reveal>
+      )}
       <Reveal>
         <Settings />
       </Reveal>
-      {live && (
-        <Reveal>
-          <Account />
-        </Reveal>
-      )}
       <EditSheets open={edit?.kind ?? null} step={edit?.step} onClose={closeEdit} />
     </div>
   )

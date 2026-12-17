@@ -58,15 +58,15 @@ export function IntentsTab({ room }: { room: Room }) {
           ))}
         </motion.ul>
       ) : (
-        <div className="card flex flex-col items-center px-6 py-10 text-center">
-          <span className="flex size-16 items-center justify-center rounded-3xl bg-butter/60">
+        <div className="card flex flex-col items-center gap-3 px-6 py-8 text-center">
+          <span className="flex size-16 items-center justify-center rounded-[1.25rem] bg-butter-light">
             <Megaphone size={28} strokeWidth={2.2} aria-hidden />
           </span>
-          <h3 className="mt-3 font-display text-lg font-semibold">{t('ยังไม่มีใครโพสต์ในห้องนี้', 'No posts in this room yet')}</h3>
-          <p className="mt-1 max-w-xs text-ink-soft">
+          <h3 className="font-display text-xl font-semibold">{t('ยังไม่มีใครโพสต์ในห้องนี้', 'No posts in this room yet')}</h3>
+          <p className="max-w-xs text-ink-soft">
             {t('เป็นคนแรกเลยไหม บอกเพื่อนๆ ว่าอยากหาใครมาทำอะไรด้วยกัน', "Want to be first? Tell everyone who you'd like to find, and what to do together")}
           </p>
-          <ButtonLink to={`/app/people/invites/compose?room=${room.id}`} className="mt-4" icon={<Plus size={18} strokeWidth={2.8} />}>
+          <ButtonLink to={`/app/people/invites/compose?room=${room.id}`} className="mt-1" icon={<Plus size={18} strokeWidth={2.8} />}>
             {t('ชวนเล่น', 'Invite to play')}
           </ButtonLink>
         </div>
@@ -109,7 +109,7 @@ function IntentNote({
       animate={{ rotate: tilt }}
       whileHover={{ rotate: 0, y: -4 }}
       transition={spring.soft}
-      className="relative flex h-full flex-col rounded-3xl border border-line bg-white p-4 pt-5 shadow-[var(--shadow-soft)]"
+      className="relative flex h-full flex-col rounded-[1.75rem] bg-white p-4 pt-5 ring-1 ring-line/70 shadow-[var(--shadow-clay)]"
     >
       <span
         aria-hidden
@@ -157,7 +157,7 @@ function IntentNote({
 
       <ul className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold text-ink">
         <li className="inline-flex h-7 items-center gap-1 rounded-full bg-cream px-2.5">
-          <CalendarClock size={13} strokeWidth={2.4} aria-hidden />
+          <CalendarClock size={14} strokeWidth={2.4} aria-hidden />
           {known(it.whenLabel) ?? WHEN_LABEL[it.when]}
         </li>
         <li className="inline-flex h-7 items-center gap-1 rounded-full bg-cream px-2.5">
@@ -165,7 +165,7 @@ function IntentNote({
           {it.mode === 'online' ? t('ออนไลน์', 'Online') : (known(it.province) ?? t('เจอกันจริง', 'In person'))}
         </li>
         {left !== undefined && (
-          <li className="relative inline-flex h-7 items-center gap-1 overflow-hidden rounded-full bg-butter/70 px-2.5">
+          <li className="relative inline-flex h-7 items-center gap-1 overflow-hidden rounded-full bg-butter-light px-2.5">
             <Users size={13} strokeWidth={2.4} aria-hidden />
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span key={left} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -8, opacity: 0 }} transition={spring.bouncy}>
@@ -184,7 +184,7 @@ function IntentNote({
           </span>
         </span>
         {mine ? (
-          <span className="shrink-0 rounded-full bg-cream-3/70 px-3 py-1.5 text-xs font-semibold text-ink">{t('โพสต์ของเรา', 'Your post')}</span>
+          <span className="shrink-0 rounded-full bg-cream-3 px-3 py-1.5 text-xs font-semibold text-ink">{t('โพสต์ของเรา', 'Your post')}</span>
         ) : (
           <PopToggle
             on={joined}

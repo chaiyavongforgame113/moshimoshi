@@ -129,26 +129,24 @@ export function CompareTeaser({ userId }: { userId: string }) {
         )}
       </p>
 
-      {/* what's waiting on the other side of sign-in */}
-      <div className="mt-5 flex flex-col items-center rounded-[1.75rem] bg-white/70 px-4 pt-4 pb-3 ring-1 ring-line" aria-hidden>
+      {/* what's waiting on the other side of sign-in: the two mochis face each other on a tile */}
+      <div className="tile mt-5 flex flex-col items-center px-4 pt-4 pb-3.5" aria-hidden>
         <div className="flex items-center justify-center gap-2">
-          <Avatar color={preview.color} face={preview.face ?? 'happy'} size={56} />
+          <Avatar color={preview.color} face={preview.face ?? 'happy'} size={60} />
           <WaveLine className="h-8 w-16 shrink-0 sm:w-24" />
-          <Avatar color="cream" face="wow" size={56} />
+          <Avatar color="cream" face="wow" size={60} />
         </div>
-        {/* no level before there's a comparison: grey bars and a "?" (never a made-up match) */}
-        <div className="mt-2 flex items-center justify-center gap-2">
+        {/* no level before there's a comparison: empty bars and a "?" (never a made-up match) */}
+        <div className="mt-2.5 flex items-center justify-center gap-2">
           <span className="inline-flex h-6 items-end gap-1">
             {[1, 2, 3, 4, 5].map((i) => (
-              <span key={i} className="block w-2 rounded-full bg-ink/12" style={{ height: `${28 + i * 14.4}%` }} />
+              <span key={i} className="block w-2 rounded-full bg-cream-3 shadow-[inset_0_1px_2px_rgb(201_120_90/0.2)]" style={{ height: `${28 + i * 14.4}%` }} />
             ))}
           </span>
-          <span className="inline-flex size-6 items-center justify-center rounded-full bg-white font-display text-sm font-bold text-ink-soft shadow-[var(--shadow-soft)]">
-            ?
-          </span>
+          <span className="inline-flex size-7 items-center justify-center rounded-full bg-white font-display text-sm font-bold text-ink-soft ring-1 ring-line/70 shadow-[var(--shadow-clay)]">?</span>
         </div>
-        <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink shadow-[var(--shadow-soft)]">
-          <Lock size={13} aria-hidden />
+        <span className="mt-2.5 inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-ink shadow-[var(--shadow-clay)] ring-1 ring-line/70">
+          <Lock size={14} aria-hidden />
           {t('เข้าสู่ระบบแล้วจะเห็นผล', 'Sign in to see it')}
         </span>
       </div>

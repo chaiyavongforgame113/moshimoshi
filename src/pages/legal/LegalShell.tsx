@@ -1,9 +1,12 @@
-import { useReducedMotion } from 'motion/react'
-import { ArrowUp, ChevronLeft, ListOrdered, TriangleAlert } from 'lucide-react'
-import { useEffect, type MouseEvent, type ReactNode } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { ArrowUp, CalendarDays, ChevronLeft, ChevronRight, ListOrdered, Mail, Sparkles, TriangleAlert } from 'lucide-react'
+import { useEffect, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Avatar, LangToggle } from '@/components/ui'
+import { Avatar, Chip, LangToggle, zoneAction } from '@/components/ui'
+import { MOCHI } from '@/lib/colors'
 import { appTitle, getLang, t } from '@/lib/i18n'
+import { fadeUp, spring, stagger } from '@/lib/motion'
+import type { MochiColor } from '@/lib/types'
 import { useReviewNotes } from './bits'
 import { LegalLinks } from './LegalLinks'
 import { IS_DRAFT, LAST_UPDATED_ISO, lastUpdated } from './placeholders'
@@ -25,6 +28,16 @@ interface LegalShellProps {
   contact: ReactNode
 }
 
+/** Each numbered section takes the next pastel in turn (its contents row matches, so colour leads the eye); no butter: that one means "you are here". */
+const SECTION_TONES: MochiColor[] = ['peach', 'mint', 'lavender', 'sky', 'pink']
+const toneOf = (i: number) => SECTION_TONES[i % SECTION_TONES.length]
+
+/** The zone recipe's colour variables for a tone (a zone, its icon bubble and its tiles read them). */
+const zoneVars = (tone: MochiColor) => {
+  const p = MOCHI[tone]
+  return { '--zone': p.base, '--zone-shade': p.shade, '--zone-light': p.light, '--zone-ink': p.ink } as CSSProperties
+}
+
 /** Back to wherever the person came from; straight to the landing page on a direct visit. */
 function BackLink() {
   const navigate = useNavigate()
@@ -34,25 +47,31 @@ function BackLink() {
     e.preventDefault()
     navigate(-1)
   }
+  // the app's white back circle (PageHeader's), as a link so a direct visit still has somewhere to go
   return (
-    <Link
-      to="/"
-      onClick={onClick}
-      className="inline-flex h-11 items-center gap-1 rounded-full bg-white pr-4 pl-2.5 font-display font-semibold text-ink shadow-[var(--shadow-soft)]"
-    >
-      <ChevronLeft size={20} aria-hidden />
-      {t('ย้อนกลับ', 'Back')}
-    </Link>
+    <motion.span tabIndex={-1} whileTap={{ scale: 0.88 }} transition={spring.bouncy} className="inline-flex shrink-0 justify-self-start">
+      <Link
+        to="/"
+        onClick={onClick}
+        aria-label={t('ย้อนกลับ', 'Back')}
+        title={t('ย้อนกลับ', 'Back')}
+        className="inline-flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-clay)] ring-1 ring-line/70 transition-[background-color] hover:bg-cream"
+      >
+        <ChevronLeft size={22} strokeWidth={2.6} aria-hidden />
+      </Link>
+    </motion.span>
   )
 }
 
 function DraftBanner() {
   const review = useReviewNotes()
   return (
-    <div role="note" className="flex items-start gap-3 rounded-2xl border-2 border-dashed border-coral-deep/45 bg-butter/45 p-4">
-      <TriangleAlert size={22} className="mt-0.5 shrink-0 text-coral-deep" aria-hidden />
-      <div>
-        <p className="font-display font-semibold leading-snug text-ink">
+    <div role="note" className="tile flex items-start gap-3 p-3.5" style={zoneVars('butter')}>
+      <span className="zone-icon" aria-hidden>
+        <TriangleAlert size={20} strokeWidth={2.4} />
+      </span>
+      <div className="min-w-0">
+        <p className="font-display leading-snug font-semibold text-ink">
           {t('ฉบับร่าง · อยู่ระหว่างให้ทนายตรวจ ยังไม่มีผลใช้บังคับ', 'Draft · Under legal review and not yet in force')}
         </p>
         {review && (
@@ -65,6 +84,48 @@ function DraftBanner() {
         )}
       </div>
     </div>
+  )
+}
+
+/** One area of the document as a zone card: a tone icon bubble, the title, then the body. */
+function Block({
+  tone,
+  icon,
+  title,
+  titleId,
+  focusable,
+  as: Tag = 'section',
+  children,
+}: {
+  tone: MochiColor
+  icon: ReactNode
+  title: ReactNode
+  titleId: string
+  /** the heading takes focus after a jump from the contents */
+  focusable?: boolean
+  as?: 'section' | 'nav' | 'footer'
+  children: ReactNode
+}) {
+  return (
+    <motion.div variants={fadeUp}>
+      <Tag aria-labelledby={titleId} className="zone" style={zoneVars(tone)}>
+        <header className="zone-head">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="zone-icon" aria-hidden>
+              {icon}
+            </span>
+            <h2
+              id={titleId}
+              tabIndex={focusable ? -1 : undefined}
+              className="min-w-0 scroll-mt-6 font-display text-[1.1875rem] leading-snug font-semibold text-ink sm:text-xl"
+            >
+              {title}
+            </h2>
+          </div>
+        </header>
+        <div className="zone-body">{children}</div>
+      </Tag>
+    </motion.div>
   )
 }
 
@@ -107,44 +168,63 @@ export function LegalShell({ title, lead, summary, sections, contact }: LegalShe
 
   return (
     <div className="relative z-10 min-h-dvh">
-      <header className="safe-top mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 sm:px-6">
-        <BackLink />
-        <div className="flex items-center gap-2 sm:gap-3">
-          <LangToggle size="sm" />
+      {/* phones: sticky like PageHeader (solid cream, a soft fade under it); desktop: part of the page */}
+      <header className="safe-top sticky top-0 z-30 bg-cream pb-2.5 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-cream after:to-transparent lg:static lg:bg-transparent lg:after:hidden">
+        <div className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-6">
+          <BackLink />
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-full pr-1 font-display text-lg font-semibold text-ink"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-1 font-display text-lg font-semibold text-ink"
             aria-label={t('moshimoshi หน้าแรก', 'moshimoshi home')}
           >
             <Avatar color="cream" size={34} face="happy" />
-            {/* just the mochi on narrow phones, so back link + toggle + logo fit one row */}
-            <span className="max-[420px]:sr-only">moshimoshi</span>
+            {/* just the mochi on narrow phones, so back circle + logo + toggle fit one row */}
+            <span className="max-[400px]:sr-only">moshimoshi</span>
           </Link>
+          <LangToggle size="sm" className="justify-self-end" />
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pt-5 pb-16 sm:px-6">
-        <article className="rounded-[2rem] bg-white/95 px-5 py-7 shadow-[var(--shadow-soft)] ring-1 ring-line sm:px-10 sm:py-10">
-          {IS_DRAFT && <DraftBanner />}
-
-          <h1 id="legal-top" tabIndex={-1} className="mt-7 scroll-mt-6 font-display text-3xl font-bold text-ink sm:text-4xl">{title}</h1>
-          <p className="mt-2 text-sm text-ink-soft">
-            {t('แก้ไขล่าสุด', 'Last updated')} <time dateTime={LAST_UPDATED_ISO}>{lastUpdated()}</time>
-          </p>
-          {getLang() === 'en' && (
-            <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-              This English version is a translation for convenience. If the two versions differ, the Thai version applies.
+      <main className="mx-auto max-w-2xl px-4 pt-2 pb-10 sm:px-6 lg:pt-4">
+        <motion.article
+          initial={reduce ? false : 'hidden'}
+          animate="show"
+          variants={stagger(0.05)}
+          aria-labelledby="legal-top"
+          className="flex flex-col gap-4"
+        >
+          {/* the opening: draft note, title, date, lead */}
+          <motion.div variants={fadeUp} className="zone px-4 pt-4 pb-5 sm:px-5 sm:pt-5 sm:pb-6" style={zoneVars('peach')}>
+            {IS_DRAFT && <DraftBanner />}
+            <h1 id="legal-top" tabIndex={-1} className="mt-5 scroll-mt-6 font-display text-[1.75rem] leading-[1.3] font-bold text-ink sm:text-4xl">
+              {title}
+            </h1>
+            {/* a static fact: the flat chip tint, not the white "tap me" pill */}
+            <p className="mt-3">
+              <Chip color="peach" size="sm" icon={<CalendarDays size={15} strokeWidth={2.4} aria-hidden />}>
+                {t('แก้ไขล่าสุด', 'Last updated')} <time dateTime={LAST_UPDATED_ISO}>{lastUpdated()}</time>
+              </Chip>
             </p>
-          )}
-          <p className="mt-5 leading-[1.9] text-ink">{lead}</p>
+            {getLang() === 'en' && (
+              <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+                This English version is a translation for convenience. If the two versions differ, the Thai version applies.
+              </p>
+            )}
+            <p className="mt-4 text-base leading-[1.8] text-ink">{lead}</p>
+          </motion.div>
 
-          <section aria-labelledby="legal-summary" className="mt-6 rounded-3xl bg-cream-2 p-5">
-            <h2 id="legal-summary" className="font-display text-lg font-semibold text-ink">
-              {t('อ่านสั้นๆ ก่อน', 'The short version')}
-            </h2>
-            <ul className="mt-2 list-disc space-y-1.5 pl-6 leading-[1.85] text-ink marker:text-coral-deep">
+          <Block tone="butter" icon={<Sparkles size={20} strokeWidth={2.4} />} title={t('อ่านสั้นๆ ก่อน', 'The short version')} titleId="legal-summary">
+            <ul className="tile divide-y divide-line/70 px-3.5">
               {summary.map((s, i) => (
-                <li key={i}>{s}</li>
+                <li key={i} className="flex items-start gap-3 py-3 text-[15px] leading-[1.75] text-ink">
+                  <span
+                    aria-hidden
+                    className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-butter font-display text-sm font-bold text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.1),inset_0_1.5px_0_rgb(255_255_255/0.6)]"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0">{s}</span>
+                </li>
               ))}
             </ul>
             <p className="mt-3 text-sm leading-relaxed text-ink-soft">
@@ -153,54 +233,66 @@ export function LegalShell({ title, lead, summary, sections, contact }: LegalShe
                 'This summary is only here to make things easier to read. If it differs from the sections below, the sections below apply.',
               )}
             </p>
-          </section>
+          </Block>
 
-          <nav aria-labelledby="legal-toc" className="mt-6 rounded-3xl border border-line p-5">
-            <h2 id="legal-toc" className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
-              <ListOrdered size={20} aria-hidden />
-              {t('สารบัญ', 'Contents')}
-            </h2>
-            <ol className="mt-2 grid gap-x-6 sm:grid-cols-2">
+          <Block as="nav" tone="sky" icon={<ListOrdered size={20} strokeWidth={2.4} />} title={t('สารบัญ', 'Contents')} titleId="legal-toc">
+            {/* role: Safari drops list semantics from a styled list */}
+            <ol role="list" className="grid gap-x-3 sm:grid-cols-2">
               {sections.map((s, i) => (
-                <li key={s.id}>
+                <li key={s.id} className="border-b border-line/70 last:border-b-0 sm:nth-last-2:odd:border-b-0">
                   <a
                     href={`#${s.id}`}
                     onClick={jump(s.id)}
-                    className="flex min-h-11 items-baseline gap-2 py-2 leading-snug text-ink underline-offset-4 hover:underline"
+                    className="group -mx-2 flex min-h-12 items-center gap-3 rounded-[1rem] px-2 py-2 text-[15px] leading-snug font-semibold text-ink transition-[scale,background-color] duration-150 ease-squish hover:bg-ink/5 active:scale-[0.98]"
                   >
-                    <span className="w-6 shrink-0 text-right text-sm text-ink-soft tabular-nums">{i + 1}.</span>
-                    {s.title}
+                    <span
+                      aria-hidden
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold shadow-[inset_0_-2px_0_rgb(59_38_34/0.1),inset_0_1.5px_0_rgb(255_255_255/0.6)]"
+                      style={{ background: MOCHI[toneOf(i)].base, color: MOCHI[toneOf(i)].ink }}
+                    >
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="sr-only">{i + 1}. </span>
+                      {s.title}
+                    </span>
+                    <ChevronRight size={18} strokeWidth={2.4} className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
                   </a>
                 </li>
               ))}
             </ol>
-          </nav>
+          </Block>
 
           {sections.map((s, i) => (
-            <section key={s.id} aria-labelledby={s.id} className="mt-10 border-t border-line pt-8">
-              <h2 id={s.id} tabIndex={-1} className="scroll-mt-6 font-display text-xl font-semibold text-ink sm:text-2xl">
-                <span className="mr-2 text-ink-soft tabular-nums">{i + 1}.</span>
-                {s.title}
-              </h2>
+            <Block
+              key={s.id}
+              tone={toneOf(i)}
+              icon={<span className="font-display text-lg leading-none font-bold">{i + 1}</span>}
+              title={
+                <>
+                  {/* the number shows in the icon bubble; screen readers hear it here */}
+                  <span className="sr-only">{i + 1}. </span>
+                  {s.title}
+                </>
+              }
+              titleId={s.id}
+              focusable
+            >
               {s.body}
-            </section>
+            </Block>
           ))}
 
-          <footer className="mt-12 rounded-3xl bg-cream-2 p-5">
-            <p className="leading-[1.85] text-ink">{contact}</p>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4">
-              <LegalLinks />
-              <a
-                href="#legal-top"
-                onClick={jump('legal-top')}
-                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:underline"
-              >
-                <ArrowUp size={16} aria-hidden />
+          <Block as="footer" tone="cream" icon={<Mail size={20} strokeWidth={2.4} />} title={t('มีคำถาม?', 'Questions?')} titleId="legal-contact">
+            <p className="text-base leading-[1.8] text-ink">{contact}</p>
+            <div className="mt-3 flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
+              <LegalLinks className="justify-center" />
+              <a href="#legal-top" onClick={jump('legal-top')} className={`${zoneAction} w-full sm:w-auto`}>
+                <ArrowUp size={16} strokeWidth={2.4} aria-hidden />
                 {t('กลับขึ้นด้านบน', 'Back to top')}
               </a>
             </div>
-          </footer>
-        </article>
+          </Block>
+        </motion.article>
       </main>
     </div>
   )

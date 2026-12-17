@@ -1,9 +1,9 @@
 // "สร้างอีเวนต์": one question at a time (the shared Wizard) inside a sheet. Staff pick the room;
 // a room's host creates from that room, so the room is already known. Times are Bangkok time.
-import { motion } from 'motion/react'
-import { CalendarCheck, CalendarDays, Clock, Repeat, Zap } from 'lucide-react'
-import { useEffect, useId, useState, type ReactNode } from 'react'
-import { Button, Chip, RoomIcon, Sheet, Wizard, type WizardStep } from '@/components/ui'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { CalendarCheck, CalendarDays, Check, Clock, Repeat, Zap } from 'lucide-react'
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { Button, RoomIcon, Sheet, Wizard, type WizardStep } from '@/components/ui'
 import { useRooms } from '@/data/hooks'
 import { MOCHI } from '@/lib/colors'
 import { checkEventDraft, EVENT_DRAFT_ISSUES, EVENT_LIMITS, eventDraftIssueText, type EventDraftIssue } from '@/lib/events'
@@ -11,7 +11,7 @@ import { useNow } from '@/lib/hooks'
 import { getLang, t, tx } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
-import type { EventDraft, Room } from '@/lib/types'
+import type { EventDraft, MochiColor, Room } from '@/lib/types'
 import { durationLabel } from './lib'
 
 const MIN = 60_000
@@ -27,6 +27,17 @@ const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.�
 const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const pad = (n: number) => String(n).padStart(2, '0')
 
+/** a text field: a white well with a hairline, the focus ring on keyboard focus (MASTER §7.8) */
+const FIELD =
+  'w-full rounded-[1.25rem] bg-white px-4 text-base text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus'
+
+/** an answer to tap: a white clay pill, or butter with a deep ring once picked (MASTER §7.6) */
+const pick = (on: boolean) =>
+  `relative transition-[background-color,box-shadow] duration-150 ${on ? 'bg-butter-light ring-2 ring-butter-shade' : 'bg-white ring-1 ring-line/70 shadow-[var(--shadow-clay)] hover:bg-cream'}`
+
+/** the icon bubble colours for a tone (MASTER §7.2, outside a zone) */
+const bubble = (tone: MochiColor) => ({ '--zone': MOCHI[tone].base, '--zone-ink': MOCHI[tone].ink, '--zone-shade': MOCHI[tone].shade }) as CSSProperties
+
 /** Bangkok calendar day number of a moment (days since 1970 there) */
 const bkkDay = (ms: number) => Math.floor((ms + BKK) / DAY)
 /** 'YYYY-MM-DD' of a Bangkok day number (for the date field) */
@@ -39,12 +50,26 @@ const dayOfIso = (value: string) => {
   return y && m && d ? Math.floor(Date.UTC(y, m - 1, d) / DAY) : undefined
 }
 
-/** "วันนี้", "พรุ่งนี้", "ศุกร์ 21" (English: Today, Tomorrow, Fri 21) */
-function dayChip(day: number, today: number): string {
+/**
+ * The small word over a day's date in the day grid: "วันนี้", "พรุ่งนี้", "ศุกร์" (English: Today, Tmrw, Fri).
+ * "Tomorrow" is 61px and a tile has 56px at 320, so English shows "Tmrw" and reads the full word.
+ */
+function dayWord(day: number, today: number): ReactNode {
   if (day === today) return t('วันนี้', 'Today')
-  if (day === today + 1) return t('พรุ่งนี้', 'Tomorrow')
+  if (day === today + 1) {
+    const word = t('พรุ่งนี้', 'Tomorrow')
+    const short = t('พรุ่งนี้', 'Tmrw')
+    return short === word ? (
+      word
+    ) : (
+      <>
+        <span aria-hidden>{short}</span>
+        <span className="sr-only">{word}</span>
+      </>
+    )
+  }
   const d = new Date(day * DAY)
-  return getLang() === 'en' ? `${EN_DAYS[d.getUTCDay()]} ${d.getUTCDate()}` : `${TH_DAYS[d.getUTCDay()]} ${d.getUTCDate()}`
+  return getLang() === 'en' ? EN_DAYS[d.getUTCDay()] : TH_DAYS[d.getUTCDay()]
 }
 
 /** "ทุกวันศุกร์ 21:00" for the weekly answer */
@@ -209,9 +234,9 @@ function Body({
             placeholder={t('เช่น ซีซันนี้ดูอนิเมะอะไรกันบ้าง', 'e.g. What anime are we watching this season?')}
             autoComplete="off"
             enterKeyHint="next"
-            className="h-14 w-full rounded-2xl border border-line bg-white px-4 text-base text-ink shadow-[var(--shadow-soft)] outline-none placeholder:text-ink-faint focus-visible:ring-3 focus-visible:ring-lavender"
+            className={`h-14 ${FIELD}`}
           />
-          <p className="mt-1.5 text-right text-xs text-ink-soft tabular-nums">
+          <p className="mt-1.5 px-1 text-right text-xs text-ink-soft tabular-nums">
             {title.length}/{EVENT_LIMITS.titleMax}
           </p>
         </div>
@@ -244,6 +269,7 @@ function Body({
       content: (
         <Choices
           label={t('ความยาวอีเวนต์', 'Event length')}
+          tone="mint"
           options={DURATIONS.map((m) => ({ value: m, title: durationLabel(m), icon: <Clock size={20} strokeWidth={2.4} /> }))}
           value={duration}
           onChange={(m) => {
@@ -261,6 +287,7 @@ function Body({
       content: (
         <Choices
           label={t('ทำซ้ำไหม', 'Repeat')}
+          tone="lavender"
           options={[
             { value: false, title: t('ครั้งเดียว', 'Just once'), icon: <CalendarCheck size={20} strokeWidth={2.4} /> },
             {
@@ -300,9 +327,9 @@ function Body({
               setAbout(e.target.value)
             }}
             placeholder={t('เช่น มาเล่าว่าซีซันนี้ดูเรื่องไหนต่อ จะสปอยล์ต้องเตือนก่อนนะ', 'e.g. Tell us what you’re still watching. Warn before spoilers!')}
-            className="block w-full resize-none rounded-2xl border border-line bg-white px-4 py-3 text-base leading-relaxed text-ink shadow-[var(--shadow-soft)] outline-none placeholder:text-ink-faint focus-visible:ring-3 focus-visible:ring-lavender"
+            className={`block min-h-12 resize-none py-3 leading-relaxed ${FIELD}`}
           />
-          <p className="mt-1.5 text-right text-xs text-ink-soft tabular-nums">
+          <p className="mt-1.5 px-1 text-right text-xs text-ink-soft tabular-nums">
             {about.length}/{EVENT_LIMITS.descriptionMax}
           </p>
         </div>
@@ -369,14 +396,19 @@ function LeaveAsk({ onKeepGoing, onLeave }: { onKeepGoing: () => void; onLeave: 
   const id = useId()
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="space-y-4 pb-3">
-      <div className="rounded-3xl bg-white p-4">
-        <p id={id} className="font-display text-lg font-semibold text-ink">
-          {t('ทิ้งอีเวนต์ที่กำลังสร้างไหม?', 'Discard this event?')}
-        </p>
-        <p className="mt-1 text-sm text-ink-soft">{t('ที่กรอกไว้จะหายไปนะ', "What you've filled in will be lost")}</p>
+      <div className="flex items-center gap-3 rounded-[1.5rem] bg-white p-4 ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
+        <span className="zone-icon" style={bubble('lavender')} aria-hidden>
+          <CalendarDays size={20} strokeWidth={2.4} />
+        </span>
+        <span className="min-w-0">
+          <span id={id} className="block font-display text-lg leading-snug font-semibold text-ink">
+            {t('ทิ้งอีเวนต์ที่กำลังสร้างไหม?', 'Discard this event?')}
+          </span>
+          <span className="mt-0.5 block text-sm text-ink-soft">{t('ที่กรอกไว้จะหายไปนะ', "What you've filled in will be lost")}</span>
+        </span>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row-reverse">
-        <Button block aria-describedby={id} onClick={onKeepGoing}>
+        <Button block size="lg" aria-describedby={id} onClick={onKeepGoing}>
           {t('สร้างต่อ', 'Keep going')}
         </Button>
         <Button variant="ghost" block onClick={onLeave}>
@@ -387,20 +419,43 @@ function LeaveAsk({ onKeepGoing, onLeave }: { onKeepGoing: () => void; onLeave: 
   )
 }
 
-/** Big tappable answers, one picked (toggle buttons in a named group, like the chips). */
+/** The little butter tick on a picked answer: it pops in (state never by colour alone). */
+function Tick({ on, className = '' }: { on: boolean; className?: string }) {
+  const reduce = useReducedMotion()
+  return (
+    <AnimatePresence initial={false}>
+      {on && (
+        <motion.span
+          aria-hidden
+          initial={reduce ? false : { scale: 0, rotate: -60 }}
+          animate={{ scale: 1, rotate: 0 }}
+          exit={{ scale: 0, opacity: 0, transition: { duration: 0.12 } }}
+          transition={spring.bouncy}
+          className={`grid size-6 shrink-0 place-items-center rounded-full bg-butter text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.12),inset_0_1.5px_0_rgb(255_255_255/0.7)] ${className}`}
+        >
+          <Check size={14} strokeWidth={3} />
+        </motion.span>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** Big tappable answers in an even grid, one picked (toggle buttons in a named group, like the chips). */
 function Choices<V extends string | number | boolean>({
   label,
+  tone,
   options,
   value,
   onChange,
 }: {
   label: string
+  tone: MochiColor
   options: { value: V; title: string; note?: string; icon: ReactNode }[]
   value: V
   onChange: (v: V) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
+    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2.5">
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -409,19 +464,18 @@ function Choices<V extends string | number | boolean>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            whileTap={{ scale: 0.96 }}
+            whileTap={{ scale: 0.95 }}
             transition={spring.bouncy}
-            className={`flex min-h-16 min-w-0 items-center gap-3 rounded-3xl border-2 px-3.5 py-3 text-left transition-colors ${
-              on ? 'border-coral-deep bg-coral/15' : 'border-line bg-white hover:bg-cream-2/60'
-            }`}
+            className={`flex min-h-28 min-w-0 flex-col items-center justify-center gap-2 rounded-[1.5rem] px-3 py-3.5 text-center ${pick(on)}`}
           >
-            <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-2xl ${on ? 'bg-coral text-ink' : 'bg-cream-3 text-ink'}`}>
+            <span aria-hidden className="zone-icon" style={bubble(on ? 'butter' : tone)}>
               {o.icon}
             </span>
             <span className="min-w-0">
-              <span className="block font-display font-semibold [overflow-wrap:anywhere] text-ink">{o.title}</span>
+              <span className="block font-display text-[1.0625rem] leading-snug font-semibold [overflow-wrap:anywhere] text-ink">{o.title}</span>
               {o.note && <span className="block text-xs [overflow-wrap:anywhere] text-ink-soft">{o.note}</span>}
             </span>
+            <Tick on={on} className="absolute top-2 right-2" />
           </motion.button>
         )
       })}
@@ -431,7 +485,7 @@ function Choices<V extends string | number | boolean>({
 
 function RoomPicker({ rooms, value, onChange }: { rooms: Room[]; value: string; onChange: (id: string) => void }) {
   return (
-    <div role="group" aria-label={t('ห้อง', 'Room')} className="grid gap-2 sm:grid-cols-2">
+    <div role="group" aria-label={t('ห้อง', 'Room')} className="grid gap-2.5 sm:grid-cols-2">
       {rooms.map((r) => {
         const on = r.id === value
         return (
@@ -442,18 +496,36 @@ function RoomPicker({ rooms, value, onChange }: { rooms: Room[]; value: string; 
             onClick={() => onChange(r.id)}
             whileTap={{ scale: 0.97 }}
             transition={spring.bouncy}
-            className="flex min-h-16 min-w-0 items-center gap-3 rounded-3xl border-2 bg-white px-3 py-2.5 text-left transition-colors hover:bg-cream-2/60"
-            style={{ borderColor: on ? MOCHI[r.color].shade : '#F1DDD0', background: on ? MOCHI[r.color].light : undefined }}
+            className={`flex min-h-16 min-w-0 items-center gap-3 rounded-[1.5rem] py-2.5 pr-3 pl-2.5 text-left ${pick(on)}`}
           >
-            <RoomIcon room={r} size={40} />
-            <span className="min-w-0">
-              <span className="block truncate font-display font-semibold text-ink">{r.name}</span>
+            <RoomIcon room={r} size={44} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-display text-[1.0625rem] leading-snug font-semibold text-ink">{r.name}</span>
               <span className="block truncate text-xs text-ink-soft">{r.tagline}</span>
             </span>
+            <Tick on={on} />
           </motion.button>
         )
       })}
     </div>
+  )
+}
+
+/** One day or time to tap in the when-grids: a small top line and a big middle. */
+function Slot({ on, onClick, top, main, className = '' }: { on: boolean; onClick: () => void; top?: ReactNode; main: ReactNode; className?: string }) {
+  return (
+    <motion.button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      whileTap={{ scale: 0.9 }}
+      transition={spring.bouncy}
+      className={`flex min-h-14 min-w-0 flex-col items-center justify-center rounded-[1.25rem] px-1 py-1.5 text-center ${pick(on)} ${className}`}
+    >
+      {top && <span className="block max-w-full truncate text-xs leading-snug font-semibold text-ink-soft">{top}</span>}
+      <span className="block max-w-full font-display text-lg leading-tight font-bold text-ink tabular-nums">{main}</span>
+      <Tick on={on} className="absolute -top-1.5 -right-1.5 size-5!" />
+    </motion.button>
   )
 }
 
@@ -462,29 +534,41 @@ function WhenPicker({ when, onChange, today, start }: { when: When; onChange: (p
   const days = Array.from({ length: DAYS_SHOWN }, (_, i) => today + i)
   return (
     <div className="space-y-5">
-      <Chip size="lg" color="mint" selected={when.now} onClick={() => onChange({ now: !when.now })} icon={<Zap size={16} strokeWidth={2.4} aria-hidden />}>
-        {t('เริ่มเลยตอนนี้', 'Start right now')}
-      </Chip>
+      <motion.button
+        type="button"
+        aria-pressed={when.now}
+        onClick={() => onChange({ now: !when.now })}
+        whileTap={{ scale: 0.97 }}
+        transition={spring.bouncy}
+        className={`flex min-h-16 w-full items-center gap-3 rounded-[1.5rem] py-2.5 pr-3 pl-2.5 text-left ${pick(when.now)}`}
+      >
+        <span aria-hidden className="zone-icon" style={bubble(when.now ? 'butter' : 'mint')}>
+          <Zap size={20} strokeWidth={2.4} />
+        </span>
+        <span className="min-w-0 flex-1 font-display text-[1.0625rem] leading-snug font-semibold text-ink">{t('เริ่มเลยตอนนี้', 'Start right now')}</span>
+        <Tick on={when.now} />
+      </motion.button>
 
       {!when.now && (
         <>
           <fieldset>
-            <legend className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
+            <legend className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-ink">
               <CalendarDays size={16} strokeWidth={2.4} aria-hidden /> {t('วันไหน', 'Which day')}
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-4 gap-2">
               {days.map((d) => (
-                <Chip key={d} size="lg" color="lavender" selected={when.day === d} onClick={() => onChange({ day: d })}>
-                  {dayChip(d, today)}
-                </Chip>
+                <Slot key={d} on={when.day === d} onClick={() => onChange({ day: d })} top={dayWord(d, today)} main={new Date(d * DAY).getUTCDate()} />
               ))}
-              <Chip size="lg" color="lavender" selected={when.day === 'other'} onClick={() => onChange({ day: 'other', date: when.date || isoDay(today + DAYS_SHOWN) })}>
-                {t('วันอื่นๆ', 'Another day')}
-              </Chip>
+              <Slot
+                on={when.day === 'other'}
+                onClick={() => onChange({ day: 'other', date: when.date || isoDay(today + DAYS_SHOWN) })}
+                top={t('วันอื่นๆ', 'Other')}
+                main={<CalendarDays size={20} strokeWidth={2.4} aria-hidden className="mx-auto" />}
+              />
             </div>
             {when.day === 'other' && (
-              <div className="mt-2.5">
-                <label htmlFor={`${id}-date`} className="mb-1 block text-xs font-semibold text-ink-soft">
+              <div className="mt-3">
+                <label htmlFor={`${id}-date`} className="mb-1.5 block px-1 text-xs font-semibold text-ink-soft">
                   {t('เลือกวัน (ไม่เกิน 60 วันจากนี้)', 'Pick a day (up to 60 days ahead)')}
                 </label>
                 <input
@@ -494,29 +578,29 @@ function WhenPicker({ when, onChange, today, start }: { when: When; onChange: (p
                   min={isoDay(today)}
                   max={isoDay(today + 60)}
                   onChange={(e) => onChange({ date: e.target.value })}
-                  className="h-12 w-full max-w-xs rounded-2xl border border-line bg-white px-3.5 text-base text-ink outline-none focus-visible:ring-3 focus-visible:ring-lavender"
+                  className={`h-12 ${FIELD}`}
                 />
               </div>
             )}
           </fieldset>
 
           <fieldset>
-            <legend className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink">
+            <legend className="mb-2.5 flex items-center gap-1.5 text-sm font-semibold text-ink">
               <Clock size={16} strokeWidth={2.4} aria-hidden /> {t('กี่โมง (เวลาไทย)', 'What time (Thailand)')}
             </legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {TIMES.map((hm) => (
-                <Chip key={hm} size="lg" color="butter" selected={when.time === hm} onClick={() => onChange({ time: hm })}>
-                  {hm}
-                </Chip>
+                <Slot key={hm} on={when.time === hm} onClick={() => onChange({ time: hm })} main={hm} />
               ))}
-              <Chip size="lg" color="butter" selected={when.time === 'other'} onClick={() => onChange({ time: 'other' })}>
-                {t('เวลาอื่นๆ', 'Another time')}
-              </Chip>
+              <Slot
+                on={when.time === 'other'}
+                onClick={() => onChange({ time: 'other' })}
+                main={<span className="block text-[15px] font-semibold">{t('เวลาอื่นๆ', 'Other time')}</span>}
+              />
             </div>
             {when.time === 'other' && (
-              <div className="mt-2.5">
-                <label htmlFor={`${id}-time`} className="mb-1 block text-xs font-semibold text-ink-soft">
+              <div className="mt-3">
+                <label htmlFor={`${id}-time`} className="mb-1.5 block px-1 text-xs font-semibold text-ink-soft">
                   {t('เลือกเวลา', 'Pick a time')}
                 </label>
                 <input
@@ -525,7 +609,7 @@ function WhenPicker({ when, onChange, today, start }: { when: When; onChange: (p
                   step={300}
                   value={when.ownTime}
                   onChange={(e) => onChange({ ownTime: e.target.value })}
-                  className="h-12 w-full max-w-[12rem] rounded-2xl border border-line bg-white px-3.5 text-base text-ink outline-none focus-visible:ring-3 focus-visible:ring-lavender"
+                  className={`h-12 ${FIELD}`}
                 />
               </div>
             )}
@@ -534,12 +618,17 @@ function WhenPicker({ when, onChange, today, start }: { when: When; onChange: (p
       )}
 
       {/* what was picked, read back in words */}
-      <p className="rounded-2xl bg-cream-2 px-4 py-2.5 text-sm text-ink" aria-live="polite">
-        {when.now
-          ? t('เริ่มทันทีที่กดสร้าง', 'Starts as soon as you create it')
-          : start !== undefined
-            ? startLabel(start, today)
-            : t('เลือกวันและเวลา หรือเริ่มเลยตอนนี้ก็ได้', 'Pick a day and a time, or start right now')}
+      <p className="flex min-h-14 items-center gap-3 rounded-[1.25rem] bg-white py-2 pr-4 pl-2 text-[15px] leading-snug text-ink ring-1 ring-line/70" aria-live="polite">
+        <span aria-hidden className="zone-icon" style={bubble(start !== undefined || when.now ? 'mint' : 'cream')}>
+          <CalendarCheck size={20} strokeWidth={2.4} />
+        </span>
+        <span className="min-w-0">
+          {when.now
+            ? t('เริ่มทันทีที่กดสร้าง', 'Starts as soon as you create it')
+            : start !== undefined
+              ? startLabel(start, today)
+              : t('เลือกวันและเวลา หรือเริ่มเลยตอนนี้ก็ได้', 'Pick a day and a time, or start right now')}
+        </span>
       </p>
     </div>
   )

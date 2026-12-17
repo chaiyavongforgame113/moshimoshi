@@ -12,11 +12,11 @@ export function MochiReasonList({ reasons, className = '' }: { reasons: MochiRea
     )
   }
   return (
-    <ul className={`space-y-1.5 ${className}`}>
+    <ul className={`space-y-2 ${className}`}>
       {reasons.map((r) => (
-        <li key={r.key} className="flex items-start gap-2 text-sm text-ink">
+        <li key={r.key} className="flex items-start gap-2.5 text-sm text-ink">
           {r.emoji ? (
-            <span aria-hidden className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-butter/60 text-[11px] leading-none">
+            <span aria-hidden className="mt-px inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-butter-light text-sm leading-none">
               {r.emoji}
             </span>
           ) : (

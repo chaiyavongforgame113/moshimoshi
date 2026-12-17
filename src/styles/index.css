@@ -11,7 +11,7 @@
   --color-cream-3: #ffe4d2;
   --color-ink: #3b2622;
   --color-ink-soft: #6e5550;
-  --color-ink-faint: #8a6f68;
+  --color-ink-faint: #806560; /* 5.0:1 on cream, 4.7:1 on cream-2 */
   --color-line: #f1ddd0;
   --color-card: #ffffff;
 
@@ -23,17 +23,45 @@
   --color-lavender: #b8a8ff;
   --color-sky: #9fd3ff;
   --color-pink: #ffb5c8;
-  --color-success: #2f9e74;
+  --color-success: #2f9e74; /* 3.35:1 on white: dots and icons only, never text */
   --color-danger: #c93a3a;
+  /* keyboard focus ring: 5.1:1 on cream, 5.4:1 on white (lavender itself is only 2:1) */
+  --color-focus: #6b54d6;
+
+  /* solid pastel tints and shades (the same values as MOCHI light / shade in lib/colors.ts):
+     use bg-mint-light instead of a see-through bg-mint/40, ring-butter-shade for a deeper edge */
+  --color-peach-light: #ffe7dd;
+  --color-peach-shade: #ff9c82;
+  --color-butter-light: #fff4cf;
+  --color-butter-shade: #ffc54d;
+  --color-mint-light: #ddf8ee;
+  --color-mint-shade: #68d3ae;
+  --color-lavender-light: #ece7ff;
+  --color-lavender-shade: #a493ff;
+  --color-sky-light: #e3f2ff;
+  --color-sky-shade: #86c6ff;
+  --color-pink-light: #ffe6ee;
+  --color-pink-shade: #ff97b4;
 
   --font-display: 'Fredoka', 'Mali', ui-rounded, system-ui, sans-serif;
   --font-body: 'Nunito', 'IBM Plex Sans Thai Looped', system-ui, sans-serif;
 
+  --color-surface-2: #fff8f1;
+
+  /* Thai needs a bigger "small": nothing on a phone reads under 13px */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.55;
+
   --radius-xl: 1.25rem;
   --radius-2xl: 1.75rem;
-  --radius-3xl: 2.25rem;
+  /* the same 28px as card and zone, so rounded-2xl and rounded-3xl cards look alike */
+  --radius-3xl: 1.75rem;
 
-  --shadow-soft: 0 10px 30px -12px rgb(201 92 64 / 0.28), 0 2px 6px -2px rgb(59 38 34 / 0.06);
+  /* soft clay: a lit top edge, a faint shade at the bottom, a warm drop shadow */
+  --shadow-clay: inset 0 1.5px 0 rgb(255 255 255 / 0.95), inset 0 -3px 0 rgb(201 120 90 / 0.06),
+    0 14px 30px -16px rgb(201 92 64 / 0.34), 0 2px 6px -2px rgb(59 38 34 / 0.06);
+  /* retired: kept as the clay shadow so older shadow-[var(--shadow-soft)] surfaces match */
+  --shadow-soft: var(--shadow-clay);
   --shadow-lift: 0 22px 50px -18px rgb(201 92 64 / 0.38), 0 6px 14px -6px rgb(59 38 34 / 0.1);
   --shadow-puffy: inset 0 -4px 0 rgb(59 38 34 / 0.1), inset 0 2px 0 rgb(255 255 255 / 0.65),
     0 10px 24px -10px rgb(201 92 64 / 0.45);
@@ -66,6 +94,16 @@
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
   }
+  /* phones: a focused control (and scrollIntoView) stops clear of the sticky header and the tab bar */
+  @media (width < 64rem) {
+    html {
+      scroll-padding-block: calc(4.125rem + max(0.75rem, env(safe-area-inset-top))) calc(5.75rem + max(0.75rem, env(safe-area-inset-bottom)));
+    }
+  }
+  /* Thai: no negative letter spacing, it crowds vowels and tone marks (English keeps the tight look) */
+  html:lang(th) {
+    --tracking-tight: 0em;
+  }
   html,
   body,
   #root {
@@ -80,7 +118,7 @@
     background: var(--color-cream);
     color: var(--color-ink);
     font-family: var(--font-body);
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.65; /* Thai vowels and tone marks need room above and below */
     overflow-wrap: break-word; /* a long unbroken word someone typed wraps instead of poking out of its card */
     -webkit-font-smoothing: antialiased;
@@ -92,6 +130,9 @@
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
+  html:lang(th) :is(h1, h2, h3, h4) {
+    letter-spacing: normal;
+  }
   p {
     text-wrap: pretty;
   }
@@ -100,8 +141,8 @@
     color: var(--color-ink);
   }
   :focus-visible {
-    outline: 3px solid var(--color-lavender);
-    outline-offset: 3px;
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
     border-radius: 12px;
   }
   button,
@@ -120,39 +161,58 @@
 }
 
 @layer components {
-  /* Frosted card that sits on the warm background */
+  /* Frosted card that sits on the warm background (desktop); on touch it is a plain white clay card */
   .glass {
     background: rgb(255 255 255 / 0.72);
     backdrop-filter: blur(18px) saturate(1.4);
     -webkit-backdrop-filter: blur(18px) saturate(1.4);
     border: 1px solid rgb(255 255 255 / 0.85);
-    box-shadow: var(--shadow-soft);
+    box-shadow: var(--shadow-clay);
   }
-  /* touch devices: no live blur over the WebGL canvas (re-blurred every frame on mid-range GPUs) */
+  /* touch devices: no live blur over the WebGL canvas (re-blurred every frame on mid-range GPUs),
+     and nothing see-through for page text to peek through */
   @media (pointer: coarse) {
     .glass {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
-      background: rgb(255 255 255 / 0.9);
+      background: var(--color-card);
     }
   }
   .card {
     background: var(--color-card);
-    border: 1px solid var(--color-line);
     border-radius: var(--radius-2xl);
-    box-shadow: var(--shadow-soft);
+    box-shadow: var(--shadow-clay);
   }
   /*
-   * A zone (components/ui/Zone): one framed area of a page. A clear border in the zone's
-   * colour, a tinted title band over a dashed line, and a calm white tray for the content.
+   * A zone (components/ui/Zone): one area of a page, as a soft clay card. Its colour shows
+   * in the icon bubble, a tint that fades down from the title and a glow in the top corner,
+   * never as a border, so a page reads as a few calm blocks, each with a clear start.
    */
   .zone {
-    --zone-pad: 0.875rem;
+    --zone-pad: 1rem;
     position: relative;
     border-radius: 1.75rem;
-    border: 2px solid var(--zone, var(--color-line));
-    background: rgb(255 255 255 / 0.7);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), var(--shadow-soft);
+    background:
+      radial-gradient(11rem 7rem at 100% 0, color-mix(in srgb, var(--zone, var(--color-peach)) 30%, transparent), transparent 70%),
+      linear-gradient(180deg, color-mix(in srgb, var(--zone-light, var(--color-cream-2)) 80%, white) 0, white 4.5rem);
+    background-color: var(--color-card);
+    box-shadow: var(--shadow-clay);
+  }
+  /* a see-through zone (a 3D scene shows from behind the page) keeps only its frame */
+  .zone.bg-transparent {
+    background-image: none;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.9), var(--shadow-clay);
+  }
+  /* bare: just a title row over its content (a list of cards), no card of its own */
+  /* bare: title row and cards share the page's left and right edges */
+  .zone.zone-bare {
+    --zone-pad: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .zone-bare > .zone-body {
+    padding-inline: 0;
+    padding-bottom: 0;
   }
   .zone-head {
     display: flex;
@@ -160,30 +220,44 @@
     justify-content: space-between;
     gap: 0.75rem;
     min-height: 3.5rem;
-    padding: 0.625rem var(--zone-pad);
-    border-radius: calc(1.75rem - 2px) calc(1.75rem - 2px) 0 0;
-    background: linear-gradient(180deg, var(--zone-light, var(--color-cream-2)), rgb(255 255 255 / 0.4));
-    border-bottom: 2px dashed var(--zone, var(--color-line));
+    padding: 0.875rem var(--zone-pad) 0;
   }
   .zone-icon {
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 0.9rem;
-    background: var(--zone, var(--color-cream-3));
-    color: var(--color-ink);
-    box-shadow: inset 0 -2px 0 rgb(59 38 34 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.7);
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 1rem;
+    background: radial-gradient(circle at 32% 26%, rgb(255 255 255 / 0.55), transparent 52%), var(--zone, var(--color-cream-3));
+    color: var(--zone-ink, var(--color-ink));
+    box-shadow: inset 0 -3px 0 rgb(59 38 34 / 0.1), inset 0 2px 0 rgb(255 255 255 / 0.7), 0 6px 12px -8px var(--zone-shade, rgb(201 92 64 / 0.5));
   }
   .zone-body {
     padding: var(--zone-pad);
+  }
+  .zone-head + .zone-body {
+    padding-top: 0.875rem;
   }
   @media (min-width: 640px) {
     .zone {
       --zone-pad: 1.25rem;
     }
+  }
+  /*
+   * A tile: a row or small block inside a zone, pressed softly into it (a well, not a second
+   * floating card). Inside a zone it takes a whisper of the zone's tone; elsewhere warm cream.
+   */
+  .tile {
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--zone-light, var(--color-cream-2)) 60%, white);
+    box-shadow: inset 0 2px 4px rgb(201 120 90 / 0.1), inset 0 0 0 1px rgb(241 221 208 / 0.45);
+  }
+  /* a card dropped inside a zone card lies flat on it as a tile: one surface level, never a card in a card */
+  .zone:not(.zone-bare) .card {
+    background: color-mix(in srgb, var(--zone-light, var(--color-cream-2)) 60%, white);
+    box-shadow: inset 0 2px 4px rgb(201 120 90 / 0.1), inset 0 0 0 1px rgb(241 221 208 / 0.45);
   }
   /* "24 ชั่วโมง": a pastel rainbow that slowly drifts, with a shine sweeping across now and then */
   .rainbow-chip {

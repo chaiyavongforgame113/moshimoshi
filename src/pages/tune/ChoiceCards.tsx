@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Check } from 'lucide-react'
 import { forwardRef } from 'react'
 import { MOCHI } from '@/lib/colors'
@@ -22,7 +22,7 @@ export const ChoiceCards = forwardRef<HTMLButtonElement, { question: WaveQuestio
         <Card question={question} choice={1} picked={picked} onPick={onPick} />
         <span
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-1/2 z-10 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white font-display text-sm font-semibold text-ink-soft shadow-[var(--shadow-soft)] ring-4 ring-cream sm:size-14 sm:text-base"
+          className="pointer-events-none absolute top-1/2 left-1/2 z-10 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-lavender font-display text-sm font-semibold text-ink shadow-[inset_0_-3px_0_rgb(59_38_34/0.1),inset_0_2px_0_rgb(255_255_255/0.6),0_6px_14px_-6px_rgb(59_38_34/0.3)] ring-4 ring-white sm:size-14 sm:text-base"
         >
           {t('หรือ', 'or')}
         </span>
@@ -45,47 +45,64 @@ const Card = forwardRef<HTMLButtonElement, { question: WaveQuestion; choice: Wav
         aria-keyshortcuts={choice === 0 ? '1 ArrowLeft' : '2 ArrowRight'}
         onClick={() => onPick(choice)}
         whileHover={reduce ? undefined : { y: -3 }}
-        whileTap={reduce ? undefined : { scale: 0.95, y: 1 }}
-        animate={reduce ? undefined : on ? { scale: [1, 1.05, 1] } : { scale: 1 }}
+        whileTap={reduce ? undefined : { scale: 0.95, y: 2 }}
+        // springs only take two keyframes, so the pick pop is a short tween
+        animate={reduce ? undefined : { scale: on ? [1, 1.06, 1] : 1, transition: { duration: 0.36, ease: 'easeOut' } }}
         transition={spring.bouncy}
-        className={`relative flex min-h-44 min-w-0 flex-col items-center justify-center gap-3 rounded-[2rem] border-2 py-5 text-center shadow-[var(--shadow-puffy)] transition-[border-color,box-shadow] sm:min-h-56 sm:px-6 ${
-          // the inner side leaves room for the "หรือ" bubble
-          choice === 0 ? 'pr-5 pl-3' : 'pr-3 pl-5'
-        } ${
-          on ? 'border-coral ring-4 ring-coral/25' : 'border-white'
-        }`}
-        style={{ background: `linear-gradient(160deg, ${p.light} 0%, ${p.base} 100%)` }}
+        className={`relative flex min-h-[clamp(12rem,28dvh,15rem)] min-w-0 flex-col items-center justify-center gap-3 rounded-[1.75rem] py-5 text-center transition-[box-shadow] duration-200 sm:min-h-60 sm:px-6 ${
+          // the inner side leaves room for the "หรือ" bubble; under 360 the bubble sits above the label, so the
+          // padding goes even and a short label ("วางแผนก่อน", "วันแดดออก") keeps one line
+          choice === 0 ? 'pr-6 pl-3' : 'pr-3 pl-6'
+        } max-[359px]:px-3 ${on ? 'ring-[3px] ring-butter-shade' : ''}`}
+        style={{
+          // a glossy light in the top corner, like the mochi; the card itself stays opaque
+          background: `radial-gradient(circle at 30% 14%, rgb(255 255 255 / 0.75), transparent 38%), linear-gradient(165deg, ${p.light} 0%, ${p.base} 100%)`,
+          boxShadow: `inset 0 -5px 0 ${p.shade}, inset 0 2px 0 rgb(255 255 255 / 0.7), 0 12px 24px -12px ${p.shade}`,
+        }}
       >
-        {/* glossy top light, like the mochi */}
-        <span aria-hidden className="pointer-events-none absolute inset-x-5 top-2 h-6 rounded-full bg-white/45 blur-[2px]" />
+        {/* the picture sits on a white plate: it bobs, and jumps when picked */}
         <motion.span
           aria-hidden
-          className="relative text-5xl leading-none drop-shadow-[0_6px_8px_rgb(59_38_34/0.18)] sm:text-6xl"
+          className="relative block"
           animate={reduce ? undefined : { y: [0, -4, 0] }}
           transition={reduce ? undefined : { duration: 2.6, repeat: Infinity, ease: 'easeInOut', delay: choice * 0.5 }}
         >
-          {sideIcon(question.id, choice)}
+          <motion.span
+            key={on ? 'on' : 'off'}
+            className="flex size-20 items-center justify-center rounded-full bg-white text-[2.75rem] leading-none shadow-[inset_0_-3px_0_rgb(201_120_90/0.12),0_8px_16px_-8px_rgb(59_38_34/0.3)] sm:size-24 sm:text-5xl"
+            initial={false}
+            animate={reduce || !on ? { y: 0, rotate: 0 } : { y: [0, -14, 0], rotate: [0, -10, 0] }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+          >
+            {sideIcon(question.id, choice)}
+          </motion.span>
         </motion.span>
-        <span className="relative max-w-full font-display text-lg leading-snug font-semibold break-words sm:text-xl" style={{ color: p.ink }}>
+        {/* two lines kept for every label, so the two plates line up whatever the words */}
+        {/* 16px under 360px (with the even padding above), so a short label stays on one line */}
+        <span className="relative flex min-h-[2.75em] max-w-full items-center justify-center font-display text-lg leading-snug font-semibold break-words max-[359px]:text-base sm:text-xl" style={{ color: p.ink }}>
           {sideLabel(question, choice)}
         </span>
         <span
           aria-hidden
-          className="absolute top-3 left-3 hidden size-7 items-center justify-center rounded-full bg-white/80 font-display text-xs font-semibold text-ink-soft [@media(hover:hover)]:flex"
+          className={`absolute bottom-3 hidden size-7 items-center justify-center rounded-full bg-white font-display text-xs font-semibold text-ink-soft [@media(hover:hover)]:flex ${choice === 0 ? 'left-3' : 'right-3'}`}
         >
           {choice + 1}
         </span>
-        {on && (
-          <motion.span
-            aria-hidden
-            initial={reduce ? false : { scale: 0, rotate: -30 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={spring.bouncy}
-            className="absolute top-2.5 right-2.5 flex size-8 items-center justify-center rounded-full bg-coral text-ink shadow-[var(--shadow-soft)]"
-          >
-            <Check size={18} strokeWidth={3} />
-          </motion.span>
-        )}
+        <AnimatePresence>
+          {on && (
+            <motion.span
+              key="on"
+              aria-hidden
+              initial={reduce ? false : { scale: 0, rotate: -30 }}
+              animate={{ scale: 1, rotate: 0 }}
+              exit={{ scale: 0 }}
+              transition={spring.bouncy}
+              className={`absolute -top-2 flex size-8 items-center justify-center rounded-full bg-butter-shade text-ink ring-[3px] ring-white ${choice === 0 ? '-left-1.5' : '-right-1.5'}`}
+            >
+              <Check size={18} strokeWidth={3} />
+            </motion.span>
+          )}
+        </AnimatePresence>
       </motion.button>
     )
   },

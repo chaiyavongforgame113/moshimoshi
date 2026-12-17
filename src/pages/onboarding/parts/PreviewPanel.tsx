@@ -7,7 +7,7 @@ import { useServerFeatures } from '@/data/hooks'
 import { chatStyleLabel, isAllDay, ONLINE_LABEL, tagOf } from '@/data/tags'
 import { CATEGORY_COLOR, MOCHI } from '@/lib/colors'
 import { known, t } from '@/lib/i18n'
-import { lifeStageEmoji, lifeStageLabel } from '@/lib/lifeStages'
+import { lifeStageIcon, lifeStageLabel } from '@/lib/lifeStages'
 import { spring } from '@/lib/motion'
 import { intentChoices, type Draft } from '../model'
 import { TEMPLATE_BY_ID } from '../options'
@@ -27,7 +27,7 @@ interface PreviewPanelProps {
 export function PreviewPanel({ draft, expression, pulse, done, province }: PreviewPanelProps) {
   const connected = done
   return (
-    <div className="relative flex flex-col gap-3 rounded-[2.5rem] border-2 border-white/80 p-4 xl:p-5">
+    <div className="relative flex flex-col gap-3 p-2 xl:p-3">
       <Sparkle className="absolute -top-3 right-10 text-butter" size={22} fill="currentColor" strokeWidth={0} aria-hidden />
       <Sparkle className="absolute top-1/3 -left-3 text-pink" size={16} fill="currentColor" strokeWidth={0} aria-hidden />
 
@@ -109,23 +109,24 @@ function ProfilePreview({ draft, province }: { draft: Draft; province: string })
             {draft.lifeStages.length ? (
               <div className="flex flex-wrap gap-1.5">
                 <AnimatePresence initial={false}>
-                  {draft.lifeStages.map((v) => (
-                    <motion.span
-                      key={v}
-                      layout
-                      initial={{ opacity: 0, scale: 0.6 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.6 }}
-                      transition={spring.bouncy}
-                      className="inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-xs font-medium"
-                      style={{ background: MOCHI.sky.light, color: MOCHI.sky.ink }}
-                    >
-                      <span aria-hidden className="shrink-0">
-                        {lifeStageEmoji(v)}
-                      </span>
-                      <span className="min-w-0 truncate">{lifeStageLabel(v)}</span>
-                    </motion.span>
-                  ))}
+                  {draft.lifeStages.map((v) => {
+                    const Icon = lifeStageIcon(v)
+                    return (
+                      <motion.span
+                        key={v}
+                        layout
+                        initial={{ opacity: 0, scale: 0.6 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.6 }}
+                        transition={spring.bouncy}
+                        className="inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-xs font-medium"
+                        style={{ background: MOCHI.sky.light, color: MOCHI.sky.ink }}
+                      >
+                        <Icon size={14} strokeWidth={2.4} aria-hidden className="shrink-0" />
+                        <span className="min-w-0 truncate">{lifeStageLabel(v)}</span>
+                      </motion.span>
+                    )
+                  })}
                 </AnimatePresence>
               </div>
             ) : (
@@ -180,13 +181,13 @@ function Row({ icon, label, children }: { icon: ReactNode; label: string; childr
   )
 }
 
-/** Dashed placeholders that hint at what's still to come. */
+/** Soft empty wells that hint at what's still to come. */
 function Ghosts({ widths }: { widths: string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       <span className="sr-only">{t('ยังไม่ได้เลือก', 'Nothing picked yet')}</span>
       {widths.map((w, i) => (
-        <span key={i} aria-hidden className={`h-7 rounded-full border-2 border-dashed border-ink/15 ${w}`} />
+        <span key={i} aria-hidden className={`h-7 rounded-full bg-cream-2 shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] ${w}`} />
       ))}
     </div>
   )

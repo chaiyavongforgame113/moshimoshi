@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { MessageCircleHeart, Send, ShieldCheck, Sparkles } from 'lucide-react'
+import { Check, MessageCircleHeart, Send, ShieldCheck, Sparkles } from 'lucide-react'
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Avatar, Button, Sheet, SignalMeter } from '@/components/ui'
 import { t } from '@/lib/i18n'
@@ -69,7 +69,7 @@ function MoshiForm({ user, match, onSend }: { user: User; match: MatchResult; on
 
   return (
     <form onSubmit={submit} className="space-y-5 pb-2">
-      <div className="flex items-center gap-3 rounded-3xl bg-white p-3 shadow-[var(--shadow-soft)]">
+      <div className="flex items-center gap-3 rounded-3xl bg-white p-3 ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
         <Avatar color={user.color} size={52} face="talk" online={user.isOnline} />
         <div className="min-w-0 flex-1">
           <p className="font-display font-semibold">{user.name}</p>
@@ -96,17 +96,19 @@ function MoshiForm({ user, match, onSend }: { user: User; match: MatchResult; on
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ ...spring.soft, delay: 0.08 + i * 0.06 }}
                   whileTap={{ scale: 0.97 }}
-                  className="relative block w-full rounded-2xl bg-white px-4 py-3 text-left shadow-[inset_0_0_0_1px_var(--color-line)]"
+                  className="relative block w-full rounded-[1.25rem] bg-white px-4 py-3 pr-11 text-left ring-1 ring-line/70 shadow-[var(--shadow-clay)]"
                 >
                   {on && (
                     <motion.span
                       layoutId={`${id}-picked`}
-                      transition={spring.bouncy}
-                      className="absolute inset-0 rounded-2xl bg-butter/45 shadow-[inset_0_0_0_2px_var(--color-butter)]"
-                    />
+                      transition={spring.soft}
+                      className="absolute inset-0 rounded-[1.25rem] bg-butter-light ring-2 ring-butter-shade"
+                    >
+                      <Check size={18} strokeWidth={2.8} aria-hidden className="absolute top-3 right-3.5 text-ink" />
+                    </motion.span>
                   )}
                   <span className="relative block text-xs font-semibold text-ink-soft">{o.from}</span>
-                  <span className="relative block text-[15px] leading-relaxed text-ink">{o.text}</span>
+                  <span className="relative block text-base leading-relaxed text-ink">{o.text}</span>
                 </motion.button>
               </li>
             )
@@ -132,7 +134,7 @@ function MoshiForm({ user, match, onSend }: { user: User; match: MatchResult; on
           }}
           placeholder={t('ทักแบบเป็นกันเอง เล่าว่าเห็นอะไรในโปรไฟล์แล้วอยากคุยด้วย', 'Keep it friendly: say what in their profile made you want to chat')}
           aria-describedby={`${id}-count`}
-          className="mt-2 block w-full resize-none rounded-2xl border border-line bg-white px-4 py-3 text-ink shadow-[inset_0_2px_4px_rgb(59_38_34/0.04)] placeholder:text-ink-faint focus:border-lavender"
+          className="mt-2 block min-h-12 w-full resize-none rounded-[1.25rem] bg-white px-4 py-3 text-base text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus"
         />
         <div className="mt-1.5 flex items-center justify-between gap-3 text-xs text-ink-soft">
           <span>{t('สั้นๆ จริงใจ ดีที่สุด', 'Short and sincere works best')}</span>
@@ -142,8 +144,10 @@ function MoshiForm({ user, match, onSend }: { user: User; match: MatchResult; on
         </div>
       </div>
 
-      <p className="flex items-start gap-2.5 rounded-2xl bg-mint/30 p-3 text-sm text-ink">
-        <ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden />
+      <p className="flex items-start gap-3 rounded-[1.25rem] bg-mint-light p-3 text-sm text-ink">
+        <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-[0.75rem] bg-mint text-[var(--color-ink)]">
+          <ShieldCheck size={18} strokeWidth={2.4} />
+        </span>
         {t(
           'ข้อความทักจะไปอยู่ในแชทของเขา เขาจะเห็นโปรไฟล์กับข้อความของเรา ถ้ากดตอบรับถึงจะเริ่มแชทกันได้ ไม่มีใครต้องฝืนใจ',
           "Your hello lands in their chats. They'll see your profile and your message, and the chat opens only once they accept, so nobody feels pressured.",

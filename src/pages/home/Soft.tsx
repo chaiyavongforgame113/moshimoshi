@@ -13,7 +13,7 @@ export function SoftSkeleton({ rows = 2, className = '' }: { rows?: number; clas
           <span className="size-11 shrink-0 rounded-full bg-cream-3 motion-safe:animate-pulse" />
           <span className="flex-1 space-y-2">
             <span className="block h-3 w-1/3 rounded-full bg-cream-3 motion-safe:animate-pulse" />
-            <span className="block h-3 w-2/3 rounded-full bg-cream-3/70 motion-safe:animate-pulse" />
+            <span className="block h-3 w-2/3 rounded-full bg-cream-2 motion-safe:animate-pulse" />
           </span>
         </div>
       ))}
@@ -39,12 +39,12 @@ export function EmptyNote({
 }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-[2rem] border border-white/80 bg-linear-to-br from-butter/40 via-cream-2 to-peach/30 p-5 shadow-[var(--shadow-soft)] ${className}`}
+      className={`tile relative overflow-hidden p-4 ${className}`}
     >
       <div className="flex items-center gap-3">
         <Avatar color={color} size={52} face={face} />
         <div className="min-w-0">
-          <p className="font-display text-lg leading-snug font-semibold">{title}</p>
+          <p className="font-display text-[1.0625rem] leading-snug font-semibold">{title}</p>
           {sub && <p className="text-sm text-ink-soft">{sub}</p>}
         </div>
       </div>

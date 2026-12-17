@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const segmenter =
   typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null
@@ -30,6 +30,28 @@ export function useFlash<T>() {
   }, [])
   useEffect(() => () => window.clearTimeout(timer.current), [])
   return [value, flash] as const
+}
+
+/**
+ * A flexible slot (`flex-1 min-h-0`): does it have `min` px for what goes in it? Checked before the first
+ * paint and again whenever the screen resizes. `onRoom` hears every answer, and "yes" again on unmount.
+ */
+export function useRoom<T extends HTMLElement>(min: number, onRoom?: (fits: boolean) => void) {
+  const ref = useRef<T>(null)
+  const [fits, setFits] = useState(true)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () => setFits(el.clientHeight >= min)
+    check()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [min])
+  useEffect(() => onRoom?.(fits), [fits, onRoom])
+  useEffect(() => () => onRoom?.(true), [onRoom])
+  return [ref, fits] as const
 }
 
 /** Tiny deterministic PRNG so decorative bursts look random but render the same every time. */

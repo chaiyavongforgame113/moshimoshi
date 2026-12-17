@@ -1,22 +1,27 @@
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react'
-import { ArrowRight, Download, Menu, X } from 'lucide-react'
+import { ArrowRight, DoorOpen, Download, Menu, Route, ShieldCheck, Signal, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Button, ButtonLink, IconButton, LangToggle } from '@/components/ui'
 import { getLang, L, loc, t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
+import type { MochiColor } from '@/lib/types'
 import { useIntroReady } from './intro'
+import { toneVars } from './shared'
 import { scrollToSection } from './smoothScroll'
 
 interface NavSection {
   id: string
   label: string
+  /** the section's own icon and tone, as its eyebrow shows them */
+  Icon: LucideIcon
+  tone: MochiColor
 }
 
 export const SECTIONS: NavSection[] = [
-  loc<NavSection>({ id: 'story', label: L('ทำงานยังไง', 'How it works') }),
-  loc<NavSection>({ id: 'signal', label: L('สัญญาณถูกคอ', 'Vibe signal') }),
-  loc<NavSection>({ id: 'rooms', label: L('ห้องคุย', 'Rooms') }),
-  loc<NavSection>({ id: 'safe', label: L('อุ่นใจ', 'Safety') }),
+  loc<NavSection>({ id: 'story', label: L('ทำงานยังไง', 'How it works'), Icon: Route, tone: 'peach' }),
+  loc<NavSection>({ id: 'signal', label: L('สัญญาณถูกคอ', 'Vibe signal'), Icon: Signal, tone: 'lavender' }),
+  loc<NavSection>({ id: 'rooms', label: L('ห้องคุย', 'Rooms'), Icon: DoorOpen, tone: 'mint' }),
+  loc<NavSection>({ id: 'safe', label: L('อุ่นใจ', 'Safety'), Icon: ShieldCheck, tone: 'pink' }),
 ]
 const SECTION_IDS = SECTIONS.map((s) => s.id)
 
@@ -91,16 +96,18 @@ export function LandingNav({ onInstall }: { onInstall: () => void }) {
         aria-label={t('เมนูหน้าแรก', 'Home page menu')}
         className={`mx-auto flex max-w-6xl items-center gap-2 rounded-full p-1.5 transition-[background-color,box-shadow,border-color] duration-500 sm:p-2 ${
           // touch devices skip the live blur over the WebGL canvas (a frame-time sink on mid-range GPUs)
-          scrolled ? 'glass' : 'border border-white/70 bg-white/45 backdrop-blur-md pointer-coarse:bg-white/80 pointer-coarse:backdrop-blur-none'
+          // phones: an opaque white clay bar, like the app's tab bar (nothing shows through it)
+          scrolled ? 'glass' : 'border border-white/70 bg-white/45 backdrop-blur-md pointer-coarse:border-transparent pointer-coarse:bg-white pointer-coarse:shadow-[var(--shadow-clay)] pointer-coarse:backdrop-blur-none'
         }`}
       >
         <a href="#top" onClick={go('top')} className="group flex min-h-11 items-center gap-2 rounded-full pr-2" aria-label={t('moshimoshi กลับขึ้นบนสุด', 'moshimoshi, back to top')}>
           <motion.img
+            tabIndex={-1}
             src="/logo.svg"
             alt=""
             width={40}
             height={40}
-            className="size-10 rounded-[0.9rem] shadow-[var(--shadow-soft)]"
+            className="size-10 rounded-[0.9rem] shadow-[var(--shadow-clay)]"
             whileHover={{ rotate: -10, scale: 1.08 }}
             whileTap={{ scale: 0.9 }}
             transition={spring.bouncy}
@@ -120,7 +127,7 @@ export function LandingNav({ onInstall }: { onInstall: () => void }) {
                   // px-3 until xl leaves room for the language toggle at 1024px (English labels run longer)
                   className={`relative inline-flex h-11 items-center rounded-full px-3 font-display text-[15px] font-semibold transition-colors xl:px-4 ${on ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
                 >
-                  {on && <motion.span layoutId="landing-nav-pill" className="absolute inset-0 rounded-full bg-butter/70" transition={spring.bouncy} />}
+                  {on && <motion.span layoutId="landing-nav-pill" className="absolute inset-0 rounded-full bg-butter" transition={spring.soft} />}
                   <span className="relative">{s.label}</span>
                 </a>
               </li>
@@ -131,10 +138,11 @@ export function LandingNav({ onInstall }: { onInstall: () => void }) {
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2 lg:ml-0">
           {/* phones: the bar is full, so the toggle lives in the drop-down menu instead */}
           <LangToggle className="max-sm:hidden" />
-          <Button variant="soft" size="md" icon={<Download size={18} />} onClick={onInstall} className="hidden md:inline-flex">
+          <Button variant="ghost" size="md" icon={<Download size={18} />} onClick={onInstall} className="hidden md:inline-flex">
             {t('ติดตั้งแอป', 'Install app')}
           </Button>
-          <ButtonLink to="/app" variant="dark" size="md" iconRight={<ArrowRight size={18} className="hidden sm:block" />}>
+          {/* a calm cream pill: the coral "เริ่มเลย" in the hero stays the one main action on screen */}
+          <ButtonLink to="/app" variant="soft" size="md" className="px-4 sm:px-5" iconRight={<ArrowRight size={18} strokeWidth={2.4} className="hidden sm:block" />}>
             {t('เข้าแอป', 'Open app')}
           </ButtonLink>
           <IconButton
@@ -169,29 +177,42 @@ export function LandingNav({ onInstall }: { onInstall: () => void }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={spring.soft}
-            className="glass mx-auto mt-2 max-w-6xl origin-top rounded-[1.75rem] p-2 lg:hidden"
+            className="glass mx-auto mt-2 max-w-6xl origin-top rounded-[1.75rem] p-2.5 shadow-[var(--shadow-lift)] lg:hidden"
           >
-            <ul className="grid gap-1 sm:grid-cols-2">
-              {SECTIONS.map((s, i) => (
-                <motion.li key={s.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ ...spring.soft, delay: 0.04 * i }}>
-                  <a
-                    href={`#${s.id}`}
-                    onClick={go(s.id)}
-                    className={`flex h-12 items-center rounded-2xl px-4 font-display font-semibold ${active === s.id ? 'bg-butter/60' : 'hover:bg-white/80'}`}
-                  >
-                    {s.label}
-                  </a>
-                </motion.li>
-              ))}
+            <ul className="grid grid-cols-2 gap-2">
+              {SECTIONS.map((s, i) => {
+                const on = active === s.id
+                return (
+                  <motion.li key={s.id} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.soft, delay: 0.04 * i }}>
+                    <motion.a
+                      href={`#${s.id}`}
+                      onClick={go(s.id)}
+                      aria-current={on ? 'true' : undefined}
+                      whileTap={{ scale: 0.96 }}
+                      transition={spring.bouncy}
+                      // icon over the label: every label (สัญญาณถูกคอ too) stays on one line, even at 320px
+                      className={`flex h-full flex-col items-center justify-center gap-1.5 rounded-[1.25rem] px-2 py-2.5 text-center font-display text-[15px] leading-snug font-semibold ${
+                        on ? 'bg-butter-light ring-2 ring-butter-shade' : 'tile hover:bg-cream-2'
+                      }`}
+                    >
+                      <span className="zone-icon size-10" style={toneVars(s.tone)} aria-hidden>
+                        <s.Icon size={19} strokeWidth={2.4} />
+                      </span>
+                      <span className="max-w-full truncate">{s.label}</span>
+                    </motion.a>
+                  </motion.li>
+                )
+              })}
             </ul>
-            <div className="mt-1 flex h-12 items-center justify-between gap-3 rounded-2xl pr-1.5 pl-4 sm:hidden">
+            <div className="mt-2 flex h-12 items-center justify-between gap-3 rounded-[1.25rem] pr-1.5 pl-4 sm:hidden">
               <span className="font-display font-semibold">{t('ภาษา', 'Language')}</span>
               <LangToggle size="sm" />
             </div>
             <Button
               variant="primary"
               block
-              icon={<Download size={18} />}
+              size="lg"
+              icon={<Download size={20} />}
               className="mt-2 md:hidden"
               onClick={() => {
                 setOpen(false)

@@ -7,8 +7,8 @@ import { CATEGORY_COLOR } from '@/lib/colors'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
-import type { Tag } from '@/lib/types'
-import { PickChip, fieldClass } from './bits'
+import type { MochiColor, Tag } from '@/lib/types'
+import { PickChip, oddSpan, toneVars } from './bits'
 
 /** how many of my own interests show as one-tap chips */
 const MINE_MAX = 10
@@ -51,36 +51,37 @@ export function TagPicker({ value, onChange, suggestions }: { value: string; onC
     setQ('')
   }
   const chip = (tg: Tag) => (
-    <motion.span key={tg.id} layout className="max-w-full" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={spring.bouncy}>
-      <PickChip selected={sameTag(value, tg.id)} color={CATEGORY_COLOR[tg.category]} onClick={() => pick(tg.id)}>
-        <span className="min-w-0 truncate">{tg.label}</span>
+    <motion.span key={tg.id} layout className="min-w-0" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={spring.bouncy}>
+      <PickChip selected={sameTag(value, tg.id)} color={CATEGORY_COLOR[tg.category]} onClick={() => pick(tg.id)} className="h-full w-full">
+        <span className="line-clamp-2 min-w-0 break-words">{tg.label}</span>
       </PickChip>
     </motion.span>
   )
 
   return (
     <div className="flex flex-col gap-5">
-      <div aria-live="polite">
+      {/* stays mounted for the live region; while empty it gives back its gap (no blank band under the hint) */}
+      <div aria-live="polite" className="empty:-mb-5">
         {offScreen && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-ink-soft">{t('เลือกแล้ว:', 'Picked:')}</span>
-            {chip(offScreen)}
+          <div className="tile flex items-center gap-3 p-2.5 pl-3.5">
+            <span className="shrink-0 text-sm font-semibold text-ink-soft">{t('เลือกแล้ว:', 'Picked:')}</span>
+            <div className="grid min-w-0 flex-1">{chip(offScreen)}</div>
           </div>
         )}
       </div>
 
       {mine.length > 0 && (
-        <ChipGroup icon={<Heart size={15} strokeWidth={2.6} aria-hidden />} label={t('เรื่องที่เราชอบ', 'Things you love')}>
+        <ChipGroup icon={<Heart size={14} strokeWidth={2.6} />} tone="pink" label={t('เรื่องที่เราชอบ', 'Things you love')}>
           {mine.map(chip)}
         </ChipGroup>
       )}
 
       <div>
-        <label htmlFor={searchId} className="mb-2 block text-sm font-semibold text-ink-soft">
+        <label htmlFor={searchId} className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-ink-soft">
           {mine.length ? t('หรือค้นหาเรื่องอื่น', 'Or search for something else') : t('ค้นหาเรื่องที่อยากชวน', 'Search for a topic')}
         </label>
         <div className="relative">
-          <Search size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+          <Search size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <input
             id={searchId}
             type="search"
@@ -94,7 +95,7 @@ export function TagPicker({ value, onChange, suggestions }: { value: string; onC
               else if (typed) pick(typed.id)
             }}
             placeholder={t('เช่น วาโล, ญี่ปุ่น, คาเฟ่', 'e.g. Valo, Japanese, café')}
-            className={`${fieldClass} min-h-12 pl-11`}
+            className="h-13 w-full rounded-full bg-white pr-4 pl-12 text-base text-ink shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] ring-1 ring-line outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus"
             autoComplete="off"
           />
         </div>
@@ -105,7 +106,7 @@ export function TagPicker({ value, onChange, suggestions }: { value: string; onC
           label={t(`ผลการค้นหา (${results.length})`, `Results (${results.length})`)}
           extra={
             typed && (
-              <PickChip selected={false} onClick={() => pick(typed.id)} icon={<Plus size={16} strokeWidth={2.8} className="shrink-0" aria-hidden />} className="max-w-full border-2 border-dashed border-ink/25">
+              <PickChip selected={false} onClick={() => pick(typed.id)} icon={<Plus size={16} strokeWidth={2.8} className="shrink-0" aria-hidden />} className="w-full">
                 <span className="min-w-0 truncate">{t(`ใช้ "${typed.label}"`, `Use "${typed.label}"`)}</span>
               </PickChip>
             )
@@ -115,7 +116,8 @@ export function TagPicker({ value, onChange, suggestions }: { value: string; onC
         </ChipGroup>
       ) : (
         <ChipGroup
-          icon={<Sparkles size={15} strokeWidth={2.6} aria-hidden />}
+          icon={<Sparkles size={14} strokeWidth={2.6} />}
+          tone="butter"
           label={t('ไอเดียสำหรับแบบนี้', 'Ideas for this one')}
           extra={
             <OwnOption
@@ -123,6 +125,7 @@ export function TagPicker({ value, onChange, suggestions }: { value: string; onC
               name={t('พิมพ์เรื่องที่อยากชวนเอง', 'Type your own topic')}
               placeholder={t('เช่น ปีนผา, ทำเซรามิก', 'e.g. climbing, pottery')}
               maxLength={OWN_TAG_MAX}
+              className="w-full justify-center"
               onAdd={(text) => {
                 const id = ownTagId(text)
                 if (!id) return false
@@ -138,21 +141,25 @@ export function TagPicker({ value, onChange, suggestions }: { value: string; onC
   )
 }
 
-/** A labelled row of chips that wraps (never scrolls sideways); `extra` sits at the end, unanimated. */
-function ChipGroup({ label, icon, extra, children }: { label: string; icon?: ReactNode; extra?: ReactNode; children: ReactNode }) {
+/** A labelled equal grid of chips (never scrolls sideways); `extra` sits under it, full width and unanimated. */
+function ChipGroup({ label, icon, tone = 'peach', extra, children }: { label: string; icon?: ReactNode; tone?: MochiColor; extra?: ReactNode; children: ReactNode }) {
   const id = useId()
   return (
     <div role="group" aria-labelledby={id}>
-      <p id={id} className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-soft">
-        {icon}
+      <p id={id} className="mb-2.5 flex items-center gap-2 text-sm font-semibold text-ink-soft">
+        {icon && (
+          <span aria-hidden className="zone-icon size-7 rounded-[0.625rem]" style={toneVars(tone)}>
+            {icon}
+          </span>
+        )}
         {label}
       </p>
-      <motion.div layout className="flex flex-wrap gap-2">
+      <motion.div layout className={`grid grid-cols-2 gap-2.5 md:grid-cols-3 ${oddSpan}`}>
         <AnimatePresence mode="popLayout" initial={false}>
           {children}
         </AnimatePresence>
-        {extra}
       </motion.div>
+      {extra && <div className="mt-2.5">{extra}</div>}
     </div>
   )
 }

@@ -16,7 +16,10 @@ interface PillProps {
   className?: string
 }
 
-/** 44px pill used for toggles and helper actions across the onboarding steps. */
+/**
+ * 44px pill used for toggles and helper actions across the onboarding steps (the Chip recipe):
+ * a white pill with a little toy lip, selected = puffy pastel.
+ */
 export function Pill({ children, onClick, selected, color = 'peach', icon, ariaLabel, className = '' }: PillProps) {
   const p = MOCHI[color]
   const on = !!selected
@@ -29,10 +32,14 @@ export function Pill({ children, onClick, selected, color = 'peach', icon, ariaL
       whileTap={{ scale: 0.92 }}
       animate={{ scale: on ? [1, 1.07, 1] : 1, transition: keyPop }}
       transition={spring.bouncy}
-      className={`inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors ${
-        on ? '' : 'border-line bg-white/90 text-ink hover:bg-white'
+      className={`inline-flex min-h-11 max-w-full shrink-0 items-center gap-1.5 rounded-full border px-4 font-display text-sm font-semibold whitespace-nowrap text-ink transition-colors ${
+        on ? '' : 'border-line bg-white hover:bg-cream'
       } ${className}`}
-      style={on ? { background: p.base, color: p.ink, borderColor: p.shade, boxShadow: `inset 0 -2px 0 ${p.shade}` } : undefined}
+      style={
+        on
+          ? { background: p.base, color: p.ink, borderColor: p.shade, boxShadow: `inset 0 -2px 0 ${p.shade}, inset 0 1.5px 0 rgb(255 255 255 / 0.6)` }
+          : { boxShadow: '0 2px 0 var(--color-line)' }
+      }
     >
       {icon}
       {children}

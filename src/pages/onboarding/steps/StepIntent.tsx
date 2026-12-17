@@ -1,15 +1,15 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Check } from 'lucide-react'
+import { ChevronDown, ListChecks } from 'lucide-react'
 import { useRef } from 'react'
 import { useRooms } from '@/data/hooks'
-import { MOCHI } from '@/lib/colors'
+import { useMediaQuery } from '@/lib/hooks'
 import { t } from '@/lib/i18n'
 import { fadeUp, spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
 import type { IntentTemplate } from '@/lib/types'
 import { intentChoices, type StepProps } from '../model'
 import { INTENT_TEMPLATES, TEMPLATE_BY_ID } from '../options'
-import { keyWiggle } from '../parts/hooks'
+import { ChoiceGrid } from '../parts/ChoiceGrid'
 import { PostPreview } from '../parts/PostPreview'
 
 /** "คุยเรื่อง…" asks its topic (and shows its post) on the next screen */
@@ -22,6 +22,8 @@ export function StepIntent({ draft, update }: StepProps) {
   const province = useMoshi((s) => s.me.province)
   const rooms = useRooms()
   const reduce = useReducedMotion()
+  // the hint line under each goal shows once the tiles are roomy (from 640px); phones keep one idea per tile
+  const roomy = useMediaQuery('(min-width: 640px)')
   const choices = intentChoices(draft)
   const postBox = useRef<HTMLDivElement>(null)
   // set when a tap reveals the post, so it slides into view once it has opened (not when coming back to this screen)
@@ -43,75 +45,46 @@ export function StepIntent({ draft, update }: StepProps) {
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-ink-soft">{t('เลือกได้หลายอย่าง', 'Pick all that apply')}</p>
-      <motion.div variants={fadeUp} role="group" aria-label={t('มาที่นี่เพื่อ', 'Here for')} className="grid grid-cols-2 gap-2">
-        {INTENT_TEMPLATES.map((tpl) => {
-          const on = choices.includes(tpl.id)
-          const p = MOCHI[tpl.color]
-          return (
-            <motion.button
-              key={tpl.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => toggle(tpl.id)}
-              whileTap={reduce ? undefined : { scale: 0.95 }}
-              whileHover={reduce ? undefined : { y: -2 }}
-              transition={spring.bouncy}
-              className={`relative flex min-h-14 items-center gap-2.5 rounded-[1.4rem] border-2 p-2 text-left transition-colors sm:min-h-16 sm:p-3 ${on ? '' : 'border-line bg-white/85 hover:bg-white'}`}
-              style={on ? { background: p.light, borderColor: p.shade } : undefined}
-            >
-              <motion.span
-                className="grid size-9 shrink-0 place-items-center rounded-2xl sm:size-10"
-                style={{
-                  background: `radial-gradient(circle at 35% 30%, white 0%, ${p.light} 30%, ${p.base} 78%, ${p.shade} 100%)`,
-                  boxShadow: `inset 0 -3px 0 ${p.shade}`,
-                  color: p.ink,
-                }}
-                animate={reduce ? undefined : { rotate: on ? [0, -10, 8, 0] : 0, scale: on ? [1, 1.15, 1] : 1, transition: keyWiggle }}
-                aria-hidden
-              >
-                <tpl.Icon size={20} strokeWidth={2.2} />
-              </motion.span>
-              <span className="flex min-w-0 flex-col">
-                <span className="font-display text-[14px] leading-snug font-semibold wrap-break-word text-ink sm:text-[15px]">{tpl.label}</span>
-                <span className="hidden text-xs leading-snug text-ink-soft sm:block">{tpl.hint}</span>
-              </span>
-              <AnimatePresence>
-                {on && (
-                  <motion.span
-                    initial={reduce ? false : { scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                    transition={spring.bouncy}
-                    className="absolute -top-1.5 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-white bg-ink text-cream"
-                    aria-hidden
-                  >
-                    <Check size={13} strokeWidth={3} />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.button>
-          )
-        })}
-      </motion.div>
+    <div className="flex flex-1 flex-col gap-4">
+      {/* stays put after the first pick (the bubble's helper line makes way for Mochi's reply) */}
+      <motion.p variants={fadeUp} className="-mb-1 flex justify-center">
+        <span className="inline-flex min-h-9 items-center gap-1.5 rounded-[1.125rem] bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-[var(--shadow-clay)] ring-1 ring-line/70">
+          <ListChecks size={14} strokeWidth={2.4} className="shrink-0 text-ink-soft" aria-hidden />
+          {t('เลือกได้หลายอย่าง', 'Pick all that apply')}
+        </span>
+      </motion.p>
+      <ChoiceGrid
+        label={t('มาที่นี่เพื่อ', 'Here for')}
+        choices={INTENT_TEMPLATES.map((tpl) => ({
+          value: tpl.id,
+          label: tpl.label,
+          icon: <tpl.Icon size={20} strokeWidth={2.3} />,
+          color: tpl.color,
+          hint: roomy ? tpl.hint : undefined,
+        }))}
+        selected={choices}
+        onToggle={(value) => toggle(value as IntentTemplate)}
+      />
 
       {choices.length > 1 && (
-        <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
-          {t('ใช้หัวข้อนี้สำหรับคำชวนแรก', 'Use this for your first invite')}
-          <select
-            className="min-h-11 rounded-2xl border border-line bg-white px-3"
-            value={draft.intent ?? ''}
-            onChange={(event) => {
-              const intent = choices.find((choice) => choice === event.target.value)
-              if (!intent) return
-              update({ intent })
-              revealPost(intent)
-            }}
-          >
-            {choices.map((choice) => <option key={choice} value={choice}>{TEMPLATE_BY_ID[choice].label}</option>)}
-          </select>
-        </label>
+        <motion.label variants={fadeUp} className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
+          <span className="px-2">{t('ใช้หัวข้อนี้สำหรับคำชวนแรก', 'Use this for your first invite')}</span>
+          <span className="relative">
+            <select
+              className="h-12 w-full cursor-pointer appearance-none rounded-full bg-white pr-12 pl-5 font-display text-base font-semibold text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none focus-visible:ring-[3px] focus-visible:ring-focus"
+              value={draft.intent ?? ''}
+              onChange={(event) => {
+                const intent = choices.find((choice) => choice === event.target.value)
+                if (!intent) return
+                update({ intent })
+                revealPost(intent)
+              }}
+            >
+              {choices.map((choice) => <option key={choice} value={choice}>{TEMPLATE_BY_ID[choice].label}</option>)}
+            </select>
+            <ChevronDown size={18} strokeWidth={2.4} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+          </span>
+        </motion.label>
       )}
 
       <AnimatePresence initial={false}>

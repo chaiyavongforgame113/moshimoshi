@@ -1,5 +1,5 @@
 import { t } from '@/lib/i18n'
-import { isListedLifeStage, LIFE_STAGE_MAX, LIFE_STAGE_TEXT_MAX, LIFE_STAGES, lifeStageEmoji, lifeStageLabel, normalizeLifeStages, sharedLifeStages } from '@/lib/lifeStages'
+import { isListedLifeStage, LIFE_STAGE_MAX, LIFE_STAGE_TEXT_MAX, LIFE_STAGES, lifeStageIcon, lifeStageLabel, normalizeLifeStages, sharedLifeStages } from '@/lib/lifeStages'
 import type { StepProps } from '../model'
 import { ChoiceGrid, type Choice } from '../parts/ChoiceGrid'
 
@@ -29,11 +29,10 @@ export function StepLife({ draft, update }: StepProps) {
   }
 
   // listed stages first, then what they typed themselves (kept while it's picked)
-  const choices: Choice[] = [...ORDERED, ...draft.lifeStages.filter((v) => !isListedLifeStage(v))].map((v) => ({
-    value: v,
-    label: lifeStageLabel(v),
-    icon: lifeStageEmoji(v),
-  }))
+  const choices: Choice[] = [...ORDERED, ...draft.lifeStages.filter((v) => !isListedLifeStage(v))].map((v) => {
+    const Icon = lifeStageIcon(v)
+    return { value: v, label: lifeStageLabel(v), icon: <Icon size={19} strokeWidth={2.3} /> }
+  })
 
   return (
     <ChoiceGrid

@@ -61,7 +61,7 @@ export function HelloSent({ user, chatId, opener, onBack }: { user: User; chatId
             <motion.span
               key={f.text}
               aria-hidden
-              className="absolute rounded-full bg-white/90 px-3 py-1 font-display text-sm font-semibold text-ink shadow-[var(--shadow-soft)]"
+              className="absolute rounded-full bg-white px-3 py-1 font-display text-sm font-semibold text-ink shadow-[var(--shadow-clay)]"
               style={{ left: f.x, top: f.y }}
               initial={{ opacity: 0, y: 10, scale: 0.6 }}
               animate={{ opacity: [0, 1, 1, 0], y: [10, 0, -8, -18], scale: [0.6, 1, 1, 0.9] }}
@@ -75,7 +75,7 @@ export function HelloSent({ user, chatId, opener, onBack }: { user: User; chatId
         </span>
       </div>
 
-      <p className="mt-1 inline-flex items-center gap-2 rounded-full bg-white/85 px-3.5 py-1.5 text-sm font-semibold text-ink shadow-[var(--shadow-soft)]" aria-hidden>
+      <p className="relative z-10 -mt-4 inline-flex h-9 items-center gap-2 rounded-full bg-white px-3.5 text-sm font-semibold text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)]" aria-hidden>
         <SignalMeter level={bars} size="sm" showLabel={false} />
         {t(`กำลังส่งข้อความทักหา${user.name}…`, `Sending your hello to ${user.name}…`)}
       </p>
@@ -96,12 +96,12 @@ export function HelloSent({ user, chatId, opener, onBack }: { user: User; chatId
         transition={{ ...spring.bouncy, delay: 0.25 }}
         className="mt-5 flex max-w-sm items-end gap-2 self-center"
       >
-        <blockquote className="rounded-3xl rounded-br-md bg-peach/70 px-4 py-2.5 text-left text-[15px] text-ink shadow-[var(--shadow-soft)]">{opener}</blockquote>
+        <blockquote className="rounded-3xl rounded-br-md bg-peach-light px-4 py-2.5 text-left text-base text-ink ring-1 ring-peach-shade/40 shadow-[var(--shadow-clay)]">{opener}</blockquote>
         <Avatar color={meColor} size={34} face="happy" />
         <figcaption className="sr-only">{t('ข้อความทักที่เราส่ง', 'The hello you sent')}</figcaption>
       </motion.figure>
 
-      <div className="mt-7 flex w-full max-w-xs flex-col gap-2">
+      <div className="mt-6 flex w-full max-w-sm flex-col gap-2">
         <ButtonLink to={`/app/chats/${chatId}`} size="lg" block icon={<MessageCircle size={20} aria-hidden />}>
           {t('เปิดแชท', 'Open chat')}
         </ButtonLink>

@@ -44,13 +44,15 @@ export function LangToggle({ className = '', size = 'md' }: { className?: string
   }
 
   const h = size === 'sm' ? 'h-9' : 'h-11'
+  // segments are 28px (sm) / 36px tall: an invisible strip above and below makes each tap area 44px
+  const hit = size === 'sm' ? 'after:absolute after:inset-x-0 after:-inset-y-2' : 'after:absolute after:inset-x-0 after:-inset-y-1'
   return (
     <div
       ref={root}
       role="group"
       aria-label="ภาษา / Language"
       data-lang-toggle
-      className={`relative inline-flex shrink-0 items-center rounded-full bg-white/75 p-1 ring-1 ring-ink/10 shadow-[var(--shadow-soft)] ${h} ${className}`}
+      className={`relative inline-flex shrink-0 items-center rounded-full bg-cream-2 p-1 shadow-[inset_0_2px_4px_rgb(201_120_90/0.12),inset_0_-1px_0_rgb(255_255_255/0.8)] ${h} ${className}`}
     >
       {OPTIONS.map((o) => {
         const on = shown === o.lang
@@ -62,9 +64,15 @@ export function LangToggle({ className = '', size = 'md' }: { className?: string
             aria-pressed={on}
             aria-label={o.name}
             onClick={() => pick(o.lang)}
-            className={`relative h-full min-w-10 rounded-full px-2.5 font-display text-sm font-bold transition-colors ${on ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
+            className={`relative h-full min-w-11 rounded-full px-2.5 font-display text-sm font-bold transition-[color,scale] duration-150 ease-squish active:scale-95 ${hit} ${on ? 'text-ink' : 'text-ink-soft hover:text-ink'}`}
           >
-            {on && <motion.span layoutId={`lang-pill-${id}`} className="absolute inset-0 rounded-full bg-butter shadow-[var(--shadow-soft)]" transition={spring.bouncy} />}
+            {on && (
+              <motion.span
+                layoutId={`lang-pill-${id}`}
+                className="absolute inset-0 rounded-full bg-white shadow-[inset_0_-2px_0_rgb(201_120_90/0.12),0_6px_14px_-8px_rgb(201_92_64/0.5)]"
+                transition={spring.soft}
+              />
+            )}
             <span className="relative">{o.label}</span>
           </button>
         )

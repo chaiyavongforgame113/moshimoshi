@@ -33,12 +33,17 @@ export function WaveLine({ level = 3, className = '' }: { level?: SignalLevel; c
   )
 }
 
-/** One side of a comparison: the mochi, the name (a link to their profile when given) and their wave. */
+/**
+ * One side of a comparison: the mochi, the name (a link to their profile when given) and their
+ * wave. Both sides share the row equally (flex-1, at most 12rem) and the name line is always 44px tall, so the
+ * two halves mirror each other whether or not the name is a link.
+ */
 export function Side({ user, name, archetype, to }: { user: Pick<User, 'color' | 'face'>; name: string; archetype?: WaveArchetype; to?: string }) {
   const tone = archetype ? MOCHI[archetype.tone] : undefined
-  const label = <span className="block max-w-full truncate font-display text-base font-semibold text-ink sm:text-lg">{name}</span>
+  const label = <span className="block max-w-full truncate font-display text-[1.0625rem] leading-snug font-semibold text-ink sm:text-lg">{name}</span>
   return (
-    <div className="flex w-24 min-w-0 shrink-0 flex-col items-center text-center sm:w-40">
+    // capped from sm, so on a wide screen the two mochis stay close to the wave instead of drifting apart
+    <div className="flex min-w-0 flex-1 flex-col items-center text-center sm:max-w-48">
       <span className="motion-safe:animate-float">
         <span className="block sm:hidden">
           <Avatar color={user.color} face={user.face ?? 'happy'} size={84} />
@@ -47,19 +52,20 @@ export function Side({ user, name, archetype, to }: { user: Pick<User, 'color' |
           <Avatar color={user.color} face={user.face ?? 'happy'} size={108} />
         </span>
       </span>
-      <span className="mt-1 block w-full min-w-0">
-        {to ? (
-          <Link to={to} className="block rounded-full underline-offset-4 hover:underline">
-            {label}
-          </Link>
-        ) : (
-          label
-        )}
-      </span>
+      {to ? (
+        <Link
+          to={to}
+          className="mt-1 flex min-h-11 w-full min-w-0 items-center justify-center rounded-full px-1 underline-offset-4 transition-[scale] duration-150 ease-squish hover:underline active:scale-95"
+        >
+          {label}
+        </Link>
+      ) : (
+        <span className="mt-1 flex min-h-11 w-full min-w-0 items-center justify-center px-1">{label}</span>
+      )}
       {archetype && tone && (
         <span
-          className="mt-1 line-clamp-2 rounded-2xl px-2 py-0.5 text-[11px] leading-tight font-semibold break-words sm:text-xs"
-          style={{ background: tone.light, color: tone.ink }}
+          className="line-clamp-3 max-w-full rounded-[0.875rem] px-2.5 py-1 text-xs leading-snug font-semibold break-words"
+          style={{ background: tone.light, color: tone.ink, boxShadow: `inset 0 -2px 0 ${tone.base}` }}
         >
           {archetype.emoji} {archetype.title}
         </span>

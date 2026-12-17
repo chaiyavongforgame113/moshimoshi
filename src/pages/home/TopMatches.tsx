@@ -39,7 +39,7 @@ export function TopMatches({ skip, inviteAbove = false }: { skip?: string; invit
       id="home-matches"
       tone="pink"
       title={t('คนคลื่นเดียวกับเรา', 'People on your wavelength')}
-      icon={<Radio size={18} strokeWidth={2.4} />}
+      icon={<Radio size={20} strokeWidth={2.4} />}
       action={
         top.length > 0 && (
           <Link to="/app/people" className={seeAllClass}>
@@ -119,7 +119,7 @@ function MatchRow({ match: m }: { match: MatchResult }) {
         <Avatar color={u.color} size={52} online={u.isOnline} />
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 flex-wrap items-center gap-x-2">
-            <span className="min-w-0 truncate font-display text-lg font-semibold group-hover:underline group-hover:underline-offset-4">{u.name}</span>
+            <span className="min-w-0 truncate font-display text-[1.0625rem] font-semibold group-hover:underline group-hover:underline-offset-4">{u.name}</span>
             <SignalMeter level={m.level} size="xs" />
           </span>
           <span className="block truncate text-xs text-ink-soft">

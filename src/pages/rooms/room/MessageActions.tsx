@@ -32,7 +32,7 @@ export function MoreButton({ name, onOpen }: { name?: string; onOpen: (el: HTMLB
       whileTap={{ scale: 0.88 }}
       transition={spring.bouncy}
       // 32px to look at, 44px to hit: the ::after reaches 6px past each edge
-      className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/80 text-ink-soft ring-1 ring-line transition-[opacity,color,background-color] after:absolute after:-inset-1.5 hover:bg-white hover:text-ink focus-visible:opacity-100 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100 [@media(hover:hover)]:opacity-0"
+      className="relative inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-ink-soft ring-1 ring-line/70 shadow-[var(--shadow-clay)] transition-[opacity,color,background-color] after:absolute after:-inset-1.5 hover:bg-cream hover:text-ink focus-visible:opacity-100 group-hover/msg:opacity-100 group-focus-within/msg:opacity-100 [@media(hover:hover)]:opacity-0"
     >
       <MoreHorizontal size={17} strokeWidth={2.6} aria-hidden />
     </motion.button>
@@ -60,7 +60,7 @@ const DETAILS_MAX = 300
 type Step = 'menu' | 'report' | 'block' | 'blocked'
 
 // the step's buttons stay pinned to the bottom of the sheet, so a short phone never hides them
-const FOOTER = 'sticky bottom-0 -mx-5 bg-cream/90 px-5 pt-3 pb-1 backdrop-blur'
+const FOOTER = 'sticky bottom-0 -mx-5 bg-cream px-5 pt-3 pb-1'
 
 const blockLabel = (name?: string) => (name ? t(`บล็อก${name}`, `Block ${name}`) : t('บล็อกคนนี้', 'Block this person'))
 
@@ -191,7 +191,7 @@ function Body({
           <ActionRow
             buttonRef={reportRow}
             icon={<Flag size={19} strokeWidth={2.4} />}
-            tint="bg-coral/25"
+            tint="bg-peach"
             title={t('รายงานข้อความนี้', 'Report this message')}
             note={t('ส่งให้ทีมงานดู เขาจะไม่รู้ว่าใครรายงาน', "The team takes a look. They won't know it was you")}
             onClick={() => go('report')}
@@ -199,7 +199,7 @@ function Body({
           <ActionRow
             buttonRef={blockRow}
             icon={<Ban size={19} strokeWidth={2.4} />}
-            tint="bg-lavender/35"
+            tint="bg-lavender"
             title={blockLabel(name)}
             note={t('ไม่ต้องเห็นข้อความของเขาอีก ทั้งในห้องและในแชท', 'Stop seeing their messages, in rooms and in chats')}
             onClick={() => go('block')}
@@ -208,18 +208,18 @@ function Body({
       )}
 
       {step === 'report' && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="space-y-3 rounded-3xl bg-white p-4">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="card space-y-3 p-4">
           <fieldset>
             <legend className="font-display font-semibold text-ink">{t('ข้อความนี้มีอะไรไม่โอเค?', "What's wrong with this message?")}</legend>
             <div className="mt-3 grid gap-2">
               {REASONS.map((r, i) => {
                 const on = reason === i
                 return (
-                  // chosen: the radio's dot and a deep coral edge, so it doesn't rest on colour alone
+                  // chosen: the radio's dot and the butter "selected" look, so it doesn't rest on colour alone
                   <label
                     key={r.value}
-                    className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 px-3.5 py-2 transition-colors ${
-                      on ? 'border-coral-deep bg-coral/15' : 'border-transparent bg-cream hover:bg-cream-2'
+                    className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[1.25rem] px-3.5 py-2 transition-[scale,background-color] duration-150 ease-squish active:scale-[0.98] ${
+                      on ? 'bg-butter-light ring-2 ring-butter-shade' : 'tile hover:bg-cream-2'
                     }`}
                   >
                     <input
@@ -256,7 +256,7 @@ function Body({
                 placeholder={
                   other ? t('เช่น เอาข้อมูลส่วนตัวของคนอื่นมาโพสต์', "e.g. it shares someone else's personal details") : t('รายละเอียดที่ช่วยให้ทีมงานเข้าใจ', 'Details that help the team understand')
                 }
-                className="mt-1.5 block w-full scroll-my-24 resize-none rounded-2xl border border-line bg-cream px-3.5 py-2.5 text-base leading-relaxed text-ink placeholder:text-ink-faint focus:border-lavender focus:bg-white"
+                className="mt-1.5 block min-h-12 w-full scroll-my-24 resize-none rounded-[1.25rem] bg-white px-4 py-3 text-base leading-relaxed text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus"
               />
               <p id={`${id}-count`} className="mt-1 flex justify-between gap-3 text-xs text-ink-soft">
                 <span>{other ? t(`อย่างน้อย ${DETAILS_MIN} ตัวอักษร`, `At least ${DETAILS_MIN} characters`) : ''}</span>
@@ -273,7 +273,7 @@ function Body({
       )}
 
       {step === 'block' && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="space-y-3 rounded-3xl bg-white p-4">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="card space-y-3 p-4">
           <p id={`${id}-ask`} className="font-display font-semibold [overflow-wrap:anywhere] text-ink">
             {name ? t(`บล็อก${name}ไหม?`, `Block ${name}?`) : t('บล็อกคนนี้ไหม?', 'Block this person?')}
           </p>
@@ -403,13 +403,13 @@ function UnblockPath() {
 /** The message itself at the top of every step, so it's clear what this is about. */
 function Quote({ message, name, color, clamp }: { message: ChatMessage; name?: string; color: MochiColor; clamp: string }) {
   return (
-    <figure className="rounded-3xl rounded-tl-lg border border-line bg-white px-4 py-3 shadow-[var(--shadow-soft)]">
+    <figure className="rounded-[1.375rem] rounded-tl-md bg-white px-4 py-3 ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
       <figcaption className="flex min-w-0 items-center gap-2 text-xs text-ink-soft">
         <Avatar color={color} size={28} />
         <span className="min-w-0 truncate font-display text-sm font-semibold text-ink">{name ?? t('เพื่อนในห้อง', 'Room member')}</span>
         <span className="shrink-0">· {known(message.at)}</span>
       </figcaption>
-      <blockquote className={`mt-1.5 text-[15px] leading-relaxed [overflow-wrap:anywhere] text-ink ${clamp}`}>{message.text}</blockquote>
+      <blockquote className={`mt-1.5 leading-relaxed [overflow-wrap:anywhere] text-ink ${clamp}`}>{message.text}</blockquote>
     </figure>
   )
 }
@@ -425,7 +425,7 @@ export function ActionRow({
 }: {
   buttonRef?: Ref<HTMLButtonElement>
   icon: ReactNode
-  /** the icon bubble's colour */
+  /** the icon bubble's fill, a `bg-{tone}` class (e.g. `bg-peach`) */
   tint: string
   title: string
   note: string
@@ -438,9 +438,10 @@ export function ActionRow({
       onClick={onClick}
       whileTap={{ scale: 0.97 }}
       transition={spring.bouncy}
-      className="flex min-h-16 w-full items-center gap-3 rounded-3xl border border-line bg-white py-3 pr-3.5 pl-3 text-left shadow-[var(--shadow-soft)] transition-colors hover:bg-cream-2/60"
+      className="flex min-h-16 w-full items-center gap-3 rounded-[1.25rem] bg-white py-3 pr-3.5 pl-3 text-left ring-1 ring-line/70 shadow-[var(--shadow-clay)] transition-colors hover:bg-cream"
     >
-      <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-2xl text-ink ${tint}`}>
+      {/* the icon bubble recipe (MASTER 7.2); the tint class fills it under the recipe's gloss */}
+      <span aria-hidden className={`zone-icon ${tint}`}>
         {icon}
       </span>
       <span className="min-w-0 flex-1">

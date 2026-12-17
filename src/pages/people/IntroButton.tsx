@@ -91,7 +91,7 @@ export function IntroButton({ userId, size = 'md', className = '' }: Props) {
   if (state === 'accepted' && justMet) {
     wide = true
     body = (
-      <motion.p key="met" initial={enter} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring.bouncy} className="flex items-start gap-2 rounded-3xl bg-mint/35 px-3.5 py-2.5 text-sm text-ink">
+      <motion.p key="met" initial={enter} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring.bouncy} className="flex items-start gap-2 rounded-xl bg-mint-light px-3.5 py-3 text-sm text-ink">
         <Sparkles size={16} strokeWidth={2.4} aria-hidden className="mt-0.5 shrink-0" />
         <span className="min-w-0 break-words">
           {t(`${name}ยินดีรู้จักแล้ว! โมชิเปิดแชทให้ทั้งคู่แล้วนะ`, `${name} would love to meet you! Mochi opened a chat for you both`)}
@@ -108,7 +108,7 @@ export function IntroButton({ userId, size = 'md', className = '' }: Props) {
         initial={enter}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={spring.soft}
-        className="flex items-center gap-2.5 rounded-3xl bg-white/85 px-3 py-2 shadow-[inset_0_0_0_1px_var(--color-line)] outline-none focus-visible:ring-2 focus-visible:ring-ink/40"
+        className="flex items-center gap-3 rounded-xl bg-white px-3.5 py-3 shadow-[var(--shadow-clay)] ring-1 ring-line/70 outline-none focus-visible:ring-[3px] focus-visible:ring-focus"
       >
         <motion.span
           aria-hidden
@@ -116,7 +116,7 @@ export function IntroButton({ userId, size = 'md', className = '' }: Props) {
           animate={reduce ? undefined : { y: [0, -3, 0] }}
           transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <Avatar color="peach" size={30} face="wink" />
+          <Avatar color="peach" size={36} face="wink" />
         </motion.span>
         <span className="min-w-0">
           <span className="block font-display text-sm font-semibold text-ink">{t('โมชิกำลังไปทักให้นะ', 'Mochi is on the way to say hi for you')}</span>
@@ -129,7 +129,7 @@ export function IntroButton({ userId, size = 'md', className = '' }: Props) {
   } else if (state === 'incoming') {
     wide = true
     body = (
-      <motion.div key="incoming" initial={enter} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring.soft} className="flex flex-wrap items-center gap-2 rounded-3xl bg-butter/35 p-2 pl-3.5">
+      <motion.div key="incoming" initial={enter} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring.soft} className="flex flex-wrap items-center gap-2 rounded-xl bg-butter-light p-2 pl-3.5">
         <p className="min-w-0 flex-[1_1_12rem] text-sm text-ink">
           {t(`${name}ให้โมชิมาแนะนำตัวกับเธออยู่นะ`, `${name} asked Mochi to introduce you two`)}
         </p>
@@ -161,10 +161,10 @@ export function IntroButton({ userId, size = 'md', className = '' }: Props) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={spring.soft}
           onKeyDown={(e) => e.key === 'Escape' && setAsking(false)}
-          className="flex flex-wrap items-center gap-2 rounded-[1.75rem] bg-white/90 p-2.5 pl-3 shadow-[var(--shadow-soft)]"
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-white p-3 shadow-[var(--shadow-clay)] ring-1 ring-line/70"
         >
           <span className="flex min-w-0 flex-[1_1_14rem] items-start gap-2.5">
-            <Avatar color="peach" size={30} face="happy" className="shrink-0" />
+            <Avatar color="peach" size={36} face="happy" className="shrink-0" />
             <span className="min-w-0 text-sm break-words text-ink">
               {t(
                 `โมชิจะไปถาม${name}ก่อนนะ ${name}จะเห็นแค่คำขอนี้ ถ้ายินดีรู้จัก แชทจะเปิดให้ทั้งคู่เอง`,

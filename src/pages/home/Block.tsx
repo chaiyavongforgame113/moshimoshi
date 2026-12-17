@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Reveal } from '@/components/motion'
 import { Zone, zoneAction } from '@/components/ui/Zone'
+import { MOCHI } from '@/lib/colors'
 import { spring } from '@/lib/motion'
 import type { MochiColor } from '@/lib/types'
 
@@ -16,6 +17,7 @@ export function Block({
   children,
   className = '',
   zoneClassName = '',
+  bodyClassName = '',
 }: {
   id: string
   title: ReactNode
@@ -27,10 +29,12 @@ export function Block({
   className?: string
   /** extra classes for the zone itself */
   zoneClassName?: string
+  /** extra classes for the zone's content area */
+  bodyClassName?: string
 }) {
   return (
     <Reveal margin="0px 0px -60px 0px" className={className}>
-      <Zone id={id} title={title} icon={icon} note={note} action={action} tone={tone} className={`h-full ${zoneClassName}`}>
+      <Zone id={id} title={title} icon={icon} note={note} action={action} tone={tone} className={`h-full ${zoneClassName}`} bodyClassName={bodyClassName}>
         {children}
       </Zone>
     </Reveal>
@@ -59,3 +63,9 @@ export function AnimatedNumber({ value, className = '' }: { value: number; class
 
 /** "See all" link in a zone's title band (its words hide on narrow phones, the icon stays). */
 export const seeAllClass = zoneAction
+
+/** A tone's zone variables, for a `.zone-icon` bubble or a `.tile` outside a Zone (MASTER §7.2). */
+export function toneVars(tone: MochiColor): CSSProperties {
+  const p = MOCHI[tone]
+  return { '--zone': p.base, '--zone-shade': p.shade, '--zone-light': p.light, '--zone-ink': p.ink } as CSSProperties
+}

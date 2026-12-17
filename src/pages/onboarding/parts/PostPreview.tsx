@@ -1,7 +1,7 @@
 import { animate, AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ChevronDown, Clock3, MapPin, Megaphone, PencilLine, RotateCcw, Wifi } from 'lucide-react'
-import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
-import { MOCHI } from '@/lib/colors'
+import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { Zone } from '@/components/ui'
 import { known, L, t, texts } from '@/lib/i18n'
 import { ease, spring } from '@/lib/motion'
 import type { Room } from '@/lib/types'
@@ -19,10 +19,11 @@ import {
 } from '../model'
 
 const WHEN_OPTIONS: PostWhen[] = ['tonight', 'weekend', 'anytime']
+// short, so each fits its half-width pill on one line at 360–430px (the same words as the invite composer)
 const WHEN_LABEL = texts({
   tonight: L('คืนนี้', 'Tonight'),
-  weekend: L('สุดสัปดาห์นี้', 'This weekend'),
-  anytime: L('ว่างเมื่อไหร่ก็ได้', 'Anytime'),
+  weekend: L('สุดสัปดาห์', 'Weekend'),
+  anytime: L('เมื่อไหร่ก็ได้', 'Anytime'),
 })
 
 /** the count shows once they're this close to the limit */
@@ -66,7 +67,6 @@ function PostCard({ suggested, post, typed, update, province }: PostCardProps) {
   const countId = `${id}-count`
   const field = useRef<HTMLTextAreaElement>(null)
   const bubble = useRef<HTMLDivElement>(null)
-  const p = MOCHI.pink
 
   const value = typed ?? suggested
   const own = typed !== undefined && !!tidyPostText(typed) && tidyPostText(typed) !== suggested
@@ -109,21 +109,12 @@ function PostCard({ suggested, post, typed, update, province }: PostCardProps) {
   const placeLabel = t(`เจอกันที่${place}`, `Meet in ${known(place)}`)
 
   return (
-    <section aria-labelledby={titleId} className="rounded-[1.5rem] bg-cream-2/80 p-3.5 ring-1 ring-white/70 ring-inset sm:p-4">
-      <div className="flex items-center gap-2">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white shadow-[var(--shadow-soft)]" style={{ color: p.ink }} aria-hidden>
-          <Megaphone size={13} strokeWidth={2.4} />
-        </span>
-        <h3 id={titleId} className="min-w-0 font-display text-[13px] leading-snug font-semibold text-ink sm:text-sm">
-          {t('โมชิจะโพสต์ชวนเพื่อนให้แบบนี้', "I'll post this to invite friends")}
-        </h3>
-      </div>
-
-      {/* the words: a chat bubble that is the text field itself */}
+    // an invite is a butter zone (MASTER: invites, highlights): icon bubble, title, then the post itself
+    <Zone tone="butter" id={titleId} icon={<Megaphone size={20} strokeWidth={2.4} />} title={t('โมชิจะโพสต์ชวนเพื่อนให้แบบนี้', "I'll post this to invite friends")}>
+      {/* the words: a chat bubble that is the text field itself (a well in the zone) */}
       <div
         ref={bubble}
-        className="group relative mt-2.5 rounded-[1.3rem] rounded-bl-md border-2 border-transparent bg-white shadow-[var(--shadow-soft)] transition-colors hover:border-line focus-within:border-[var(--post-ring)] focus-within:hover:border-[var(--post-ring)]"
-        style={{ '--post-ring': p.shade } as CSSProperties}
+        className="group relative rounded-[1.25rem] rounded-bl-md bg-white ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] transition-shadow focus-within:ring-[3px] focus-within:ring-focus"
       >
         <textarea
           ref={field}
@@ -152,16 +143,16 @@ function PostCard({ suggested, post, typed, update, province }: PostCardProps) {
             const v = tidyPostText(typed)
             if (!v || v === suggested) setText(undefined)
           }}
-          className="block max-h-[5.75rem] w-full resize-none rounded-[inherit] bg-transparent py-2.5 pr-10 pl-3.5 text-base leading-normal [overflow-wrap:anywhere] text-ink outline-none placeholder:text-ink-faint"
+          className="block max-h-[6.25rem] w-full resize-none rounded-[inherit] bg-transparent py-3 pr-11 pl-4 text-base leading-normal [overflow-wrap:anywhere] text-ink outline-none placeholder:text-ink-faint"
         />
         <PencilLine
-          size={16}
-          className="pointer-events-none absolute top-3 right-3.5 text-ink-faint transition-opacity group-focus-within:opacity-0"
+          size={17}
+          className="pointer-events-none absolute top-3.5 right-4 text-ink-soft transition-opacity group-focus-within:opacity-0"
           aria-hidden
         />
       </div>
 
-      <div className="mt-0.5 flex min-h-8 items-center justify-between gap-3">
+      <div className="mt-1 flex min-h-9 items-center justify-between gap-3">
         <AnimatePresence mode="wait" initial={false}>
           {own ? (
             <motion.button
@@ -172,7 +163,7 @@ function PostCard({ suggested, post, typed, update, province }: PostCardProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={spring.soft}
-              className="relative inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-ink-soft transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-white/80 hover:text-ink"
+              className="relative inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold text-ink-soft transition-colors after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:bg-ink/5 hover:text-ink"
             >
               <RotateCcw size={13} strokeWidth={2.4} aria-hidden />
               {t('ใช้ข้อความที่โมชิเขียนให้', "Use Mochi's line")}
@@ -198,26 +189,28 @@ function PostCard({ suggested, post, typed, update, province }: PostCardProps) {
         </span>
       </div>
 
-      <div role="group" aria-label={t('เวลาและที่นัด', 'When and where')} className="mt-0.5 flex flex-wrap gap-1.5">
+      {/* when and where: two equal pills, side by side (stacked on a 320px phone, so each reads on one line) */}
+      <div role="group" aria-label={t('เวลาและที่นัด', 'When and where')} className="mt-1 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
         <ChipSelect
-          icon={<Clock3 size={13} strokeWidth={2.4} aria-hidden />}
+          icon={<Clock3 size={16} strokeWidth={2.4} className="shrink-0" aria-hidden />}
           label={t('ช่วงเวลา', 'When')}
           value={post.when as PostWhen}
           options={WHEN_OPTIONS.map((w) => ({ value: w, label: WHEN_LABEL[w] }))}
           onChange={(when) => update(editPost({ when }))}
         />
         <ChipSelect
-          icon={post.mode === 'online' ? <Wifi size={13} strokeWidth={2.4} aria-hidden /> : <MapPin size={13} strokeWidth={2.4} aria-hidden />}
+          icon={post.mode === 'online' ? <Wifi size={16} strokeWidth={2.4} className="shrink-0" aria-hidden /> : <MapPin size={16} strokeWidth={2.4} className="shrink-0" aria-hidden />}
           label={t('ออนไลน์หรือเจอตัว', 'Online or in person')}
           value={post.mode}
           options={[
             { value: 'online', label: t('ออนไลน์', 'Online') },
-            { value: 'offline', label: placeLabel },
+            // the pin already says "meet in", so the pill shows just the province (the picker keeps the full words)
+            { value: 'offline', label: placeLabel, short: known(place) },
           ]}
           onChange={(mode) => update(editPost({ mode }))}
         />
       </div>
-    </section>
+    </Zone>
   )
 }
 
@@ -232,7 +225,8 @@ interface ChipSelectProps<V extends string> {
   /** what the choice is about, for screen readers */
   label: string
   value: V
-  options: { value: V; label: string }[]
+  /** `short`: what the pill shows when the full label would not fit it */
+  options: { value: V; label: string; short?: string }[]
   onChange: (value: V) => void
 }
 
@@ -241,18 +235,20 @@ interface ChipSelectProps<V extends string> {
  * native select over the pill: the iOS wheel / Android sheet, keyboard and screen readers for free).
  */
 function ChipSelect<V extends string>({ icon, label, value, options, onChange }: ChipSelectProps<V>) {
-  const current = options.find((o) => o.value === value)?.label ?? ''
+  const picked = options.find((o) => o.value === value)
+  const current = picked?.short ?? picked?.label ?? ''
   return (
-    <span className="relative inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-line bg-white/90 pr-2 pl-2.5 text-xs font-semibold text-ink transition-colors hover:bg-white has-[select:focus-visible]:outline-3 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-lavender">
+    <span className="relative inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full bg-white py-1.5 pr-3 pl-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-clay)] ring-1 ring-line/70 transition-[scale,background-color] duration-150 ease-squish hover:bg-cream has-[select:active]:scale-95 has-[select:focus-visible]:outline-3 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-focus">
       {icon}
-      <span className="min-w-0 truncate">{current}</span>
-      <ChevronDown size={13} strokeWidth={2.4} className="shrink-0 text-ink-soft" aria-hidden />
+      {/* wraps to a second line on a narrow phone, so the choice always reads in full */}
+      <span className="min-w-0 flex-1 leading-[1.3] text-balance">{current}</span>
+      <ChevronDown size={15} strokeWidth={2.4} className="shrink-0 text-ink-soft" aria-hidden />
       <select
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value as V)}
-        // 16px so iOS doesn't zoom in; a little taller than the pill for a comfy tap
-        className="absolute inset-x-0 -inset-y-1.5 w-full cursor-pointer appearance-none rounded-full text-base opacity-0"
+        // 16px so iOS doesn't zoom in; the whole 44px pill is the tap area
+        className="absolute inset-0 w-full cursor-pointer appearance-none rounded-full text-base opacity-0"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>

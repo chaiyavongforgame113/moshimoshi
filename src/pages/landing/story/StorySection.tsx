@@ -16,6 +16,7 @@ import { t } from '@/lib/i18n'
 import { fadeUp, spring } from '@/lib/motion'
 import { STORY_CHAPTERS, useStory } from '@/lib/scrollStory'
 import { KineticTitle } from '../kinetic'
+import { toneVars } from '../shared'
 import { scrollToTarget } from '../smoothScroll'
 import { ChapterCard, CHAPTERS, type Chapter } from './chapters'
 import { StoryStatic } from './StoryStatic'
@@ -56,11 +57,12 @@ function ChapterBlock({ chapter, index, dir }: { chapter: Chapter; index: number
       exit="exit"
       // the sr-only list above carries the text; only the final CTA stays reachable here
       aria-hidden={cta ? undefined : true}
-      className="w-full"
+      // phones: centred under the mochi, like the hero and every section intro
+      className="w-full max-lg:text-center"
     >
-      <motion.p variants={fadeUp} className="flex items-center gap-2.5 font-display text-sm font-semibold text-ink">
-        <span className="glass inline-flex items-center gap-2 rounded-full py-1 pr-3.5 pl-1">
-          <span className="inline-flex size-7 items-center justify-center rounded-full" style={{ background: `var(--color-${chapter.color})` }}>
+      <motion.p variants={fadeUp} className="flex items-center gap-2.5 font-display text-sm font-semibold text-ink max-lg:justify-center">
+        <span className="glass inline-flex h-10 items-center gap-2 rounded-full py-1 pr-4 pl-1.5">
+          <span className="zone-icon size-7 rounded-full" style={toneVars(chapter.color)} aria-hidden>
             <chapter.Icon size={15} strokeWidth={2.5} />
           </span>
           {chapter.eyebrow}
@@ -77,10 +79,10 @@ function ChapterBlock({ chapter, index, dir }: { chapter: Chapter; index: number
         // the finale's camera brings the guide close, so its title wraps onto two lines on desktop
         className={`${cta ? 'lg:max-w-[24rem] ' : ''}mt-3 font-display text-[2.35rem] leading-[1.24] font-bold tracking-tight sm:text-6xl lg:mt-4 lg:text-[clamp(2.9rem,4.4vw,4.6rem)] lg:leading-[1.16]`}
       />
-      <motion.p variants={fadeUp} className="mt-2 max-w-md text-[15px] leading-relaxed text-ink-soft sm:text-lg lg:mt-4">
+      <motion.p variants={fadeUp} className="mt-2 max-w-md text-[15px] leading-relaxed text-pretty text-ink-soft max-lg:mx-auto max-lg:text-balance sm:text-lg lg:mt-4">
         {chapter.line}
       </motion.p>
-      <motion.div variants={fadeUp} className={`mt-4 max-w-sm lg:mt-6 ${cta ? 'max-w-none' : 'max-lg:[@media(max-height:740px)]:hidden'}`}>
+      <motion.div variants={fadeUp} className={`mt-4 max-w-sm max-lg:mx-auto lg:mt-6 ${cta ? 'max-w-none' : 'max-lg:[@media(max-height:740px)]:hidden'}`}>
         <ChapterCard chapter={chapter.key} />
       </motion.div>
     </motion.div>
@@ -169,7 +171,7 @@ function StoryJourney() {
         {desktop ? (
           <CordProgress progress={scrollYProgress} chapter={chapter} onJump={jump} />
         ) : (
-          <div className="absolute top-[calc(env(safe-area-inset-top)+4.6rem)] left-4">
+          <div className="absolute top-[calc(env(safe-area-inset-top)+4.6rem)] left-1/2 -translate-x-1/2">
             <SignalBars chapter={chapter} />
           </div>
         )}

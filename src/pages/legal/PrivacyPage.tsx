@@ -4,10 +4,10 @@ import { Basis, List, Note, P, Ph, Sub, tn } from './bits'
 import { LegalShell, type LegalSection } from './LegalShell'
 import { ADDRESS, COMPANY, EFFECTIVE, PRIVACY_EMAIL, lastUpdated } from './placeholders'
 
-/** A link to another site's policy (opens in a new tab). */
+/** A link to another site's policy (opens in a new tab). Inline `py-3` only grows its tap area to 44px; the lines don't move. */
 function Ext({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="py-3 font-semibold underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
       {children}
     </a>
   )

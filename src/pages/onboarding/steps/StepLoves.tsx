@@ -15,7 +15,7 @@ export function StepLoves({ draft, update }: StepProps) {
     const tag = tagOf(id)
     if (!tag) return []
     const loved = draft.loves.includes(id)
-    return [{ value: id, label: tag.label, icon: <Star size={17} strokeWidth={2.2} fill={loved ? 'currentColor' : 'none'} /> }]
+    return [{ value: id, label: tag.label, icon: <Star size={18} strokeWidth={2.3} fill={loved ? 'currentColor' : 'none'} /> }]
   })
 
   return (
@@ -27,6 +27,8 @@ export function StepLoves({ draft, update }: StepProps) {
       max={MAX_LOVES}
       color="butter"
       mark="star"
+      // a handful: big tiles that fill the screen; more: the compact rows
+      stack={choices.length <= 6}
       countText={t(`รักมาก ${draft.loves.length}/${MAX_LOVES}`, `Love it ${draft.loves.length}/${MAX_LOVES}`)}
       fullNote={t(`ติดดาวได้ ${MAX_LOVES} อย่างนะ แตะดาวอันเดิมเพื่อเอาออกก่อน`, `You can star ${MAX_LOVES}. Tap a starred one to unstar it`)}
     />

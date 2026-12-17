@@ -17,7 +17,7 @@ export function InstallSheet({ open, onClose }: { open: boolean; onClose: () => 
           )}
         </p>
         {install.installed ? (
-          <p className="rounded-2xl bg-mint/40 p-4 font-semibold">{t('ติดตั้งเรียบร้อยแล้ว เปิดจากหน้าจอโฮมได้เลย', 'All installed! Open it from your home screen.')}</p>
+          <p className="rounded-[1.25rem] bg-mint-light p-4 font-semibold">{t('ติดตั้งเรียบร้อยแล้ว เปิดจากหน้าจอโฮมได้เลย', 'All installed! Open it from your home screen.')}</p>
         ) : install.canPrompt ? (
           <Button
             block
@@ -31,7 +31,7 @@ export function InstallSheet({ open, onClose }: { open: boolean; onClose: () => 
           </Button>
         ) : install.isIOS ? (
           <ol className="space-y-3">
-            <li className="flex items-center gap-3 rounded-2xl bg-white p-3">
+            <li className="flex items-center gap-3 rounded-[1.25rem] bg-white p-3">
               <Share size={22} className="shrink-0" />
               <span className="min-w-0">
                 {lang === 'en' ? (
@@ -45,7 +45,7 @@ export function InstallSheet({ open, onClose }: { open: boolean; onClose: () => 
                 )}
               </span>
             </li>
-            <li className="flex items-center gap-3 rounded-2xl bg-white p-3">
+            <li className="flex items-center gap-3 rounded-[1.25rem] bg-white p-3">
               <PlusSquare size={22} className="shrink-0" />
               <span className="min-w-0">
                 {lang === 'en' ? (
@@ -61,7 +61,7 @@ export function InstallSheet({ open, onClose }: { open: boolean; onClose: () => 
             </li>
           </ol>
         ) : (
-          <p className="rounded-2xl bg-white p-4 text-sm">
+          <p className="rounded-[1.25rem] bg-white p-4 text-sm">
             {lang === 'en' ? (
               <>
                 Open this page in Chrome or Safari on your phone, then pick <b>Install app</b> or <b>Add to Home Screen</b> from the browser menu

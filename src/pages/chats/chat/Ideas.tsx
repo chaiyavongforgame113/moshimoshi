@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Lightbulb } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject, type SyntheticEvent } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { MOCHI } from '@/lib/colors'
 import { t } from '@/lib/i18n'
@@ -17,7 +17,8 @@ interface Box {
   below: boolean
 }
 
-const DOTS = [MOCHI.butter.shade, MOCHI.mint.shade, MOCHI.lavender.shade, MOCHI.pink.shade, MOCHI.sky.shade, MOCHI.peach.shade]
+/** each idea gets its own soft pastel, so the list reads as a handful of little chips */
+const TONES = [MOCHI.butter, MOCHI.mint, MOCHI.lavender, MOCHI.pink, MOCHI.sky, MOCHI.peach]
 const GAP = 8
 const MAX_WIDTH = 352
 const MAX_HEIGHT = 320
@@ -212,8 +213,8 @@ export function Ideas({
         }}
         whileTap={{ scale: 0.88 }}
         transition={spring.bouncy}
-        className={`inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border font-display text-sm font-semibold text-ink shadow-[var(--shadow-soft)] transition-colors @min-[22rem]:px-3.5 ${
-          shown ? 'border-butter bg-butter' : 'border-line bg-white hover:bg-cream-2'
+        className={`inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full font-display text-sm font-semibold text-ink transition-colors @min-[22rem]:px-3.5 ${
+          shown ? 'bg-butter shadow-[inset_0_-2px_0_rgb(59_38_34/0.12),inset_0_1.5px_0_rgb(255_255_255/0.7)]' : 'bg-white ring-1 ring-line/70 shadow-[var(--shadow-clay)] hover:bg-cream'
         } ${className}`}
       >
         <Lightbulb size={19} strokeWidth={2.3} aria-hidden className="shrink-0" />
@@ -236,29 +237,33 @@ export function Ideas({
                 exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: box.below ? -6 : 6, scale: 0.98, transition: { duration: 0.14 } }}
                 transition={reduce ? { duration: 0 } : spring.soft}
                 style={{ transformOrigin: box.below ? 'top left' : 'bottom left', maxHeight: Math.min(box.height, MAX_HEIGHT) }}
-                className="pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-[1.6rem] border border-white bg-cream shadow-[var(--shadow-lift)]"
+                className="pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-[1.75rem] bg-white ring-1 ring-line/70 shadow-[inset_0_1.5px_0_rgb(255_255_255/0.95),var(--shadow-lift)]"
               >
-                <div className="shrink-0 px-4 pt-3 pb-1">
-                  <p id={`${id}-title`} className="flex items-center gap-2 font-display text-[15px] font-semibold text-ink">
-                    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-butter/70" aria-hidden>
-                      <Lightbulb size={15} strokeWidth={2.4} />
-                    </span>
-                    <span className="min-w-0">{title}</span>
-                  </p>
-                  <p className="mt-1 text-xs leading-snug text-ink-soft">
-                    {t('เลือกอันที่ชอบ แล้วแก้ก่อนส่งได้นะ', 'Pick one, then tweak it before you send')}
-                  </p>
+                <div className="flex shrink-0 items-center gap-3 px-4 pt-3.5 pb-1.5">
+                  <span className="zone-icon size-9 rounded-[0.875rem]" style={{ '--zone': MOCHI.butter.base, '--zone-ink': MOCHI.butter.ink, '--zone-shade': MOCHI.butter.shade } as CSSProperties} aria-hidden>
+                    <Lightbulb size={18} strokeWidth={2.4} />
+                  </span>
+                  <div className="min-w-0">
+                    <p id={`${id}-title`} className="font-display text-base leading-snug font-semibold text-ink">
+                      {title}
+                    </p>
+                    <p className="text-xs leading-snug text-ink-soft">{t('เลือกอันที่ชอบ แล้วแก้ก่อนส่งได้นะ', 'Pick one, then tweak it before you send')}</p>
+                  </div>
                 </div>
                 <div
                   id={`${id}-menu`}
                   role="menu"
                   aria-labelledby={`${id}-title`}
                   onKeyDown={onMenuKey}
-                  className="min-h-0 overflow-y-auto overscroll-contain p-1.5"
+                  className="flex min-h-0 flex-col gap-1.5 overflow-y-auto overscroll-contain p-2.5 pt-1.5"
                 >
                   {ideas.map((idea, i) => (
-                    <button
+                    <motion.button
                       key={idea}
+                      initial={reduce ? false : { opacity: 0, y: box.below ? -6 : 6, scale: 0.94 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ ...spring.bouncy, delay: reduce ? 0 : i * 0.03 }}
+                      whileTap={{ scale: 0.97 }}
                       ref={(el) => {
                         items.current[i] = el
                       }}
@@ -268,11 +273,12 @@ export function Ideas({
                       onPointerDown={keepFocus}
                       onMouseDown={keepFocus}
                       onClick={() => pick(idea)}
-                      className="flex min-h-11 w-full items-start gap-2.5 rounded-2xl px-3 py-2.5 text-left text-[15px] leading-snug text-ink transition-colors hover:bg-white focus-visible:bg-white"
+                      style={{ backgroundColor: TONES[i % TONES.length].light }}
+                      className="flex min-h-11 w-full shrink-0 items-start gap-2.5 rounded-[1.25rem] px-3.5 py-2.5 text-left text-[15px] leading-snug text-ink ring-inset hover:ring-2 hover:ring-line"
                     >
-                      <span aria-hidden className="mt-[0.45rem] size-2 shrink-0 rounded-full" style={{ backgroundColor: DOTS[i % DOTS.length] }} />
+                      <span aria-hidden className="mt-[0.45rem] size-2.5 shrink-0 rounded-full" style={{ backgroundColor: TONES[i % TONES.length].shade }} />
                       <span className="min-w-0 [overflow-wrap:anywhere]">{idea}</span>
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
               </motion.div>

@@ -36,7 +36,7 @@ export function MembersTab({ room, onGreet }: { room: Room; onGreet: (u: User) =
       {/* the 5-step scale, so the bars mean something at a glance; it wraps onto more lines, never scrolls sideways */}
       <ol aria-label={t('ระดับสัญญาณถูกคอ', 'Vibe signal levels')} className="mt-3 flex flex-wrap gap-2">
         {SIGNAL_LEVELS.map((s) => (
-          <li key={s.level} className="inline-flex h-9 max-w-full items-center rounded-full bg-white/75 px-3 shadow-[var(--shadow-soft)]">
+          <li key={s.level} className="inline-flex h-9 max-w-full items-center rounded-full bg-white px-3 ring-1 ring-line/70">
             <SignalMeter level={s.level} size="xs" short />
           </li>
         ))}
@@ -56,10 +56,10 @@ export function MembersTab({ room, onGreet }: { room: Room; onGreet: (u: User) =
           )}
         />
       ) : (
-        <div className="card mt-4 flex flex-col items-center px-6 py-10 text-center">
-          <Avatar color={room.color} size={72} face="sleepy" />
-          <h3 className="mt-3 font-display text-lg font-semibold">{t('ยังไม่มีใครเข้าห้องนี้เลย', 'No one has joined this room yet')}</h3>
-          <p className="mt-1 max-w-xs text-ink-soft">
+        <div className="card mt-4 flex flex-col items-center gap-3 px-6 py-8 text-center">
+          <Avatar color={room.color} size={88} face="sleepy" />
+          <h3 className="font-display text-lg font-semibold">{t('ยังไม่มีใครเข้าห้องนี้เลย', 'No one has joined this room yet')}</h3>
+          <p className="max-w-xs text-ink-soft">
             {t('เข้าห้องไว้ก่อนก็ได้นะ พอมีเพื่อนแวะมา เราจะได้เป็นคนแรกที่ทักทาย', "Join now, and when someone drops by you'll be the first to say hi")}
           </p>
         </div>
@@ -86,11 +86,11 @@ function MemberRow({
 }) {
   const reason = m.reasons[0]
   return (
-    <div className={`card relative overflow-hidden p-4 ${top ? 'ring-2 ring-butter' : ''}`}>
+    <div className={`card relative overflow-hidden p-4 ${top ? 'ring-2 ring-butter-shade' : ''}`}>
       {top && (
         <>
           <WaveMatch level={m.level} height={46} className="pointer-events-none absolute inset-x-0 bottom-0 opacity-25" />
-          <p className="relative mb-2 inline-flex items-center gap-1.5 rounded-full bg-butter/60 px-3 py-0.5 text-xs font-semibold text-ink">
+          <p className="relative mb-2 inline-flex items-center gap-1.5 rounded-full bg-butter-light px-3 py-0.5 text-xs font-semibold text-ink">
             <Radio size={13} strokeWidth={2.4} aria-hidden />
             {t('คลื่นตรงกับเราที่สุดในห้องนี้', 'Most on your wavelength here')}
           </p>
@@ -101,11 +101,11 @@ function MemberRow({
           <Avatar color={u.color} size={54} online={u.isOnline} ring={host} face={top ? 'happy' : 'smile'} />
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2">
-              <span className="font-display text-lg font-semibold text-ink group-hover:underline">{u.name}</span>
+              <span className="font-display text-[1.0625rem] font-semibold text-ink group-hover:underline">{u.name}</span>
               <span className="text-sm text-ink-soft">
                 {ageLabel(myAge, u.age)} · {known(u.province)}
               </span>
-              {host && <span className="rounded-full bg-butter/70 px-2 py-px text-xs font-semibold text-ink">{t('พี่โมชิ', 'Mochi host')}</span>}
+              {host && <span className="rounded-full bg-butter-light px-2 py-px text-xs font-semibold text-ink">{t('พี่โมชิ', 'Mochi host')}</span>}
             </span>
             <SignalMeter level={m.level} size="sm" className="mt-0.5" />
             {reason && (

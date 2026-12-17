@@ -9,6 +9,7 @@ import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
 import type { MochiColor, User } from '@/lib/types'
+import { toneVars } from '../lib'
 
 /**
  * "คำถามคู่": Mochi asks us both the same question. Mine goes in privately; theirs stays locked
@@ -46,19 +47,23 @@ export function PairCard({ chatId, them, meColor, isNew = false, readOnly = fals
       initial={reduce || !isNew ? false : { opacity: 0, y: 12, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={spring.bouncy}
-      className="w-full rounded-[1.75rem] border border-white/80 bg-white/90 p-3.5 shadow-[var(--shadow-soft)] sm:p-4"
+      className="card w-full p-4"
     >
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
-        <MessagesSquare size={14} strokeWidth={2.4} aria-hidden />
-        {t('คำถามคู่ · ตอบแล้วจะเปิดพร้อมกัน', 'Question pair · answers open together')}
-      </p>
-      <h3 id={`${id}-q`} className="mt-1 font-display text-lg leading-snug font-semibold break-words text-ink">
+      <div className="flex items-center gap-3">
+        <span className="zone-icon" style={toneVars('lavender')} aria-hidden>
+          <MessagesSquare size={19} strokeWidth={2.4} />
+        </span>
+        <p className="min-w-0 font-display text-xs leading-snug font-semibold text-ink-soft">
+          {t('คำถามคู่ · ตอบแล้วจะเปิดพร้อมกัน', 'Question pair · answers open together')}
+        </p>
+      </div>
+      <h3 id={`${id}-q`} className="mt-2.5 font-display text-lg leading-snug font-semibold break-words text-ink">
         {q.text}
       </h3>
 
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
         {/* mine */}
-        <div className="min-w-0 rounded-3xl p-3" style={{ background: MOCHI[meColor].light }}>
+        <div className="min-w-0 rounded-[1.25rem] p-3 shadow-[inset_0_2px_4px_rgb(201_120_90/0.08)]" style={{ background: MOCHI[meColor].light }}>
           <SlotLabel color={meColor} text={t('คำตอบของเธอ', 'Your answer')} />
           {pair.mine ? (
             <p className="mt-1.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap text-ink">{pair.mine.text}</p>
@@ -83,10 +88,10 @@ export function PairCard({ chatId, them, meColor, isNew = false, readOnly = fals
                 rows={3}
                 placeholder={q.hint}
                 aria-describedby={`${id}-note`}
-                className="block w-full resize-none rounded-2xl border border-line bg-white px-3 py-2 text-[15px] text-ink outline-none placeholder:text-ink-soft/80 focus-visible:ring-2 focus-visible:ring-coral"
+                className="block w-full resize-none rounded-[1rem] bg-white px-3.5 py-2.5 text-base leading-relaxed text-ink shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] ring-1 ring-line outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus"
               />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span id={`${id}-note`} className="min-w-0 flex-[1_1_8rem] text-[11px] text-ink-soft">
+                <span id={`${id}-note`} className="min-w-0 flex-[1_1_8rem] text-xs leading-snug text-ink-soft">
                   {t('ตอบได้ครั้งเดียว ส่งแล้วแก้ไม่ได้นะ', "One answer each. It can't be changed once sent")}
                 </span>
                 <Button type="submit" size="sm" icon={<Send size={15} aria-hidden />} disabled={!body || busy}>
@@ -98,7 +103,7 @@ export function PairCard({ chatId, them, meColor, isNew = false, readOnly = fals
         </div>
 
         {/* theirs: locked until both answered */}
-        <div className="min-w-0 rounded-3xl p-3" style={{ background: pair.theirs ? MOCHI[them.color].light : 'var(--color-cream-2)' }}>
+        <div className="min-w-0 rounded-[1.25rem] p-3 shadow-[inset_0_2px_4px_rgb(201_120_90/0.08)]" style={{ background: pair.theirs ? MOCHI[them.color].light : 'var(--color-cream-2)' }}>
           <SlotLabel color={them.color} text={t(`คำตอบของ${them.name}`, `${them.name}'s answer`)} />
           <AnimatePresence mode="wait" initial={false}>
             {pair.theirs ? (
@@ -114,9 +119,9 @@ export function PairCard({ chatId, them, meColor, isNew = false, readOnly = fals
               </motion.p>
             ) : (
               <motion.div key="locked" exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.85 }} transition={{ duration: 0.2 }} className="mt-1.5">
-                <span aria-hidden className="block space-y-1.5 blur-[2px]">
-                  <span className="block h-2.5 w-11/12 rounded-full bg-ink/10" />
-                  <span className="block h-2.5 w-3/4 rounded-full bg-ink/10" />
+                <span aria-hidden className="block space-y-1.5">
+                  <span className="block h-2.5 w-11/12 rounded-full bg-cream-3" />
+                  <span className="block h-2.5 w-3/4 rounded-full bg-cream-3" />
                 </span>
                 <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-soft">
                   <Lock size={13} strokeWidth={2.4} aria-hidden className="mt-0.5 shrink-0" />
@@ -137,7 +142,7 @@ export function PairCard({ chatId, them, meColor, isNew = false, readOnly = fals
           initial={reduce ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ ...spring.soft, delay: 0.25 }}
-          className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-ink-soft"
+          className="mt-3 flex items-center gap-1.5 font-display text-xs font-semibold text-ink-soft"
         >
           <Sparkles size={13} strokeWidth={2.4} aria-hidden />
           {t('ลองคุยต่อจากคำตอบกันดูสิ', 'Pick up the chat from your answers')}

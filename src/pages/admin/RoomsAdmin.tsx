@@ -1,10 +1,10 @@
 // /admin/rooms: staff create, edit and delete rooms (public.rooms; policies in
 // supabase/migrations/20261110000001_room_admin_photos_open_age.sql). Photo rights and hosts are set
 // inside each room, on its members tab.
-import { ArrowLeft, CalendarClock, CalendarPlus, ImagePlus, Pencil, Plus, Settings2, Trash2 } from 'lucide-react'
+import { CalendarClock, CalendarPlus, Check, DoorOpen, ImagePlus, Info, Pencil, Plus, RotateCcw, Settings2, Star, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Button, PageHeader, RoomIcon, Sheet, ShowMore, Zone, zoneAction } from '@/components/ui'
+import { Avatar, Button, IconButton, PageHeader, RoomIcon, Sheet, ShowMore, Zone, zoneAction } from '@/components/ui'
 import { useEvents, useRooms, useServerFeatures } from '@/data/hooks'
 import { eventWhenLabel } from '@/lib/events'
 import { t } from '@/lib/i18n'
@@ -15,7 +15,9 @@ import { CreateEventSheet } from '@/pages/events/CreateEvent'
 import { PhaseBadge } from '@/pages/events/EventCard'
 import { eventPath, liveOrSoon, useEventsNow } from '@/pages/events/lib'
 import { ManageEventSheet } from '@/pages/events/ManageEvent'
+import { toneVars } from '@/pages/home/Block'
 import { AdminRoomPerms } from '@/pages/rooms/room/roomPhotos'
+import { HomeLink, StaffNav } from './StaffNav'
 
 interface RoomRow {
   id: string
@@ -35,7 +37,10 @@ const COLORS: MochiColor[] = ['peach', 'butter', 'mint', 'lavender', 'sky', 'pin
 const BLANK: RoomRow = { id: '', name: '', icon: 'Sofa', color: 'peach', tagline: '', vibe: '', tags: [], prime_time: '', is_lobby: false, sort: 0 }
 
 const asRoom = (r: RoomRow) => ({ ...r, memberCount: 0, onlineCount: 0, primeTime: r.prime_time, hostIds: [] }) as Room
-const field = 'w-full rounded-2xl border border-line bg-white px-4 py-2.5 text-ink'
+// MASTER §7.8: a pressed white well with a focus ring; one line is a pill, a textarea a softer box
+const well =
+  'w-full bg-white px-4 text-base text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus'
+const field = `${well} min-h-12 rounded-full py-2.5`
 
 export function RoomsConsole() {
   const [rooms, setRooms] = useState<RoomRow[] | null>(null)
@@ -57,58 +62,61 @@ export function RoomsConsole() {
   }, [])
   useEffect(load, [load])
 
+  const create = (
+    <button
+      type="button"
+      onClick={() => setEditing({ row: { ...BLANK, sort: (rooms?.length ?? 0) + 1 }, isNew: true })}
+      aria-haspopup="dialog"
+      className={zoneAction}
+    >
+      <Plus size={16} strokeWidth={2.6} aria-hidden />
+      {t('สร้างห้อง', 'New room')}
+    </button>
+  )
+
   return (
-    <main className="relative z-10 mx-auto min-h-dvh max-w-4xl px-4 pb-16 lg:px-8">
-      <PageHeader
-        title={t('จัดการห้อง', 'Rooms')}
-        subtitle={t('สร้าง แก้ไข และลบห้อง · สิทธิ์ส่งรูปตั้งในแท็บสมาชิกของแต่ละห้อง', "Create, edit and delete rooms · photo rights are set on each room's members tab")}
-        action={
-          <div className="flex items-center gap-2">
-            <Link to="/admin" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-ink shadow-[var(--shadow-soft)]">
-              <ArrowLeft size={16} aria-hidden />
-              {t('รายงาน', 'Reports')}
-            </Link>
-            <Button size="sm" icon={<Plus size={16} aria-hidden />} onClick={() => setEditing({ row: { ...BLANK, sort: (rooms?.length ?? 0) + 1 }, isNew: true })}>
-              {t('สร้างห้อง', 'New room')}
+    <main className="relative z-10 mx-auto min-h-dvh max-w-4xl px-4 pb-12 lg:px-8">
+      <PageHeader title={t('จัดการห้อง', 'Rooms')} subtitle={t('สร้าง แก้ไข และลบห้อง', 'Create, edit and delete rooms')} action={<HomeLink />} />
+      <div className="flex flex-col gap-4">
+        <StaffNav current="rooms" />
+        {error && (
+          <div role="alert" className="flex items-center gap-3 rounded-[1.25rem] bg-butter-light py-2 pr-2 pl-4 text-sm text-ink">
+            <span className="min-w-0 flex-1">{t('โหลดรายชื่อห้องไม่สำเร็จ', "Couldn't load the rooms")}</span>
+            <Button size="sm" variant="secondary" icon={<RotateCcw size={16} aria-hidden />} onClick={load}>
+              {t('ลองใหม่', 'Retry')}
             </Button>
           </div>
-        }
-      />
-      {error && (
-        <div role="alert" className="card mt-4 flex flex-wrap items-center gap-3 p-4">
-          <span className="flex-1 text-ink">{t('โหลดรายชื่อห้องไม่สำเร็จ', "Couldn't load the rooms")}</span>
-          <Button size="sm" variant="secondary" onClick={load}>
-            {t('ลองใหม่', 'Retry')}
-          </Button>
-        </div>
-      )}
-      <EventsConsole />
-      {!rooms && !error && <p className="mt-6 text-ink-soft">{t('กำลังโหลด…', 'Loading…')}</p>}
-      <ul className="mt-6 space-y-3">
-        {rooms?.map((r) => (
-          <li key={r.id} className="card flex flex-wrap items-center gap-3 p-4">
-            <RoomIcon room={asRoom(r)} size={52} />
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-lg font-semibold text-ink">
-                {r.name} {r.is_lobby && <span className="ml-1 rounded-full bg-butter/70 px-2 py-px text-xs">{t('ห้องหลัก', 'Lobby')}</span>}
-              </p>
-              <p className="truncate text-sm text-ink-soft">
-                {r.id} · {r.tagline || t('(ยังไม่มีคำโปรย)', '(no tagline)')}
-              </p>
+        )}
+        <EventsConsole />
+        <Zone
+          bare
+          tone="mint"
+          icon={<DoorOpen size={20} strokeWidth={2.4} />}
+          title={t('ห้องทั้งหมด', 'All rooms')}
+          note={t('สิทธิ์ส่งรูปตั้งในแท็บสมาชิกของแต่ละห้อง', "Photo rights are set on each room's members tab")}
+          action={create}
+        >
+          {!rooms && !error ? (
+            <div role="status" className="grid gap-3 md:grid-cols-2">
+              <span className="sr-only">{t('กำลังโหลด…', 'Loading…')}</span>
+              {[0, 1, 2].map((i) => (
+                <div key={i} aria-hidden className="card h-44 motion-safe:animate-pulse" />
+              ))}
             </div>
-            <Link to={`/app/rooms/${r.id}`} className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-ink underline underline-offset-4">
-              {t('เปิดห้อง', 'Open')}
-            </Link>
-            <Button size="sm" variant="secondary" icon={<ImagePlus size={15} aria-hidden />} onClick={() => setPermsFor(r)}>
-              {t('สิทธิ์ส่งรูป', 'Photo rights')}
-            </Button>
-            <Button size="sm" variant="secondary" icon={<Pencil size={15} aria-hidden />} onClick={() => setEditing({ row: { ...r }, isNew: false })}>
-              {t('แก้ไข', 'Edit')}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-6 text-sm text-ink-soft">{t('ห้องที่สร้างหรือแก้ไขจะขึ้นให้ทุกคนเห็นเมื่อเปิดแอปใหม่', 'People see new or edited rooms the next time they open the app')}</p>
+          ) : (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {rooms?.map((r) => (
+                <RoomCard key={r.id} r={r} onPerms={() => setPermsFor(r)} onEdit={() => setEditing({ row: { ...r }, isNew: false })} />
+              ))}
+            </ul>
+          )}
+          {/* the icon flows with the text, so a wrapped line stays centred with it */}
+          <p className="mt-4 text-center text-sm text-ink-soft">
+            <Info size={16} aria-hidden className="mr-1.5 inline-block align-[-3px]" />
+            {t('ห้องที่สร้างหรือแก้ไขจะขึ้นให้ทุกคนเห็นเมื่อเปิดแอปใหม่', 'People see new or edited rooms the next time they open the app')}
+          </p>
+        </Zone>
+      </div>
       <Sheet open={!!permsFor} onClose={() => setPermsFor(null)} title={permsFor ? t(`สิทธิ์ใน${permsFor.name}`, `Rights in ${permsFor.name}`) : ''} width={560}>
         {permsFor && <AdminRoomPerms roomId={permsFor.id} />}
       </Sheet>
@@ -121,6 +129,46 @@ export function RoomsConsole() {
         }}
       />
     </main>
+  )
+}
+
+// three equal tools under a room: open it, its photo rights, edit it
+const tool =
+  'tile flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1.5 py-2 text-center font-display text-xs leading-tight font-semibold text-ink transition-[scale] duration-150 ease-squish active:scale-95'
+
+/** A room as a card in its own colour: who it is up top, its three tools below. */
+function RoomCard({ r, onPerms, onEdit }: { r: RoomRow; onPerms: () => void; onEdit: () => void }) {
+  return (
+    <li className="card flex h-full flex-col gap-3 p-4 md:last:odd:col-span-2 md:last:odd:mx-auto md:last:odd:w-[calc(50%-0.375rem)]" style={toneVars(r.color)}>
+      <div className="flex items-center gap-3">
+        <RoomIcon room={asRoom(r)} size={48} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-[1.0625rem] leading-snug font-semibold text-ink">{r.name}</p>
+          <p className="truncate text-xs text-ink-soft">{r.id}</p>
+        </div>
+        {r.is_lobby && (
+          <span className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full bg-butter-light px-2.5 text-xs font-semibold text-ink">
+            <Star size={13} strokeWidth={2.6} aria-hidden className="text-coral-deep" />
+            {t('ห้องหลัก', 'Lobby')}
+          </span>
+        )}
+      </div>
+      <p className="line-clamp-2 text-sm text-ink-soft">{r.tagline || t('(ยังไม่มีคำโปรย)', '(no tagline)')}</p>
+      <div className="mt-auto grid grid-cols-3 gap-2">
+        <Link to={`/app/rooms/${r.id}`} className={tool}>
+          <DoorOpen size={18} strokeWidth={2.4} aria-hidden />
+          {t('เปิดห้อง', 'Open')}
+        </Link>
+        <button type="button" onClick={onPerms} aria-haspopup="dialog" className={tool}>
+          <ImagePlus size={18} strokeWidth={2.4} aria-hidden />
+          {t('สิทธิ์ส่งรูป', 'Photo rights')}
+        </button>
+        <button type="button" onClick={onEdit} aria-haspopup="dialog" className={tool}>
+          <Pencil size={18} strokeWidth={2.4} aria-hidden />
+          {t('แก้ไข', 'Edit')}
+        </button>
+      </div>
+    </li>
   )
 }
 
@@ -175,9 +223,17 @@ function RoomForm({ initial, isNew, onSaved }: { initial: RoomRow; isNew: boolea
     } else onSaved()
   }
 
-  const label = 'mb-1 block text-sm font-semibold text-ink'
+  const label = 'mb-1.5 block text-sm font-semibold text-ink'
   return (
-    <div className="space-y-3">
+    <div className="space-y-4 pb-3">
+      {/* how the room will look, as it's typed */}
+      <div className="tile flex items-center gap-3 p-3" style={toneVars(r.color)} aria-hidden>
+        <RoomIcon room={asRoom(r)} size={52} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-display text-[1.0625rem] leading-snug font-semibold text-ink">{r.name || t('ชื่อห้อง', 'Name')}</p>
+          <p className="truncate text-sm text-ink-soft">{r.tagline || t('(ยังไม่มีคำโปรย)', '(no tagline)')}</p>
+        </div>
+      </div>
       {isNew && (
         <label className="block">
           <span className={label}>{t('รหัสห้อง (ใช้ในลิงก์ เปลี่ยนทีหลังไม่ได้)', "Room id (used in links, can't change later)")}</span>
@@ -194,7 +250,7 @@ function RoomForm({ initial, isNew, onSaved }: { initial: RoomRow; isNew: boolea
       </label>
       <label className="block">
         <span className={label}>{t('บรรยากาศห้อง', 'About the room')}</span>
-        <textarea className={`${field} min-h-24`} value={r.vibe} maxLength={600} onChange={(e) => up({ vibe: e.target.value })} />
+        <textarea className={`${well} min-h-24 resize-y rounded-[1.25rem] py-3`} value={r.vibe} maxLength={600} onChange={(e) => up({ vibe: e.target.value })} />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
@@ -233,21 +289,31 @@ function RoomForm({ initial, isNew, onSaved }: { initial: RoomRow; isNew: boolea
         </label>
       </div>
       {problem && (
-        <p role="alert" className="rounded-2xl bg-butter/45 px-4 py-2 text-sm text-ink">
+        <p role="alert" className="rounded-[1.25rem] bg-butter-light px-4 py-2.5 text-sm text-ink">
           {problem}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-2 pt-2">
-        <Button onClick={() => void save()} disabled={busy}>
-          {isNew ? t('สร้างห้อง', 'Create room') : t('บันทึก', 'Save')}
-        </Button>
-        {!isNew && !r.is_lobby && (
-          <Button variant={confirmDelete ? 'primary' : 'ghost'} icon={<Trash2 size={15} aria-hidden />} disabled={busy} onClick={() => (confirmDelete ? void remove() : setConfirmDelete(true))}>
-            {confirmDelete ? t('ยืนยันลบห้องและข้อความทั้งหมด', 'Delete the room and all its messages') : t('ลบห้อง', 'Delete room')}
-          </Button>
-        )}
-      </div>
-      {!isNew && r.is_lobby && <p className="text-xs text-ink-soft">{t('ห้องหลักลบไม่ได้ เพราะคนใหม่ทุกคนเข้ามาที่นี่', "The lobby can't be deleted: every newcomer lands here")}</p>}
+      <Button size="lg" block icon={isNew ? <Plus size={18} aria-hidden /> : <Check size={18} aria-hidden />} onClick={() => void save()} disabled={busy}>
+        {isNew ? t('สร้างห้อง', 'Create room') : t('บันทึก', 'Save')}
+      </Button>
+      {!isNew && (
+        // the can't-undo part sits apart, under a line
+        <div className="border-t border-line/70 pt-4">
+          {r.is_lobby ? (
+            <p className="text-center text-xs text-ink-soft">{t('ห้องหลักลบไม่ได้ เพราะคนใหม่ทุกคนเข้ามาที่นี่', "The lobby can't be deleted: every newcomer lands here")}</p>
+          ) : (
+            <Button
+              variant={confirmDelete ? 'dark' : 'ghost'}
+              block
+              icon={<Trash2 size={16} aria-hidden className={confirmDelete ? '' : 'text-danger'} />}
+              disabled={busy}
+              onClick={() => (confirmDelete ? void remove() : setConfirmDelete(true))}
+            >
+              {confirmDelete ? t('ยืนยันลบห้องและข้อความทั้งหมด', 'Delete room and all messages') : t('ลบห้อง', 'Delete room')}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -277,8 +343,7 @@ function EventsConsole() {
   return (
     <Zone
       tone="lavender"
-      className="mt-4"
-      icon={<CalendarClock size={18} strokeWidth={2.4} />}
+      icon={<CalendarClock size={20} strokeWidth={2.4} />}
       title={t('อีเวนต์', 'Events')}
       note={t('เปิดอยู่และกำลังจะเปิด ทุกห้อง', 'Open and coming up, in every room')}
       action={features.events && list.length > 0 ? create : undefined}
@@ -289,7 +354,8 @@ function EventsConsole() {
         </p>
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center gap-3 py-4 text-center">
-          <p className="text-ink-soft">{t('ยังไม่มีอีเวนต์ที่เปิดหรือกำลังจะเปิด', 'No events open or coming up')}</p>
+          <Avatar color="lavender" size={72} face="sleepy" />
+          <p className="max-w-xs text-ink-soft">{t('ยังไม่มีอีเวนต์ที่เปิดหรือกำลังจะเปิด', 'No events open or coming up')}</p>
           <Button icon={<CalendarPlus size={18} aria-hidden />} onClick={() => setCreating(true)}>
             {t('สร้างอีเวนต์แรก', 'Create the first event')}
           </Button>
@@ -304,24 +370,36 @@ function EventsConsole() {
           render={(s) => {
             const room = byId.get(s.roomId)
             return (
-              <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-line bg-white p-3">
-                {room && <RoomIcon room={room} size={40} />}
-                <div className="min-w-0 flex-[1_1_12rem]">
-                  <Link to={eventPath(s.id)} className="block font-display font-semibold [overflow-wrap:anywhere] text-ink underline-offset-4 hover:underline">
-                    {s.title}
-                  </Link>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
-                    <span>
+              // phones: two rows (who/when, then status + tool) so nothing is squeezed; from sm one row
+              <div className="tile p-3 sm:flex sm:items-center sm:gap-3">
+                <div className="flex min-w-0 items-center gap-3 sm:flex-1">
+                  {room ? (
+                    <RoomIcon room={room} size={44} />
+                  ) : (
+                    <span className="zone-icon size-11" aria-hidden>
+                      <CalendarClock size={20} strokeWidth={2.4} />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to={eventPath(s.id)}
+                      className="relative block font-display leading-snug font-semibold [overflow-wrap:anywhere] text-ink underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-[11px] hover:underline"
+                    >
+                      {s.title}
+                    </Link>
+                    <p className="mt-0.5 text-xs text-ink-soft">
                       {room?.name ?? s.roomId} · {eventWhenLabel(s.startsAt, now)}
                       {s.repeatsWeekly ? t(' · ทุกสัปดาห์', ' · weekly') : ''}
-                    </span>
-                    <PhaseBadge session={s} now={now} />
-                  </p>
+                    </p>
+                  </div>
                 </div>
-                <Button size="sm" variant="secondary" icon={<Settings2 size={15} aria-hidden />} onClick={() => setManaging(s)} className="ml-auto">
-                  {t('จัดการ', 'Manage')}
-                  <span className="sr-only">{t(` ${s.title}`, `: ${s.title}`)}</span>
-                </Button>
+                <div className="mt-2.5 flex items-center gap-2 sm:mt-0 sm:max-w-[50%] sm:shrink-0">
+                  {/* a long countdown can wrap at 320px: then two balanced lines in a soft box, not a lumpy lozenge */}
+                  <PhaseBadge session={s} now={now} className="min-w-0 rounded-[0.875rem]! [&>span:last-child]:text-balance" />
+                  <IconButton label={t(`จัดการ ${s.title}`, `Manage: ${s.title}`)} onClick={() => setManaging(s)} className="ml-auto">
+                    <Settings2 size={18} strokeWidth={2.4} aria-hidden />
+                  </IconButton>
+                </div>
               </div>
             )
           }}

@@ -41,7 +41,7 @@ export function Events({ skip }: { skip?: string }) {
       id="home-events"
       tone="lavender"
       title={t('อีเวนต์', 'Events')}
-      icon={<CalendarClock size={18} strokeWidth={2.4} />}
+      icon={<CalendarClock size={20} strokeWidth={2.4} />}
       note={
         openCount > 0
           ? t(`เปิดอยู่ตอนนี้ ${openCount} อีเวนต์`, `${openCount} open right now`)
@@ -87,7 +87,7 @@ function EventsSkeleton() {
     <div role="status" aria-label={t('กำลังโหลด', 'Loading')} className="space-y-2.5">
       {[0, 1].map((i) => (
         <div key={i} aria-hidden className="card flex min-h-24 items-center gap-3 p-3">
-          <span className="size-11 shrink-0 rounded-2xl bg-cream-3 motion-safe:animate-pulse" />
+          <span className="size-11 shrink-0 rounded-[1rem] bg-cream-3 motion-safe:animate-pulse" />
           <div className="min-w-0 flex-1 space-y-2">
             <span className="block h-3 w-16 rounded-full bg-cream-3 motion-safe:animate-pulse" />
             <span className="block h-4 w-3/4 rounded-full bg-cream-3 motion-safe:animate-pulse" />

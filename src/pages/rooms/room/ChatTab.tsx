@@ -18,6 +18,7 @@ import { MyBubble, TheirBubble } from './Bubbles'
 import { Composer, JoinToChat, type Draft } from './Composer'
 import { MessageSheet, type MessageTarget } from './MessageActions'
 import { PhotoButton, RoomPhotoBubble, RoomPhotoViewer, useRoomPerms } from './roomPhotos'
+import { toneVars } from './tone'
 
 const CONFETTI = (['butter', 'mint', 'lavender', 'pink', 'sky'] as const).map((c) => MOCHI[c].shade)
 // quick lines I send as myself, so they're in my language
@@ -29,14 +30,27 @@ const SUGGESTIONS = {
 /** Newest arrivals shown in one welcome card before "ดูอีก N คน". */
 const WELCOMES_SHOWN = 3
 
-type ChatItem = { welcomes: ChatMessage[] } | { message: ChatMessage; prev?: ChatMessage }
+type ChatItem = { day: string; id: string } | { welcomes: ChatMessage[] } | { message: ChatMessage; prev?: ChatMessage }
 
-/** Welcome cards that come one after another share one card, so a busy day doesn't bury the conversation. */
+/** A line's day for the separators: "21:04" is today (''), older lines carry their day instead ("เมื่อวาน", "12 ธ.ค."); null: no time (notes). */
+const dayOf = (m: ChatMessage) => (!m.at || isWatchNote(m) ? null : /^\d{1,2}[:.]\d{2}$/.test(m.at) ? '' : m.at)
+
+/**
+ * Welcome cards that come one after another share one card, so a busy day doesn't bury the conversation.
+ * A day separator goes in wherever the day changes (the first line of a day shows its face and name again).
+ */
 function chatItems(messages: ChatMessage[]): ChatItem[] {
   const items: ChatItem[] = []
+  let day: string | undefined
   messages.forEach((message, i) => {
+    const d = dayOf(message)
+    const newDay = d !== null && d !== day
+    if (newDay) {
+      day = d
+      items.push({ day: d, id: `day:${message.id}` })
+    }
     const last = items[items.length - 1]
-    if (message.kind !== 'welcome') items.push({ message, prev: messages[i - 1] })
+    if (message.kind !== 'welcome') items.push({ message, prev: newDay ? undefined : messages[i - 1] })
     else if (last && 'welcomes' in last) last.welcomes.push(message)
     else items.push({ welcomes: [message] })
   })
@@ -150,12 +164,26 @@ export function ChatTab({
 
   const typer = typing ? byId.get(typing) : undefined
   const items = useMemo(() => chatItems(shown), [shown])
+  const quiet = !loading && messages.length === 0
 
   return (
     <section className="flex min-w-0 flex-1 flex-col" aria-label={t(`แชทห้อง${room.name}`, `${room.name} chat`)}>
       {/* focusable from code only: it takes the focus when the ⋯ that had it is gone */}
-      <div ref={logRef} role="log" tabIndex={-1} aria-label={t('ข้อความในห้อง', 'Room messages')} className="flex-1 outline-none">
-        <motion.ol variants={stagger(0.05)} initial="hidden" animate="show" className="flex flex-col">
+      <div ref={logRef} role="log" tabIndex={-1} aria-label={t('ข้อความในห้อง', 'Room messages')} className="flex flex-1 flex-col outline-none">
+        {/* the newest lines sit just above the composer, like any chat; a short history (a tall tablet) centres the room's
+            welcome card in the room left above them, so there is no one-sided bare band under the top bar; a quiet room's
+            card sits in the middle */}
+        <motion.ol
+          variants={stagger(0.05)}
+          initial="hidden"
+          animate="show"
+          className={`flex flex-col ${quiet ? 'my-auto py-2' : loading ? 'mt-auto' : 'flex-1'}`}
+        >
+          {!loading && !quiet && (
+            <motion.li variants={fadeUp} className="my-auto pb-2">
+              <RoomIntro room={room} />
+            </motion.li>
+          )}
           {loading && (
             <li role="status" className="flex flex-col gap-4">
               <span className="sr-only">{t('กำลังโหลดข้อความในห้อง…', 'Loading room messages…')}</span>
@@ -170,12 +198,21 @@ export function ChatTab({
               ))}
             </li>
           )}
-          {!loading && messages.length === 0 && (
-            <motion.li variants={fadeUp} className="mb-4">
-              <QuietStart joined={joined} />
+          {quiet && (
+            <motion.li variants={fadeUp}>
+              <QuietStart room={room} joined={joined} />
             </motion.li>
           )}
           {items.map((item) => {
+            if ('day' in item) {
+              return (
+                <motion.li key={item.id} variants={fadeUp} className="my-3 flex items-center gap-3 first:mt-0">
+                  <span aria-hidden className="h-px flex-1 bg-line" />
+                  <span className="rounded-full bg-cream-2 px-3 py-0.5 text-xs font-semibold text-ink-soft">{item.day ? known(item.day) : t('วันนี้', 'Today')}</span>
+                  <span aria-hidden className="h-px flex-1 bg-line" />
+                </motion.li>
+              )
+            }
             if ('welcomes' in item) {
               return (
                 <motion.li key={item.welcomes[0].id} variants={fadeUp} className="my-3 first:mt-0">
@@ -194,7 +231,7 @@ export function ChatTab({
             if (m.kind === 'system') {
               return (
                 <motion.li key={m.id} variants={fadeUp} className="my-3 text-center">
-                  <span className="inline-block rounded-full bg-white/70 px-3 py-1 text-xs text-ink-soft">{known(m.text)}</span>
+                  <span className="inline-block rounded-full bg-cream-2 px-3 py-1 text-xs text-ink-soft">{known(m.text)}</span>
                 </motion.li>
               )
             }
@@ -244,11 +281,11 @@ export function ChatTab({
                 className="mt-4 flex items-end gap-2.5"
               >
                 <Avatar color={typer.color} size={36} face="talk" />
-                <span className="inline-flex items-center gap-1 rounded-3xl rounded-bl-lg border border-line bg-white px-4 py-3.5 shadow-[var(--shadow-soft)]">
+                <span className="inline-flex items-center gap-1 rounded-[1.375rem] rounded-bl-md bg-white px-4 py-3.5 ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
                   {[0, 1, 2].map((d) => (
                     <motion.span
                       key={d}
-                      className="size-2 rounded-full bg-ink-soft/60"
+                      className="size-2 rounded-full bg-ink-faint"
                       animate={reduce ? undefined : { y: [0, -4, 0] }}
                       transition={{ duration: 0.8, repeat: Infinity, delay: d * 0.15 }}
                     />
@@ -317,18 +354,18 @@ function WelcomeCard({ messages, ...row }: { messages: ChatMessage[] } & Welcome
   const shown = hidden ? messages.slice(-WELCOMES_SHOWN) : messages
   const n = messages.length
   return (
-    <div
-      className="relative mx-auto max-w-xl overflow-hidden rounded-3xl border border-white px-4 pt-3 pb-1 shadow-[var(--shadow-soft)]"
-      style={{ background: `linear-gradient(140deg, ${MOCHI.butter.light}, ${MOCHI.peach.light} 60%, ${MOCHI.pink.light})` }}
-    >
+    // a butter zone (highlights): its tint, corner glow and icon bubble; the rows are split by hairlines
+    <div className="zone relative mx-auto max-w-xl px-4 pt-3.5 pb-1" style={toneVars('butter')}>
       {/* confetti stays up in the corner, clear of the text */}
-      <span aria-hidden className="pointer-events-none absolute top-2 right-3 block h-7 w-20">
+      <span aria-hidden className="pointer-events-none absolute top-3 right-4 block h-7 w-20">
         {CONFETTI.map((c, i) => (
           <span key={c} className="absolute size-1.5 rounded-full" style={{ background: c, top: `${[60, 10, 70, 25, 45][i]}%`, left: `${8 + i * 20}%` }} />
         ))}
       </span>
-      <p className="flex items-center gap-1.5 pr-20 font-display text-sm font-semibold text-ink">
-        <PartyPopper size={16} strokeWidth={2.4} className="shrink-0" aria-hidden />
+      <p className="flex items-center gap-2.5 pr-20 font-display font-semibold text-ink">
+        <span aria-hidden className="zone-icon size-9 rounded-[0.875rem]">
+          <PartyPopper size={18} strokeWidth={2.4} />
+        </span>
         {n > 1 ? t(`เพื่อนใหม่มาแล้ว ${n} คน!`, `${n} new friends are here!`) : t('มีเพื่อนใหม่มาแล้ว!', 'A new friend is here!')}
       </p>
       {hidden > 0 && (
@@ -341,7 +378,7 @@ function WelcomeCard({ messages, ...row }: { messages: ChatMessage[] } & Welcome
           {t(`ดูอีก ${hidden} คน`, `Show ${hidden} more`)}
         </button>
       )}
-      <ul className="divide-y divide-ink/5">
+      <ul className="mt-1 divide-y divide-line/70">
         {shown.map((m) => (
           <WelcomeRow key={m.id} message={m} {...row} />
         ))}
@@ -404,18 +441,36 @@ function WelcomeRow({ message, mine, people, me, isMine, onGreet }: { message: C
   )
 }
 
-/** Quiet room (no messages yet): a warm nudge to send the first hello, from the composer or join panel below. */
-function QuietStart({ joined }: { joined: boolean }) {
+/**
+ * The room's welcome card, right above its oldest line: the room's mochi, its name and tagline (room colour),
+ * so a short history doesn't leave a bare band under the top bar.
+ */
+function RoomIntro({ room }: { room: Room }) {
+  return (
+    <div className="zone mx-auto flex w-full max-w-sm flex-col items-center gap-2 px-5 pt-5 pb-4 text-center" style={toneVars(room.color)}>
+      <Avatar color={room.color} size={72} face="happy" />
+      {/* balanced lines: a narrow phone splits "ยินดีต้อนรับสู่ / ห้อง…" instead of leaving one word alone on the last line */}
+      <p className="font-display text-lg leading-snug font-semibold text-balance [overflow-wrap:anywhere] text-ink">
+        {t(`ยินดีต้อนรับสู่ห้อง${room.name}`, `Welcome to ${room.name}`)}
+      </p>
+      <p className="-mt-1 text-sm text-balance [overflow-wrap:anywhere] text-ink-soft">{room.tagline}</p>
+    </div>
+  )
+}
+
+/**
+ * Quiet room (no messages yet): a small mint card in the middle of the chat with the room's mochi and one line.
+ * The ready-made hellos stay in the composer's Ideas list, so a pick can be tweaked before it goes out.
+ */
+function QuietStart({ room, joined }: { room: Room; joined: boolean }) {
   const reduce = useReducedMotion()
   return (
-    <div className="card relative flex flex-col items-center overflow-hidden px-5 py-7 text-center">
-      <span aria-hidden className="absolute -top-10 -right-8 size-32 rounded-full bg-butter/40 blur-2xl" />
-      <span aria-hidden className="absolute -bottom-12 -left-10 size-32 rounded-full bg-mint/30 blur-2xl" />
+    <div className="zone mx-auto flex w-full max-w-sm flex-col items-center gap-3 px-5 pt-6 pb-5 text-center" style={toneVars('mint')}>
       <span className="relative inline-flex">
-        <Avatar color="butter" size={72} face="wink" />
+        <Avatar color={room.color} size={88} face="wink" />
         <motion.span
           aria-hidden
-          className="absolute -top-1 -right-3 flex size-9 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)]"
+          className="absolute -top-1 -right-3 flex size-9 items-center justify-center rounded-full bg-white text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)]"
           style={{ originX: 0.7, originY: 0.9 }}
           animate={reduce ? undefined : { rotate: [0, 18, -8, 18, 0] }}
           transition={{ duration: 1.2, repeat: 2, repeatDelay: 1.6 }}
@@ -423,12 +478,14 @@ function QuietStart({ joined }: { joined: boolean }) {
           <Hand size={18} strokeWidth={2.4} />
         </motion.span>
       </span>
-      <p className="relative mt-3 font-display text-xl leading-snug font-semibold text-ink">{t('ห้องยังเงียบๆ อยู่เลย', "It's quiet in here")}</p>
-      <p className="relative mt-1 max-w-xs text-sm [overflow-wrap:anywhere] text-ink-soft">
-        {joined
-          ? t('ทักทายเป็นคนแรกเลยไหม ใครแวะมาก็จะเจอคำทักของเรารอต้อนรับอยู่', 'Be the first to say hi. Whoever pops in next will find your hello waiting')
-          : t('เข้าห้องแล้วทักทายเป็นคนแรกเลยนะ ใครแวะมาก็จะเจอคำทักของเรา', 'Join and be the first to say hi. Whoever pops in next will see it')}
-      </p>
+      <div>
+        <p className="font-display text-xl leading-snug font-semibold text-ink">{t('ห้องยังเงียบๆ อยู่เลย', "It's quiet in here")}</p>
+        <p className="mt-1 text-sm [overflow-wrap:anywhere] text-ink-soft">
+          {joined
+            ? t('ทักเป็นคนแรกเลยไหม ใครแวะมาจะเจอคำทักของเรา', 'Be the first to say hi. The next person in will see it')
+            : t('เข้าห้องแล้วทักเป็นคนแรกเลยนะ ใครแวะมาจะเจอคำทักของเรา', 'Join and be the first to say hi. The next person in will see it')}
+        </p>
+      </div>
     </div>
   )
 }

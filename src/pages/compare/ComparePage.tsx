@@ -1,4 +1,5 @@
-import { Waves } from 'lucide-react'
+import { Users, Waves } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { Avatar, ButtonLink, PageHeader, Zone } from '@/components/ui'
 import { useCompare, useDataReady, useServerFeatures } from '@/data/hooks'
@@ -29,7 +30,7 @@ function Compare({ userId }: { userId: string }) {
   if (view.status === 'self') return <MyCard />
   if (view.status === 'missing' || !view.person) return <Missing />
   return (
-    <div className="pb-10">
+    <div>
       <PageHeader back={backTo()} title={t('เทียบคลื่น', 'Compare waves')} />
       <CompareResult view={view} person={view.person} />
     </div>
@@ -44,11 +45,11 @@ function MyCard() {
   const loaded = useDataReady()
   if (!on) return loaded ? <CardsSoon /> : <PageSkeleton label={t('กำลังเปิดบัตรคลื่น…', 'Opening your wave card…')} />
   return (
-    <div className="pb-10">
+    <div>
       <PageHeader back={backTo()} title={t('บัตรคลื่นของฉัน', 'My wave card')} />
       <Zone
         tone={tone}
-        icon={<Waves size={18} />}
+        icon={<Waves size={20} strokeWidth={2.4} />}
         title={t('นี่คือบัตรของเราเอง', 'This is your own card')}
         note={t('ส่งให้เพื่อน แล้วเพื่อนจะเห็นว่าคลื่นตรงกับเราแค่ไหน', "Send it to friends and they'll see how well your waves match")}
         className="mx-auto max-w-xl"
@@ -62,20 +63,11 @@ function MyCard() {
 /** Before the server can open a shared card's link for someone signed out: nothing to share yet. */
 function CardsSoon() {
   return (
-    <div className="pb-10">
+    <div>
       <PageHeader back={backTo()} title={t('บัตรคลื่นของฉัน', 'My wave card')} />
-      <Zone tone="cream" className="mx-auto max-w-xl">
-        <div className="flex flex-col items-center py-4 text-center">
-          <Avatar color="cream" face="happy" size={96} />
-          <h2 className="mt-3 font-display text-xl font-semibold text-ink">{t('บัตรคลื่นใกล้มาแล้ว', 'Wave cards are almost here')}</h2>
-          <p className="mt-1 max-w-sm text-[15px] text-ink-soft">
-            {t('อีกนิดเดียวก็แชร์บัตรให้เพื่อนกดมาเทียบคลื่นได้แล้ว ระหว่างนี้ไปดูเพื่อนที่คลื่นตรงกันก่อนนะ', "Soon you can share a card for friends to compare waves. Meanwhile, see who's on your wavelength")}
-          </p>
-          <ButtonLink to="/app/people" className="mt-5">
-            {t('ไปหาเพื่อนที่คลื่นตรงกัน', 'Find people on your wavelength')}
-          </ButtonLink>
-        </div>
-      </Zone>
+      <EmptyCard face="happy" title={t('บัตรคลื่นใกล้มาแล้ว', 'Wave cards are almost here')}>
+        {t('อีกนิดเดียวก็แชร์บัตรให้เพื่อนกดมาเทียบคลื่นได้แล้ว ระหว่างนี้ไปดูเพื่อนที่คลื่นตรงกันก่อนนะ', "Soon you can share a card for friends to compare waves. Meanwhile, see who's on your wavelength")}
+      </EmptyCard>
     </div>
   )
 }
@@ -83,23 +75,28 @@ function CardsSoon() {
 /** No such card (a typo, someone who left or can't be shown, or a block either way). */
 function Missing() {
   return (
-    <div className="pb-10">
+    <div>
       <PageHeader back={backTo()} title={t('เทียบคลื่น', 'Compare waves')} />
-      <Zone tone="cream" className="mx-auto max-w-xl">
-        <div className="flex flex-col items-center py-4 text-center">
-          <Avatar color="cream" face="sleepy" size={96} />
-          <h2 className="mt-3 font-display text-xl font-semibold text-ink">{t('ไม่เจอบัตรคลื่นใบนี้', "We couldn't find this wave card")}</h2>
-          <p className="mt-1 max-w-sm text-[15px] text-ink-soft">
-            {t(
-              'ลิงก์อาจไม่ครบ หรือเจ้าของบัตรไม่ได้เปิดให้เห็นแล้ว แต่ยังมีเพื่อนคลื่นเดียวกันรออยู่อีกเพียบนะ',
-              'The link may be cut off, or its owner no longer shows it. Plenty of people on your wavelength are still around, though',
-            )}
-          </p>
-          <ButtonLink to="/app/people" className="mt-5">
-            {t('ไปหาเพื่อนที่คลื่นตรงกัน', 'Find people on your wavelength')}
-          </ButtonLink>
-        </div>
-      </Zone>
+      <EmptyCard face="sleepy" title={t('ไม่เจอบัตรคลื่นใบนี้', "We couldn't find this wave card")}>
+        {t(
+          'ลิงก์อาจไม่ครบ หรือเจ้าของบัตรไม่ได้เปิดให้เห็นแล้ว แต่ยังมีเพื่อนคลื่นเดียวกันรออยู่อีกเพียบนะ',
+          'The link may be cut off, or its owner no longer shows it. Plenty of people on your wavelength are still around, though',
+        )}
+      </EmptyCard>
+    </div>
+  )
+}
+
+/** The page empty state (MASTER §7.10): a mochi, the title, one line and the one way on. */
+function EmptyCard({ face, title, children }: { face: 'happy' | 'sleepy'; title: string; children: ReactNode }) {
+  return (
+    <div className="card mx-auto flex max-w-xl flex-col items-center gap-3 px-6 py-8 text-center">
+      <Avatar color="cream" face={face} size={96} />
+      <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
+      <p className="max-w-xs text-ink-soft">{children}</p>
+      <ButtonLink to="/app/people" size="lg" block className="mt-1 sm:w-auto" icon={<Users size={20} aria-hidden />}>
+        {t('ไปหาเพื่อนที่คลื่นตรงกัน', 'Find people on your wavelength')}
+      </ButtonLink>
     </div>
   )
 }

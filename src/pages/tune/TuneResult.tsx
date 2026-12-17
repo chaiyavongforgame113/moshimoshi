@@ -9,6 +9,7 @@ import { dateLocale, t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import type { MatchResult, WaveAnswers } from '@/lib/types'
 import { agreement, answeredCount, currentRound, QUIZ_MIN_COMMON, sideIcon, type WaveAgreement, type WaveRound } from '@/lib/waveQuiz'
+import { Celebrate, toneVars } from '@/pages/post/bits'
 
 const DAY = 86_400_000
 
@@ -71,80 +72,93 @@ export function TuneResult({ round, now, fresh, onReplay }: { round: WaveRound; 
   const title = fresh ? t('คลื่นชัดขึ้นแล้ว!', 'Your wave just got clearer!') : t(`ตอบรอบที่ ${round.number} ครบแล้ว!`, `Round ${round.number}: all answered!`)
 
   return (
-    <Zone tone="lavender" icon={<Sparkles size={18} strokeWidth={2.4} />} title={t(`รอบที่ ${round.number}`, `Round ${round.number}`)} className="mt-4">
-      <div className="grid items-center gap-4 md:grid-cols-[minmax(0,15rem)_1fr] md:gap-6">
-        <div className="relative">
-          <View3D className="h-44 w-full sm:h-56" label={t('น้องโมชิกระโดดดีใจ', 'Little Mochi bouncing with joy')}>
+    <div className="mx-auto max-w-xl">
+      {/* Mochi on the page itself (a zone card would hide the 3D): the line above it, confetti only right after playing */}
+      <div className="flex flex-col items-center">
+        <motion.p
+          initial={reduce ? false : { opacity: 0, y: 8, scale: 0.9 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ ...spring.bouncy, delay: 0.2 }}
+          aria-hidden
+          className="relative rounded-[1.25rem] bg-white px-4 py-2 font-display text-base leading-snug font-semibold text-ink shadow-[var(--shadow-clay)] ring-1 ring-line/70"
+        >
+          {fresh ? t('เย้! จูนเสร็จแล้ว~', 'Yay, all tuned in~') : t('เจอกันรอบหน้านะ~', 'See you next round~')}
+          <span className="absolute -bottom-1.5 left-1/2 size-3.5 -translate-x-1/2 rotate-45 rounded-[3px] bg-white" />
+        </motion.p>
+        <div className="relative mt-2 w-full">
+          <View3D className="mx-auto h-36 w-full max-w-xs sm:h-44" label={t('น้องโมชิกระโดดดีใจ', 'Little Mochi bouncing with joy')}>
             <MochiStage color="lavender" expression="happy" zoom={1.05} />
           </View3D>
-          <motion.p
-            initial={reduce ? false : { opacity: 0, y: 8, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ ...spring.bouncy, delay: 0.2 }}
-            aria-hidden
-            className="absolute top-1 left-1 max-w-[75%] rounded-3xl rounded-bl-md bg-white px-3.5 py-2 font-display text-sm leading-snug font-semibold text-ink shadow-[var(--shadow-soft)]"
-          >
-            {fresh ? t('เย้! จูนเสร็จแล้ว~', 'Yay, all tuned in~') : t('เจอกันรอบหน้านะ~', 'See you next round~')}
-          </motion.p>
+          {fresh && <Celebrate at="top-1/2 left-1/2" />}
         </div>
+      </div>
 
-        <div className="min-w-0">
-          <h2 ref={heading} tabIndex={-1} className="font-display text-2xl leading-tight font-semibold text-ink focus:outline-none sm:text-3xl">
+      <Zone tone="lavender" icon={<Sparkles size={20} strokeWidth={2.4} />} title={t(`รอบที่ ${round.number}`, `Round ${round.number}`)} className="mt-3">
+        <div className="text-center">
+          <h2 ref={heading} tabIndex={-1} className="font-display text-2xl leading-snug font-semibold text-ink focus:outline-none sm:text-3xl">
             {title}
           </h2>
-          <p className="mt-1 text-ink-soft">
+          <p className="mx-auto mt-1 max-w-md text-[15px] text-ink-soft">
             {t('โมชิเอาคำตอบไปเทียบกับเพื่อนๆ แล้ว คนที่เลือกเหมือนเราจะขยับเข้ามาใกล้ขึ้น', 'Mochi compared your picks with everyone. People who chose like you move a little closer')}
           </p>
+        </div>
 
-          {best && user ? (
-            <Link
-              to={`/app/people/${user.id}`}
-              className="group mt-4 flex items-center gap-3 rounded-3xl bg-white p-3 shadow-[var(--shadow-soft)] ring-1 ring-line transition-colors hover:bg-cream"
-            >
-              <Avatar color={user.color} size={52} face="happy" online={user.isOnline} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold text-ink-soft">{t('จูนตรงกับเรามากที่สุด', 'Tuned in closest to you')}</span>
-                <span className="block truncate font-display text-lg font-semibold text-ink">{user.name}</span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-display text-sm font-semibold text-ink">
-                    {t('จูนตรงกัน ', 'Same pick on ')}
-                    <span className="tabular-nums">
-                      {best.fit.same}/{best.fit.common}
-                    </span>
-                    {t(' ข้อ', '')}
-                  </span>
-                  <SignalMeter level={best.match.level} size="xs" short />
-                </span>
-                <span aria-hidden className="mt-1 block truncate text-base leading-none">
-                  {best.fit.agreed.map(({ question, choice }) => sideIcon(question.id, choice)).join(' ')}
-                </span>
+        {best && user ? (
+          <Link
+            to={`/app/people/${user.id}`}
+            className="group tile mt-4 flex items-center gap-3 p-3.5 transition-[scale] duration-150 ease-squish active:scale-[0.98]"
+          >
+            <Avatar color={user.color} size={52} face="happy" online={user.isOnline} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-semibold text-ink-soft">{t('จูนตรงกับเรามากที่สุด', 'Tuned in closest to you')}</span>
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+                <span className="max-w-full min-w-0 truncate font-display text-[1.0625rem] leading-snug font-semibold text-ink group-hover:underline">{user.name}</span>
+                <SignalMeter level={best.match.level} size="xs" short className="shrink-0" />
               </span>
-              <ChevronRight size={20} strokeWidth={2.4} aria-hidden className="shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          ) : (
-            <p className="mt-4 rounded-3xl bg-white/80 p-4 text-ink-soft">
+              {/* gap-1: a flex item drops its edge spaces, which glued "จูนตรงกัน6/8ข้อ" together */}
+              <span className="mt-1 inline-flex h-7 items-center gap-1 rounded-full bg-white px-2.5 font-display text-xs font-semibold text-ink shadow-[0_1px_0_var(--color-line)]">
+                {t('จูนตรงกัน ', 'Same pick on ')}
+                <span className="tabular-nums">
+                  {best.fit.same}/{best.fit.common}
+                </span>
+                {t(' ข้อ', '')}
+              </span>
+              <span aria-hidden className="mt-1.5 block truncate text-base leading-none">
+                {best.fit.agreed.map(({ question, choice }) => sideIcon(question.id, choice)).join(' ')}
+              </span>
+            </span>
+            <ChevronRight size={20} strokeWidth={2.4} aria-hidden className="shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        ) : (
+          <p className="tile mt-4 flex items-center gap-3 p-3.5 text-sm text-ink-soft">
+            <span aria-hidden className="zone-icon" style={toneVars('pink')}>
+              <Users size={20} strokeWidth={2.4} />
+            </span>
+            <span className="min-w-0 flex-1">
               {t(
                 'พอเพื่อนๆ ที่คลื่นตรงกันมาเล่นรอบนี้ด้วย โมชิจะบอกว่าใครจูนตรงกับเราที่สุดนะ',
                 "Once people on your wavelength play this round too, Mochi will show who's tuned in closest",
               )}
-            </p>
-          )}
-
-          <p className="mt-4 flex items-start gap-2 text-sm text-ink-soft">
-            <CalendarHeart size={18} strokeWidth={2.2} aria-hidden className="mt-0.5 shrink-0" />
-            <span className="min-w-0">{nextRoundText(round.endsAt, now, mine)}</span>
+            </span>
           </p>
+        )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <ButtonLink to="/app/people" size="lg" className="w-full sm:w-auto" icon={<Users size={20} aria-hidden />}>
-              {t('ดูคนคลื่นเดียวกัน', 'See my people')}
-            </ButtonLink>
-            <Button variant="ghost" onClick={onReplay} className="w-full sm:w-auto" icon={<RotateCcw size={18} strokeWidth={2.4} aria-hidden />}>
-              {t('ตอบใหม่', 'Change my picks')}
-            </Button>
-          </div>
+        <p className="mt-3 flex items-center gap-3 px-1 text-sm text-ink-soft">
+          <span aria-hidden className="zone-icon size-9 rounded-[0.875rem]" style={toneVars('butter')}>
+            <CalendarHeart size={18} strokeWidth={2.4} />
+          </span>
+          <span className="min-w-0 flex-1">{nextRoundText(round.endsAt, now, mine)}</span>
+        </p>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <ButtonLink to="/app/people" size="lg" block icon={<Users size={20} aria-hidden />}>
+            {t('ดูคนคลื่นเดียวกัน', 'See my people')}
+          </ButtonLink>
+          <Button variant="ghost" size="lg" block onClick={onReplay} icon={<RotateCcw size={18} strokeWidth={2.4} aria-hidden />}>
+            {t('ตอบใหม่', 'Change my picks')}
+          </Button>
         </div>
-      </div>
-    </Zone>
+      </Zone>
+    </div>
   )
 }

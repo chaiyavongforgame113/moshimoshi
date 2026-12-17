@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useAuth } from '@/lib/auth'
 import { MOCHI } from '@/lib/colors'
 import { t } from '@/lib/i18n'
@@ -19,14 +19,19 @@ export function useTryCta(): { to: string; label: string } {
   const { status } = useAuth()
   if (status === 'demo') return { to: '/app', label: t('ลองเล่นก่อน', 'Try it first') }
   if (status === 'signedIn') return { to: '/app', label: t('ไปที่แอป', 'Go to the app') }
-  return { to: '/login?next=%2Fapp', label: t('มีบัญชีแล้ว? เข้าเลย', 'Have an account? Sign in') }
+  // short enough to share a two-button row with "เริ่มเลย" on a 320px phone
+  return { to: '/login?next=%2Fapp', label: t('เข้าสู่ระบบ', 'Sign in') }
 }
 
-/** Small pill label above section titles. */
-export function Eyebrow({ icon, children, tone = 'bg-butter/70' }: { icon?: ReactNode; children: ReactNode; tone?: string }) {
+/** A tone's glossy icon bubble (MASTER §7.2) outside a Zone. */
+export const toneVars = (c: MochiColor) =>
+  ({ '--zone': MOCHI[c].base, '--zone-ink': MOCHI[c].ink, '--zone-shade': MOCHI[c].shade, '--zone-light': MOCHI[c].light }) as CSSProperties
+
+/** Small white pill label above section titles, with the section's tone in a round icon bubble. */
+export function Eyebrow({ icon, children, tone = 'butter' }: { icon?: ReactNode; children: ReactNode; tone?: MochiColor }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-white/85 py-1.5 pr-4 pl-1.5 font-display text-sm font-semibold text-ink shadow-[var(--shadow-soft)]">
-      <span className={`inline-flex size-7 items-center justify-center rounded-full ${tone}`} aria-hidden>
+    <span className="inline-flex h-10 items-center gap-2 rounded-full bg-white py-1.5 pr-4 pl-1.5 font-display text-sm font-semibold text-ink shadow-[var(--shadow-clay)] ring-1 ring-line/70">
+      <span className="zone-icon size-7 rounded-full" style={toneVars(tone)} aria-hidden>
         {icon}
       </span>
       {children}
@@ -48,7 +53,7 @@ export function SectionIntro({
   id?: string
   eyebrow: string
   icon?: ReactNode
-  tone?: string
+  tone?: MochiColor
   title: string
   children?: ReactNode
   center?: boolean
@@ -60,7 +65,8 @@ export function SectionIntro({
       initial="hidden"
       whileInView="show"
       viewport={{ once: true, margin: '-60px' }}
-      className={`${center ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl'} ${className}`}
+      // phones: always centred, so every section starts on the page's middle line
+      className={`${center ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl max-md:mx-auto max-md:text-center'} ${className}`}
     >
       <motion.div variants={fadeUp}>
         <Eyebrow icon={icon} tone={tone}>
@@ -71,10 +77,10 @@ export function SectionIntro({
         inherit
         id={id}
         text={title}
-        className="mt-4 font-display text-[2.15rem] leading-[1.35] font-bold tracking-tight sm:text-5xl lg:text-[3.6rem] lg:leading-[1.25]"
+        className="mt-3 font-display text-[1.875rem] leading-[1.35] font-bold tracking-tight min-[400px]:text-[2.125rem] sm:mt-4 sm:text-5xl lg:text-[3.6rem] lg:leading-[1.25]"
       />
       {children && (
-        <motion.p variants={fadeUp} className="mt-3 text-base text-ink-soft sm:text-lg">
+        <motion.p variants={fadeUp} className="mt-2 text-base text-pretty text-ink-soft sm:mt-3 sm:text-lg">
           {children}
         </motion.p>
       )}
@@ -88,7 +94,7 @@ export function Tape({ color = 'butter', className = '' }: { color?: MochiColor;
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute z-20 h-6 w-20 rounded-[3px] opacity-90 shadow-[0_2px_4px_rgb(59_38_34/0.08)] ${className}`}
+      className={`pointer-events-none absolute z-20 h-6 w-20 rounded-[3px] shadow-[0_2px_4px_rgb(59_38_34/0.08)] ${className}`}
       style={{ background: `repeating-linear-gradient(-45deg, ${p.light} 0 7px, ${p.base} 7px 14px)` }}
     />
   )

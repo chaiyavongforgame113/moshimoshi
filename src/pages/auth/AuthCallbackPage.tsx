@@ -1,12 +1,12 @@
 import type { EmailOtpType } from '@supabase/supabase-js'
-import { RotateCcw } from 'lucide-react'
+import { House, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { ButtonLink } from '@/components/ui'
 import { clearNext, pathAfterSignIn, peekNext } from '@/lib/auth'
 import { t } from '@/lib/i18n'
 import { db, isLive } from '@/lib/supabase'
-import { AuthShell } from './AuthShell'
+import { AuthShell, LoadingDots } from './AuthShell'
 import { authErrorText } from './errors'
 
 let handling: { href: string; result: Promise<string> } | null = null
@@ -77,15 +77,15 @@ export default function AuthCallbackPage() {
     return (
       <AuthShell face="sleepy" color="sky" bubble={t('ประตูติดนิดนึง', "The door's a bit stuck")}>
         <div className="text-center">
-          <h1 className="font-display text-[1.6rem] font-semibold text-ink">{t('เข้าไม่สำเร็จ', "Couldn't sign you in")}</h1>
-          <p className="mx-auto mt-2 max-w-xs text-ink-soft" role="alert">
+          <h1 className="font-display text-[1.625rem] leading-snug font-bold text-ink">{t('เข้าไม่สำเร็จ', "Couldn't sign you in")}</h1>
+          <p className="tile mt-3 px-4 py-3 text-[15px] leading-relaxed text-ink" role="alert">
             {error}
           </p>
-          <div className="mt-6 flex flex-col gap-2">
+          <div className="mt-5 flex flex-col gap-2.5">
             <ButtonLink to="/login" replace size="lg" block icon={<RotateCcw size={18} aria-hidden />}>
               {t('ลองเข้าอีกครั้ง', 'Try signing in again')}
             </ButtonLink>
-            <ButtonLink to="/" replace variant="ghost" block>
+            <ButtonLink to="/" replace variant="secondary" block icon={<House size={18} aria-hidden />}>
               {t('กลับหน้าแรก', 'Back to home')}
             </ButtonLink>
           </div>
@@ -97,12 +97,12 @@ export default function AuthCallbackPage() {
   return (
     <AuthShell face="talk" color="mint" bubble={t('แป๊บนึงนะ', 'One sec!')}>
       <div className="flex flex-col items-center py-2 text-center" role="status">
-        <h1 className="font-display text-[1.6rem] font-semibold text-ink">{t('กำลังเปิดประตูให้…', 'Opening the door for you…')}</h1>
-        <p className="mt-1 text-ink-soft">{t('เช็กว่าเป็นเธอจริงๆ แล้วจะพาเข้าบ้านโมชิเลย', "Making sure it's really you, then we'll head into Mochi's place")}</p>
-        <span className="mt-5 flex gap-2" aria-hidden>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="size-3 animate-bounce rounded-full bg-coral" style={{ animationDelay: `${i * 0.15}s` }} />
-          ))}
+        <h1 className="font-display text-[1.625rem] leading-snug font-bold text-ink">{t('กำลังเปิดประตูให้…', 'Opening the door for you…')}</h1>
+        <p className="mt-1 max-w-[19rem] text-[15px] leading-relaxed text-ink-soft">
+          {t('เช็กว่าเป็นเธอจริงๆ แล้วจะพาเข้าบ้านโมชิเลย', "Making sure it's really you, then we'll head into Mochi's place")}
+        </p>
+        <span className="tile mt-5 flex w-full justify-center px-4 pt-5 pb-3">
+          <LoadingDots />
         </span>
       </div>
     </AuthShell>

@@ -42,8 +42,9 @@ const STORIES: Story[] = [
     face: 'wink',
     roomId: 'game-night',
     level: 5,
+    // \u2060 (word joiner): never "คลื่นเดีย" / "วกันเป๊ะ"; \u00A0 keeps the game's name on one line
     text: L(
-      'นึกว่าจะไม่มีใครชอบ Hollow Knight เหมือนเรา สุดท้ายเจอคนคลื่นเดียวกันเป๊ะ ตอนนี้เล่นด้วยกันแทบทุกคืน',
+      'นึกว่าจะไม่มีใครชอบ Hollow\u00A0Knight เหมือนเรา สุดท้ายเจอคนคลื่นเดีย\u2060วกันเป๊ะ ตอนนี้เล่นด้วยกันแทบทุกคืน',
       'I figured no one loved Hollow Knight like I do. Then I found someone totally on my wavelength. Now we play almost every night.',
     ),
     rotate: 1.6,
@@ -80,7 +81,7 @@ function StoryCard({ story }: { story: Story }) {
   return (
     <TiltCard rotate={story.rotate} className="h-full">
       <figure
-        className="relative flex h-full flex-col rounded-[1.75rem] border border-white p-5 shadow-[var(--shadow-soft)]"
+        className="relative flex h-full flex-col rounded-[1.75rem] p-4 shadow-[var(--shadow-clay)] sm:p-5"
         style={{
           backgroundColor: p.light,
           // dotted notebook paper
@@ -89,22 +90,23 @@ function StoryCard({ story }: { story: Story }) {
         }}
       >
         <div className="flex items-start justify-between gap-2">
-          <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-white/80" aria-hidden>
+          <span className="inline-flex size-10 items-center justify-center rounded-full bg-white" aria-hidden>
             <Quote size={18} strokeWidth={2.6} style={{ color: p.ink }} />
           </span>
           <Chip size="sm" color="cream">
             {t('ตัวอย่าง', 'Example')}
           </Chip>
         </div>
-        <blockquote className="mt-3 flex-1 font-display text-[1.06rem] leading-[1.8] text-ink">{story.text}</blockquote>
-        <figcaption className="mt-4 flex items-center gap-3 rounded-2xl bg-white/85 p-2.5">
+        <blockquote className="mt-3 flex-1 font-display text-[1.0625rem] leading-[1.75] text-ink">{story.text}</blockquote>
+        <figcaption className="mt-4 flex items-center gap-3 rounded-[1.25rem] bg-white p-2.5">
           <Avatar color={story.color} size={40} face={story.face} />
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="block font-display font-semibold">{story.name}</span>
+            <span className="block font-display text-[1.0625rem] font-semibold">{story.name}</span>
             {room && (
-              <span className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-soft">
-                <RoomIcon room={room} size={18} />
-                <span className="truncate">{room.name}</span>
+              // a long room name ("แลกภาษา ไทย ⇄ 日本語") wraps to a second line instead of being cut at 320
+              <span className="mt-0.5 flex items-start gap-1.5 text-xs text-ink-soft">
+                <RoomIcon room={room} size={18} className="mt-0.5" />
+                <span className="line-clamp-2 min-w-0 [word-break:keep-all]">{room.name}</span>
               </span>
             )}
           </span>
@@ -156,13 +158,13 @@ export function Stories() {
   const ref = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   return (
-    <section ref={ref} id="stories" aria-labelledby="stories-title" className="relative scroll-mt-24 py-20 outline-none lg:py-28">
+    <section ref={ref} id="stories" aria-labelledby="stories-title" className="relative scroll-mt-24 py-8 outline-none sm:py-16 lg:py-28">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionIntro
           id="stories-title"
           eyebrow={t('เรื่องจากวง', 'From the circle')}
           icon={<Quote size={14} />}
-          tone="bg-sky/60"
+          tone="sky"
           title={t('เรื่องเล็กๆ ที่เริ่มจาก “โมชิโมชิ”', 'Little stories that began with “moshi\u00A0moshi”')}
         >
           {t(
@@ -172,7 +174,7 @@ export function Stories() {
         </SectionIntro>
       </div>
       {/* phones: one story under another; wider: two columns. Only ever scrolls top to bottom */}
-      <ul className="mx-auto mt-8 grid max-w-xl gap-5 px-4 sm:px-6 md:max-w-4xl md:grid-cols-2 md:gap-6 lg:mt-10 lg:max-w-5xl lg:gap-8">
+      <ul className="mx-auto mt-6 grid max-w-xl gap-4 px-4 sm:mt-8 sm:px-6 md:max-w-4xl md:grid-cols-2 md:gap-6 lg:mt-10 lg:max-w-5xl lg:gap-8">
         {STORIES.map((s, i) => (
           <StoryItem key={s.name} story={s} i={i} progress={scrollYProgress} drift={desktop && !reduce} reduce={!!reduce} />
         ))}

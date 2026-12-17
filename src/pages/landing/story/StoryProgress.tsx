@@ -69,7 +69,7 @@ export function CordProgress({
                 className="group relative flex size-11 items-center justify-center rounded-full"
               >
                 <motion.span
-                  className="flex items-center justify-center rounded-full border-2 border-white shadow-[var(--shadow-soft)] ring-1 ring-ink/15"
+                  className="flex items-center justify-center rounded-full border-2 border-white shadow-[var(--shadow-clay)] ring-1 ring-ink/15"
                   animate={{ width: on ? 34 : 16, height: on ? 34 : 16, backgroundColor: passed ? MOCHI[c.color].base : '#FFFFFF' }}
                   transition={spring.bouncy}
                 >

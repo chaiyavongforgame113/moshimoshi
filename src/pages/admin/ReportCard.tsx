@@ -1,4 +1,5 @@
-import { CheckCheck, CircleSlash, DoorOpen, Flag, ImageOff, MessageCircle, PauseCircle, PlayCircle, Trash2, UserRound } from 'lucide-react'
+import { motion } from 'motion/react'
+import { AlertTriangle, CheckCheck, CircleSlash, DoorOpen, Flag, ImageOff, MessageCircle, PauseCircle, PlayCircle, Trash2, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar, Button } from '@/components/ui'
@@ -7,6 +8,7 @@ import { imageFromPath, useChatImage } from '@/data/chatImages'
 import { lastActiveLabel, messageTime, minutesAgo } from '@/data/live/time'
 import { dateLocale, known, t } from '@/lib/i18n'
 import { roomInLang } from '@/lib/i18n/catalog'
+import { spring } from '@/lib/motion'
 import type { Room } from '@/lib/types'
 import type { AdminReport, Closing } from './api'
 
@@ -54,6 +56,10 @@ export interface CardActions {
   onDeleteMessage: (r: AdminReport) => void
 }
 
+// footer buttons: equal halves from 375px; narrower phones give every button (both rows alike) a whole row,
+// since the longest labels (~150px) don't fit a half there
+const half = 'flex-1 max-[374px]:basis-full'
+
 export function ReportCard({ report, busy, ...act }: { report: AdminReport; busy: ReadonlySet<string> } & CardActions) {
   const { target, reporter, message } = report
   const open = report.status === 'open'
@@ -66,92 +72,110 @@ export function ReportCard({ report, busy, ...act }: { report: AdminReport; busy
   const { src: leftoverSrc } = useChatImage(leftover ? imageFromPath(leftover) : undefined)
   const fileLeft = !!leftover && !!leftoverSrc
   const deleteKey = fileLeft ? `file:${leftover}` : `msg:${message?.roomMessageId ?? message?.chatMessageId}`
+  const tools = canDelete || fileLeft || !!target
+  const closedBy = [report.resolverName, report.resolvedAt && ago(report.resolvedAt)].filter(Boolean).join(' · ')
 
   return (
-    <article className="card flex h-full flex-col gap-3.5 rounded-3xl p-4 sm:p-5" aria-label={t(`รายงาน: ${report.reason}`, `Report: ${reasonLabel(report.reason)}`)}>
-      <header className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-pink/45 px-3 py-1 text-sm font-semibold text-ink">
-          <Flag size={14} aria-hidden className="shrink-0" />
-          <span className="truncate">{reasonLabel(report.reason)}</span>
-        </span>
-        {!open && <StatusBadge status={report.status} />}
-        <time dateTime={report.createdAt} title={fullDate(report.createdAt)} className="ml-auto text-xs text-ink-faint">
-          {ago(report.createdAt)}
-        </time>
-      </header>
-
-      {report.details && <p className="text-[15px] leading-relaxed whitespace-pre-line text-ink">{report.details}</p>}
-
-      <Context report={report} fileLeft={fileLeft} />
-
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-        {target ? (
-          <div className="flex min-w-0 items-center gap-3">
-            <Avatar color={target.color} size={44} face={suspended ? 'sleepy' : 'smile'} />
-            <div className="min-w-0">
-              <p className="text-xs text-ink-faint">{t('คนที่ถูกรายงาน', 'Reported person')}</p>
-              <Link to={`/app/people/${target.id}`} className="block truncate font-display font-semibold text-ink underline-offset-4 hover:underline">
-                {target.name}
-              </Link>
-              <p className={`text-xs ${target.priorReports >= 2 ? 'font-semibold text-coral-deep' : 'text-ink-soft'}`}>
-                {priorText(target.priorReports)}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <p className="flex items-center gap-2 text-sm text-ink-soft">
-            <UserRound size={16} aria-hidden />
-            {t('บัญชีนี้ถูกลบไปแล้ว', 'This account has been deleted')}
-          </p>
-        )}
-        <p className="flex min-w-0 items-center gap-2 text-xs text-ink-soft sm:justify-end">
+    <article className="card flex h-full flex-col gap-3 p-4 sm:p-5" aria-label={t(`รายงาน: ${report.reason}`, `Report: ${reasonLabel(report.reason)}`)}>
+      <header className="space-y-1.5">
+        {/* the reason gets the whole row and wraps rather than cut; 1rem radius keeps a 2-line pill soft */}
+        <p className="flex min-h-8 w-fit max-w-full items-center gap-1.5 rounded-[1rem] bg-pink-light py-1 pr-3 pl-1 text-sm font-semibold text-ink">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-pink" aria-hidden>
+            <Flag size={13} strokeWidth={2.6} />
+          </span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{reasonLabel(report.reason)}</span>
+        </p>
+        <p className="flex min-w-0 items-center gap-2 text-xs text-ink-soft">
           {reporter ? <Avatar color={reporter.color} size={24} face="smile" /> : null}
           <span className="truncate">
             {t(`รายงานโดย ${reporter?.name ?? 'บัญชีที่ลบไปแล้ว'}`, `Reported by ${reporter?.name ?? 'a deleted account'}`)}
           </span>
+          <time dateTime={report.createdAt} title={fullDate(report.createdAt)} className="ml-auto shrink-0">
+            {ago(report.createdAt)}
+          </time>
         </p>
-      </div>
+      </header>
+
+      {report.details && <p className="leading-relaxed whitespace-pre-line text-ink [overflow-wrap:anywhere]">{report.details}</p>}
+
+      <Context report={report} fileLeft={fileLeft} />
+
+      {target ? (
+        <div className="flex min-w-0 items-center gap-3">
+          <Avatar color={target.color} size={48} face={suspended ? 'sleepy' : 'smile'} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-ink-soft">{t('คนที่ถูกรายงาน', 'Reported person')}</p>
+            <Link
+              to={`/app/people/${target.id}`}
+              className="relative block truncate font-display text-[1.0625rem] leading-snug font-semibold text-ink underline-offset-4 after:absolute after:inset-x-0 after:-inset-y-[11px] hover:underline"
+            >
+              {target.name}
+            </Link>
+            {target.priorReports >= 2 ? (
+              <p className="mt-1 inline-flex items-start gap-1.5 rounded-[0.75rem] bg-peach-light px-2 py-0.5 text-xs font-semibold text-ink">
+                <AlertTriangle size={14} strokeWidth={2.6} aria-hidden className="mt-[3px] shrink-0 text-coral-deep" />
+                {priorText(target.priorReports)}
+              </p>
+            ) : (
+              <p className="text-xs text-ink-soft">{priorText(target.priorReports)}</p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="flex items-center gap-2 text-sm text-ink-soft">
+          <UserRound size={16} aria-hidden />
+          {t('บัญชีนี้ถูกลบไปแล้ว', 'This account has been deleted')}
+        </p>
+      )}
 
       {suspended && target?.suspendedUntil && (
-        <p className="rounded-2xl bg-lavender/25 px-3 py-2 text-sm text-ink">
-          <PauseCircle size={15} aria-hidden className="mr-1.5 inline -translate-y-px" />
+        <p className="flex items-center gap-2 rounded-[1.25rem] bg-lavender-light px-3.5 py-2.5 text-sm text-ink">
+          <PauseCircle size={16} aria-hidden className="shrink-0" />
           {t(`พักบัญชีอยู่ถึง ${stamp(Date.parse(target.suspendedUntil))}`, `Suspended until ${stamp(Date.parse(target.suspendedUntil))}`)}
         </p>
       )}
 
-      {!open && (report.note || report.resolvedAt) && (
-        <p className="rounded-2xl bg-cream-2 px-3 py-2 text-sm text-ink-soft">
-          {report.note ? <span className="text-ink">{report.note}</span> : t('ไม่มีบันทึก', 'No note')}
-          <span className="text-ink-faint">
-            {report.resolverName && ` · ${report.resolverName}`}
-            {report.resolvedAt && ` · ${ago(report.resolvedAt)}`}
-          </span>
-        </p>
+      {!open && (
+        <div className="tile px-3.5 py-3 text-sm">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <StatusBadge status={report.status} />
+            {closedBy && <span className="text-xs text-ink-soft">{closedBy}</span>}
+          </div>
+          {(report.note || report.resolvedAt) && (
+            <p className="mt-1.5 [overflow-wrap:anywhere]">{report.note ? <span className="text-ink">{report.note}</span> : <span className="text-ink-soft">{t('ไม่มีบันทึก', 'No note')}</span>}</p>
+          )}
+        </div>
       )}
 
-      <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-3.5">
-        {(canDelete || fileLeft) && <DeleteMessage photo={!!message?.image} busy={busy.has(deleteKey)} onConfirm={() => act.onDeleteMessage(report)} />}
-        {target &&
-          (suspended ? (
-            <Button size="sm" variant="secondary" icon={<PlayCircle size={16} aria-hidden />} disabled={userBusy} onClick={() => act.onUnsuspend(report)}>
-              {t('ปลดพัก', 'Lift suspension')}
-            </Button>
-          ) : (
-            <Button size="sm" variant="secondary" icon={<PauseCircle size={16} aria-hidden />} disabled={userBusy} onClick={() => act.onSuspend(report)}>
-              {t('พักบัญชี', 'Suspend')}
-            </Button>
-          ))}
-        {open && (
-          <div className="ml-auto flex flex-wrap gap-2">
-            <Button size="sm" variant="ghost" icon={<CircleSlash size={16} aria-hidden />} disabled={reportBusy} onClick={() => act.onResolve(report, 'dismissed')}>
-              {t('ไม่ผิดกติกา', 'No violation')}
-            </Button>
-            <Button size="sm" variant="dark" icon={<CheckCheck size={16} aria-hidden />} disabled={reportBusy} onClick={() => act.onResolve(report, 'resolved')}>
-              {t('เคลียร์แล้ว', 'Resolve')}
-            </Button>
-          </div>
-        )}
-      </div>
+      {(tools || open) && (
+        <div className="mt-auto space-y-2 border-t border-line/70 pt-3">
+          {tools && (
+            <div className="flex flex-wrap gap-2">
+              {(canDelete || fileLeft) && <DeleteMessage photo={!!message?.image} busy={busy.has(deleteKey)} onConfirm={() => act.onDeleteMessage(report)} />}
+              {target &&
+                (suspended ? (
+                  <Button size="sm" variant="soft" className={half} icon={<PlayCircle size={16} aria-hidden className="text-success" />} disabled={userBusy} onClick={() => act.onUnsuspend(report)}>
+                    {t('ปลดพัก', 'Unsuspend')}
+                  </Button>
+                ) : (
+                  <Button size="sm" variant="soft" className={half} icon={<PauseCircle size={16} aria-hidden className="text-danger" />} disabled={userBusy} onClick={() => act.onSuspend(report)}>
+                    {t('พักบัญชี', 'Suspend')}
+                  </Button>
+                ))}
+            </div>
+          )}
+          {open && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" className={half} icon={<CircleSlash size={18} aria-hidden />} disabled={reportBusy} onClick={() => act.onResolve(report, 'dismissed')}>
+                {t('ไม่ผิดกติกา', 'No violation')}
+              </Button>
+              <Button className={half} icon={<CheckCheck size={18} aria-hidden />} disabled={reportBusy} onClick={() => act.onResolve(report, 'resolved')}>
+                {t('เคลียร์แล้ว', 'Resolve')}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </article>
   )
 }
@@ -164,21 +188,21 @@ function Context({ report, fileLeft }: { report: AdminReport; fileLeft: boolean 
   const m = report.message
   if (!m) {
     return (
-      <p className="flex items-center gap-1.5 text-sm text-ink-soft">
-        <UserRound size={15} aria-hidden />
+      <p className="tile flex items-center gap-2 px-3.5 py-3 text-sm text-ink-soft">
+        <UserRound size={16} aria-hidden className="shrink-0" />
         {t('รายงานจากหน้าโปรไฟล์', 'Reported from their profile')}
       </p>
     )
   }
   return (
-    <figure className="rounded-2xl border-l-4 border-peach bg-cream-2/80 px-3.5 py-2.5">
-      <figcaption className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-soft">
+    <figure className="tile px-3.5 py-3">
+      <figcaption className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-soft">
         {m.kind === 'room' ? <DoorOpen size={14} aria-hidden /> : <MessageCircle size={14} aria-hidden />}
         {m.kind === 'room' ? (
           <>
             {t('ข้อความในห้อง', 'Message in room')}
             {m.roomId ? (
-              <Link to={`/app/rooms/${m.roomId}`} className="font-semibold text-ink underline-offset-4 hover:underline">
+              <Link to={`/app/rooms/${m.roomId}`} className="relative font-semibold text-ink underline underline-offset-4 after:absolute after:-inset-x-1 after:-inset-y-3">
                 {roomName(m.roomId, m.context)}
               </Link>
             ) : (
@@ -196,13 +220,13 @@ function Context({ report, fileLeft }: { report: AdminReport; fileLeft: boolean 
           {m.removedBy === 'author' && <p className="mt-1.5 text-xs font-semibold text-ink-soft">{t('เจ้าของลบข้อความนี้ไปแล้ว', 'Deleted by its author')}</p>}
         </>
       ) : m.removedBy ? (
-        <div className="mt-1 text-sm">
-          {m.body && !m.image && <s className="whitespace-pre-line text-ink-faint">{m.body}</s>}
+        <div className="mt-1.5 text-sm">
+          {m.body && !m.image && <s className="whitespace-pre-line text-ink-faint [overflow-wrap:anywhere]">{m.body}</s>}
           <p className="text-xs font-semibold text-ink-soft">{m.removedBy === 'staff' ? t('ทีมงานลบข้อความนี้แล้ว', 'Removed by staff') : t('เจ้าของลบข้อความนี้ไปแล้ว', 'Deleted by its author')}</p>
           {fileLeft && <p className="text-xs text-ink-soft">{t('แต่ไฟล์รูปยังค้างอยู่ในระบบ', 'Its photo file is still stored')}</p>}
         </div>
       ) : (
-        <blockquote className="mt-1 text-[15px] whitespace-pre-line text-ink">{m.body}</blockquote>
+        <blockquote className="mt-1.5 leading-relaxed whitespace-pre-line text-ink [overflow-wrap:anywhere]">{m.body}</blockquote>
       )}
     </figure>
   )
@@ -214,7 +238,7 @@ function ReportedPhoto({ path }: { path: string }) {
   const { src, failed } = useChatImage(image)
   if (!image) return null
   return (
-    <div className="mt-2 flex max-h-72 items-center justify-center overflow-hidden rounded-2xl bg-white">
+    <div className="mt-2 flex max-h-72 items-center justify-center overflow-hidden rounded-xl bg-white">
       {src && !failed ? (
         <img src={src} alt={t('รูปที่ถูกรายงาน', 'The reported photo')} className="max-h-72 w-auto max-w-full object-contain" />
       ) : (
@@ -258,14 +282,17 @@ function DeleteMessage({ photo, busy, onConfirm }: { photo: boolean; busy: boole
 
   if (!asking) {
     return (
-      <Button ref={askRef} size="sm" variant="soft" icon={<Trash2 size={16} aria-hidden />} disabled={busy} onClick={() => setAsking(true)}>
+      <Button ref={askRef} size="sm" variant="soft" className={half} icon={<Trash2 size={16} aria-hidden className="text-danger" />} disabled={busy} onClick={() => setAsking(true)}>
         {photo ? t('ลบรูป', 'Delete photo') : t('ลบข้อความ', 'Delete message')}
       </Button>
     )
   }
   return (
-    <span
-      className="inline-flex flex-wrap items-center gap-1.5 rounded-full bg-cream-3/70 py-1 pr-1 pl-3 text-sm font-semibold text-ink"
+    <motion.span
+      initial={{ scale: 0.94, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={spring.bouncy}
+      className="flex flex-[1_1_100%] items-center gap-1.5 rounded-full bg-cream-3 py-1 pr-1 pl-4 text-sm font-semibold text-ink"
       role="group"
       aria-label={photo ? t('ยืนยันการลบรูป', 'Confirm deleting the photo') : t('ยืนยันการลบข้อความ', 'Confirm deleting the message')}
       aria-live="polite"
@@ -274,7 +301,8 @@ function DeleteMessage({ photo, busy, onConfirm }: { photo: boolean; busy: boole
         if (!e.currentTarget.contains(e.relatedTarget)) setHold(false)
       }}
     >
-      {t('ลบจริงไหม', 'Delete it?')}
+      <Trash2 size={16} aria-hidden className="shrink-0 text-danger max-[359px]:hidden" />
+      <span className="min-w-0 flex-1">{t('ลบจริงไหม', 'Delete it?')}</span>
       <Button
         size="sm"
         variant="dark"
@@ -288,19 +316,19 @@ function DeleteMessage({ photo, busy, onConfirm }: { photo: boolean; busy: boole
       <Button ref={noRef} size="sm" variant="ghost" onClick={() => close(true)}>
         {t('ไม่ลบ', 'Keep')}
       </Button>
-    </span>
+    </motion.span>
   )
 }
 
 function StatusBadge({ status }: { status: AdminReport['status'] }) {
   return status === 'resolved' ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-mint/50 px-2.5 py-0.5 text-xs font-semibold text-ink">
-      <CheckCheck size={13} aria-hidden />
+    <span className="inline-flex min-h-7 items-center gap-1 rounded-full bg-mint-light px-2.5 text-xs font-semibold text-ink">
+      <CheckCheck size={14} aria-hidden className="text-success" />
       {t('เคลียร์แล้ว', 'Resolved')}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-ink/8 px-2.5 py-0.5 text-xs font-semibold text-ink-soft">
-      <CircleSlash size={13} aria-hidden />
+    <span className="inline-flex min-h-7 items-center gap-1 rounded-full bg-cream-3 px-2.5 text-xs font-semibold text-ink">
+      <CircleSlash size={14} aria-hidden />
       {t('ไม่ผิดกติกา', 'No violation')}
     </span>
   )

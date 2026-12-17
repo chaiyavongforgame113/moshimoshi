@@ -3,6 +3,7 @@ import { Star } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { OwnOption, TagChip, Wizard } from '@/components/ui'
 import { CATEGORY_LABEL, isOwnTag, MAX_OWN_TAGS, OWN_TAG_MAX, ownTagId, sameTag, tagOf, TAGS } from '@/data/tags'
+import { CATEGORY_COLOR, MOCHI } from '@/lib/colors'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
@@ -68,13 +69,15 @@ export function TagsWizard({ start = 0, onDone }: { start?: number; onDone: () =
             : t(`เลือกไว้ ${tags.length} เรื่องแล้ว เลือกเพิ่มได้อีกนะ`, `${tags.length} picked. Add more if you like`),
           valid: missing === 0,
           content: (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {grouped.map(({ c, tags: list }) => (
                 <section key={c} aria-labelledby={`${ids}-${c}`}>
-                  <h3 id={`${ids}-${c}`} className="mb-2 text-sm font-semibold text-ink-soft">
+                  {/* a dot in the category's colour, the same colour its chips turn when picked */}
+                  <h3 id={`${ids}-${c}`} className="mb-2 flex items-center gap-2 px-1 font-display text-[0.9375rem] font-semibold text-ink">
+                    <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: MOCHI[CATEGORY_COLOR[c]].shade }} />
                     {CATEGORY_LABEL[c]}
                   </h3>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {list.map((tag) => (
                       <TagChip key={tag.id} tag={tag} selected={tags.includes(tag.id)} onClick={() => toggleTag(tag.id)} />
                     ))}
@@ -82,15 +85,16 @@ export function TagsWizard({ start = 0, onDone }: { start?: number; onDone: () =
                 </section>
               ))}
               <section aria-labelledby={`${ids}-other`}>
-                <h3 id={`${ids}-other`} className="text-sm font-semibold text-ink-soft">
+                <h3 id={`${ids}-other`} className="flex items-center gap-2 px-1 font-display text-[0.9375rem] font-semibold text-ink">
+                  <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: MOCHI[CATEGORY_COLOR.other].shade }} />
                   {CATEGORY_LABEL.other}
                 </h3>
-                <p className="mb-2 text-xs text-ink-soft">
+                <p className="mb-2 px-1 text-xs text-ink-soft">
                   {ownFull
                     ? t(`เพิ่มเองครบ ${MAX_OWN_TAGS} เรื่องแล้ว แตะเรื่องเดิมเพื่อเอาออกได้นะ`, `That's ${MAX_OWN_TAGS} of your own. Tap one to remove it`)
                     : t('ไม่เจอเรื่องที่ชอบในรายการ? พิมพ์เองได้เลย', "Can't find yours on the list? Type it in")}
                 </p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {own.map((tag) => (
                     <TagChip key={tag.id} tag={tag} selected onClick={() => toggleTag(tag.id)} />
                   ))}
@@ -115,7 +119,7 @@ export function TagsWizard({ start = 0, onDone }: { start?: number; onDone: () =
             `Star up to ${MAX_LOVES} (${loves.length} starred), so people who are just as into them find you`,
           ),
           content: (
-            <ul aria-label={t('เรื่องที่ชอบ แตะเพื่อติดดาว', 'My interests, tap to star')} className="flex flex-wrap gap-2">
+            <ul aria-label={t('เรื่องที่ชอบ แตะเพื่อติดดาว', 'My interests, tap to star')} className="flex flex-wrap justify-center gap-2">
               {tags.map((id) => {
                 const tag = tagOf(id)
                 if (!tag) return null
@@ -128,12 +132,15 @@ export function TagsWizard({ start = 0, onDone }: { start?: number; onDone: () =
                       onClick={() => toggleLove(id)}
                       whileTap={{ scale: 0.9 }}
                       transition={spring.bouncy}
-                      className={`relative inline-flex h-11 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium text-ink transition-colors ${
-                        on ? 'border-butter bg-butter shadow-[inset_0_-2px_0_rgb(59_38_34/0.12)]' : 'border-line bg-white hover:bg-cream'
+                      // the Chip look: a white pill with a little lip, starred = puffy butter
+                      className={`relative inline-flex h-11 max-w-full items-center gap-1.5 rounded-full border px-4 text-[0.9375rem] font-medium text-ink transition-colors ${
+                        on
+                          ? 'border-butter-shade bg-butter shadow-[inset_0_-2px_0_var(--color-butter-shade),inset_0_1.5px_0_rgb(255_255_255/0.6)]'
+                          : 'border-line bg-white shadow-[0_2px_0_var(--color-line)] hover:bg-cream'
                       }`}
                     >
-                      <motion.span animate={{ rotate: on ? 72 : 0, scale: on ? 1.15 : 1 }} transition={spring.bouncy} className="inline-flex shrink-0">
-                        <Star size={15} strokeWidth={2.4} className={on ? 'fill-white' : ''} aria-hidden />
+                      <motion.span animate={{ rotate: on ? 72 : 0, scale: on ? 1.2 : 1 }} transition={spring.bouncy} className="inline-flex shrink-0">
+                        <Star size={16} strokeWidth={2.4} className={on ? 'fill-white' : 'text-ink-soft'} aria-hidden />
                       </motion.span>
                       <span className="min-w-0 truncate">{tag.label}</span>
                     </motion.button>

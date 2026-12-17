@@ -30,16 +30,21 @@ interface CardProps {
 const stretched =
   "outline-none after:absolute after:inset-0 after:z-[5] after:rounded-[inherit] after:content-['']"
 
-function KindredLine({ room, me }: { room: Room; me: User }) {
+/** "N คนที่ชอบเรื่องเดียวกับเรา" as a small pill in the room's own tint. */
+function KindredPill({ room, me }: { room: Room; me: User }) {
   const kindred = kindredMembers(room.id, me, usePeople())
   const shared = sharedRoomTags(room, me)
+  const p = MOCHI[room.color]
   return (
-    <span className="flex min-w-0 items-center gap-1.5 text-sm text-ink">
-      <Sparkles size={15} strokeWidth={2.4} className="shrink-0" aria-hidden />
-      <span className="line-clamp-2">
+    <span
+      className="inline-flex h-7 min-w-0 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-ink"
+      // a cream room's own tint is near white on the card: it takes the warm well colour instead
+      style={{ background: room.color === 'cream' ? 'var(--color-cream-2)' : p.light }}
+    >
+      <Sparkles size={14} strokeWidth={2.4} className="shrink-0" style={{ color: p.ink }} aria-hidden />
+      <span className="truncate">
         {kindred.length > 0 ? (
           <>
-            {t('มี ', '')}
             <b className="font-display">{kindred.length}</b>
             {t(' คนที่ชอบเรื่องเดียวกับเรา', kindred.length === 1 ? ' person loves what you love' : ' people love what you love')}
           </>
@@ -53,6 +58,10 @@ function KindredLine({ room, me }: { room: Room; me: User }) {
   )
 }
 
+/**
+ * A room in the list, compact: who/what (icon, name, tagline; host and topics from md), then how
+ * lively it is (presence · faces), then why it's for me with the join toggle in the thumb corner.
+ */
 export function RoomCard({ room, me, joined, onToggle, openEvent, watching }: CardProps) {
   const p = MOCHI[room.color]
   const members = roomMembers(room.id, usePeople())
@@ -61,77 +70,78 @@ export function RoomCard({ room, me, joined, onToggle, openEvent, watching }: Ca
   const eventHref = useEventHref()
   return (
     <TiltCard className="h-full" glare={false}>
+      {/* tabIndex -1: whileTap would make the card itself a tab stop that does nothing (the room's link is the stop) */}
       <motion.article
-        whileHover={{ y: -4 }}
-        whileTap={{ scale: 0.985 }}
-        transition={spring.soft}
-        className="group relative isolate flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-line bg-white p-4 shadow-[var(--shadow-soft)] transition-shadow hover:shadow-[var(--shadow-lift)] has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-lavender md:p-5"
+        tabIndex={-1}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.98 }}
+        transition={spring.bouncy}
+        className="card group relative isolate flex h-full flex-col overflow-hidden p-3.5 transition-shadow hover:shadow-[var(--shadow-lift)] has-[h3_a:focus-visible]:outline-3 has-[h3_a:focus-visible]:outline-offset-2 has-[h3_a:focus-visible]:outline-focus md:p-4"
       >
         <TiltGlare />
-        {/* soft colour glow in the corner, grows on hover */}
+        {/* the room's colour glows softly from the top corner (like a zone's), a little more on hover */}
         <span
           aria-hidden
-          className="pointer-events-none absolute -top-20 -right-16 -z-10 size-48 rounded-full opacity-60 blur-2xl transition-transform duration-500 group-hover:scale-125"
-          style={{ background: p.base }}
+          className="pointer-events-none absolute -top-14 -right-14 -z-10 size-40 rounded-full transition-[scale] duration-500 ease-out group-hover:scale-125"
+          style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${p.base} 75%, transparent), transparent)` }}
         />
-        <div className="flex items-start gap-3.5">
-          <RoomIcon room={room} size={54} />
+
+        {/* name and tagline get the full width: a long one wraps to a second line rather than losing its end */}
+        <div className="flex items-center gap-3">
+          <RoomIcon room={room} size={48} />
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="pt-0.5 font-display text-lg leading-snug font-semibold">
-                <Link to={`/app/rooms/${room.id}`} className={stretched} data-cursor={t('แวะดูห้อง', 'Peek in')}>
-                  {room.name}
-                </Link>
-              </h3>
-              <span className="shrink-0 md:hidden">
-                <JoinButton room={room} joined={joined} onToggle={onToggle} compact />
-              </span>
-              <span className="hidden md:inline-flex">
-                <HostBadge userId={room.hostIds[0]} withName={false} />
-              </span>
-            </div>
+            <h3 className="line-clamp-2 font-display text-[1.0625rem] font-semibold text-ink">
+              <Link to={`/app/rooms/${room.id}`} className={stretched} data-cursor={t('แวะดูห้อง', 'Peek in')}>
+                {room.name}
+              </Link>
+            </h3>
             <p className="line-clamp-2 text-sm text-ink-soft">{room.tagline}</p>
           </div>
         </div>
 
-        {tags.length > 0 && (
-          <div className="mt-3 hidden flex-wrap gap-1.5 md:flex">
-            {tags.map((t) => TAG_BY_ID[t] && <TagChip key={t} tag={TAG_BY_ID[t]} selected={shared.includes(t)} size="sm" />)}
+        {/* wider screens: the host and the topics (mine first, marked) on one line; chips that don't fit wrap out of sight,
+            so cards side by side keep the same rows */}
+        {(tags.length > 0 || room.hostIds.length > 0) && (
+          <div className="mt-3 hidden max-h-7 flex-wrap gap-1.5 overflow-hidden md:flex">
+            <HostBadge userId={room.hostIds[0]} withName={false} />
+            {tags.map((id) => TAG_BY_ID[id] && <TagChip key={id} tag={TAG_BY_ID[id]} selected={shared.includes(id)} size="sm" />)}
           </div>
         )}
 
-        {openEvent && (
-          // above the card's own link (z-10): this one goes straight into the event
-          <Link
-            to={eventHref(openEvent)}
-            className="relative z-10 mt-3 flex min-h-11 items-center gap-2 rounded-2xl px-3 py-2 text-sm text-ink transition-[filter] hover:brightness-[0.97]"
-            style={{ background: MOCHI.mint.light, boxShadow: `inset 0 0 0 1.5px ${MOCHI.mint.base}` }}
-          >
-            <OpenDot className="mx-0.5" />
-            <span className="min-w-0 flex-1 truncate">
-              <b className="font-display">{t('อีเวนต์เปิดอยู่', 'Event open')}</b> · {openEvent.title}
-            </span>
-            <ChevronRight size={16} strokeWidth={2.4} aria-hidden className="shrink-0" />
-          </Link>
+        {(openEvent || watching) && (
+          // WatchingBadge brings its own top margin; the gap here spaces both badges evenly
+          <div className="mt-3 space-y-2 [&>p]:mt-0">
+            {openEvent && (
+              // above the card's own link (z-10): this one goes straight into the event
+              <Link
+                to={eventHref(openEvent)}
+                className="relative z-10 flex min-h-11 items-center gap-2.5 rounded-[1.25rem] bg-mint-light py-2 pr-3 pl-2 text-sm text-ink transition-[scale,background-color] duration-150 ease-squish hover:bg-[color-mix(in_srgb,var(--color-mint-light),var(--color-mint)_25%)] active:scale-[0.98]"
+              >
+                {/* the same shape as the watching badge under it */}
+                <span aria-hidden className="inline-flex size-7 shrink-0 items-center justify-center rounded-[0.625rem] bg-white">
+                  <OpenDot />
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  <b className="font-display">{t('อีเวนต์เปิดอยู่', 'Event open')}</b> · {openEvent.title}
+                </span>
+                <ChevronRight size={16} strokeWidth={2.4} aria-hidden className="shrink-0" />
+              </Link>
+            )}
+            {watching && <WatchingBadge watch={watching} />}
+          </div>
         )}
 
-        {watching && <WatchingBadge watch={watching} />}
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <PresenceLine room={room} />
-          <AvatarStack people={members} size={26} max={4} />
+        {/* how lively: who's talking now · faces of members */}
+        <div className="mt-auto flex min-h-7 items-center justify-between gap-3 pt-3">
+          <PresenceLine room={room} className="min-w-0" />
+          {members.length > 0 && <AvatarStack people={members} size={26} max={4} className="shrink-0" />}
         </div>
 
-        <div className="mt-auto pt-3">
-          <div className="flex min-h-11 items-center justify-between gap-3 border-t border-dashed border-line pt-3">
-            <KindredLine room={room} me={me} />
-            <span className="shrink-0 md:hidden">
-              <HostBadge userId={room.hostIds[0]} withName={false} />
-            </span>
-            <span className="hidden shrink-0 md:inline-flex">
-              <JoinButton room={room} joined={joined} onToggle={onToggle} />
-            </span>
-          </div>
+        {/* why it's for me · join (the white pill; "เข้าแล้ว" in mint once in) */}
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <KindredPill room={room} me={me} />
+          {/* the smallest phones: a round + / check (its words stay for screen readers), so the reason keeps its end */}
+          <JoinButton room={room} joined={joined} onToggle={onToggle} size="sm" compact="xs" quiet />
         </div>
       </motion.article>
     </TiltCard>

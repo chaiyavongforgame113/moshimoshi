@@ -1,14 +1,14 @@
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { BadgeCheck, MessageCircleMore, Signal, SignalHigh, Sparkles } from 'lucide-react'
+import { BadgeCheck, LockKeyhole, MessageCircleMore, Signal, SignalHigh, Sparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Avatar, Chip, ReasonIcon, SignalMeter, WaveMatch, type MochiFace } from '@/components/ui'
+import { Avatar, ReasonIcon, SignalMeter, WaveMatch, type MochiFace } from '@/components/ui'
 import { MOCHI, SIGNAL_GRADIENT } from '@/lib/colors'
-import { L, loc, t } from '@/lib/i18n'
+import { L, loc, t, tx, type Txt } from '@/lib/i18n'
 import { signalMeta } from '@/lib/matching'
 import { spring } from '@/lib/motion'
 import type { MatchReasonKind, MochiColor, SignalLevel } from '@/lib/types'
 import { Drifter } from './fx'
-import { SectionIntro, Squiggle, Twinkle } from './shared'
+import { SectionIntro, Squiggle, Twinkle, toneVars } from './shared'
 
 // Example reasons unlock one by one as the signal gets stronger.
 interface ExampleReason {
@@ -38,6 +38,12 @@ const TINT: Record<SignalLevel, MochiColor> = { 1: 'lavender', 2: 'lavender', 3:
 
 const clampLevel = (n: number) => Math.min(5, Math.max(1, n)) as SignalLevel
 
+const PROMISES: [LucideIcon, MochiColor, Txt][] = [
+  [SignalHigh, 'lavender', L('สเกล ไม่ใช่คะแนน', 'A scale, not a score')],
+  [MessageCircleMore, 'butter', L('บอกเหตุผลทุกครั้ง', 'Always tells you why')],
+  [BadgeCheck, 'mint', L('ระดับไหนก็เริ่มคุยได้', 'Any level can say hi')],
+]
+
 export function SignalShowcase() {
   const reduce = !!useReducedMotion()
   const [level, setLevel] = useState<SignalLevel>(reduce ? 4 : 1)
@@ -46,9 +52,10 @@ export function SignalShowcase() {
   const seen = useInView(ref, { once: true, amount: 0.45 })
   // the card tips up from the table as it scrolls in
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'start 0.3'] })
-  const rotateX = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [22, 0])
-  const scale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.86, 1])
-  const cardY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [80, 0])
+  const rotateX = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [18, 0])
+  const scale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.9, 1])
+  // a short rise, so no wide gap opens under the intro while the card tips up
+  const cardY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [36, 0])
 
   // first time the card is on screen, it tunes itself 1 → 4 as a little demo
   useEffect(() => {
@@ -67,7 +74,7 @@ export function SignalShowcase() {
   }
 
   return (
-    <section id="signal" aria-labelledby="signal-title" className="relative scroll-mt-24 px-4 py-20 outline-none sm:px-6 lg:py-32">
+    <section id="signal" aria-labelledby="signal-title" className="relative scroll-mt-24 px-4 py-8 outline-none sm:px-6 sm:py-16 lg:py-32">
       <div className="relative mx-auto max-w-6xl">
         <Drifter distance={70} rotate={20} className="absolute top-4 left-[6%] hidden md:block">
           <Twinkle className="size-10" color="var(--color-lavender)" />
@@ -83,7 +90,7 @@ export function SignalShowcase() {
           id="signal-title"
           eyebrow={t('สัญญาณถูกคอ', 'Vibe signal')}
           icon={<Signal size={15} />}
-          tone="bg-lavender/50"
+          tone="lavender"
           title={t('ไม่ใช่คะแนน แต่เป็นขีดสัญญาณ', 'Not a score, just signal\u00A0bars')}
         >
           {t(
@@ -95,28 +102,29 @@ export function SignalShowcase() {
         <motion.div
           ref={ref}
           style={{ rotateX, scale, y: cardY, transformPerspective: 1200, transformOrigin: '50% 100%' }}
-          className="relative mx-auto mt-12 grid max-w-5xl overflow-hidden rounded-[2.25rem] border border-white bg-white/85 shadow-[var(--shadow-lift)] backdrop-blur lg:grid-cols-[1.05fr_1fr]"
+          className="relative mx-auto mt-6 grid max-w-5xl overflow-hidden rounded-[2rem] bg-white shadow-[var(--shadow-lift)] sm:mt-10 lg:mt-12 lg:grid-cols-[1.05fr_1fr]"
         >
           <Tuner level={level} onChange={choose} reduce={reduce} />
           <Explain level={level} />
         </motion.div>
 
-        <ul className="mx-auto mt-8 flex max-w-3xl flex-wrap justify-center gap-2" aria-label={t('สัญญาของสัญญาณถูกคอ', 'Vibe signal promises')}>
-          <li>
-            <Chip color="lavender" icon={<SignalHigh size={15} />}>
-              {t('เป็นสเกล ไม่ใช่คะแนน', 'A scale, not a score')}
-            </Chip>
-          </li>
-          <li>
-            <Chip color="butter" icon={<MessageCircleMore size={15} />}>
-              {t('บอกเหตุผลทุกครั้ง', 'Always tells you why')}
-            </Chip>
-          </li>
-          <li>
-            <Chip color="mint" icon={<BadgeCheck size={15} />}>
-              {t('ระดับไหนก็เริ่มคุยได้', 'Any level can say hi')}
-            </Chip>
-          </li>
+        {/* three equal promise tiles: one row on every screen, so the row stays balanced */}
+        <ul className="mx-auto mt-4 grid max-w-5xl grid-cols-3 gap-2 sm:mt-6 sm:gap-4" aria-label={t('สัญญาของสัญญาณถูกคอ', 'Vibe signal promises')}>
+          {PROMISES.map(([Icon, tone, label], i) => (
+            <motion.li
+              key={tone}
+              initial={reduce ? false : { opacity: 0, y: 14, scale: 0.94 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.6 }}
+              transition={{ ...spring.bouncy, delay: i * 0.08 }}
+              className="card flex h-full flex-col items-center gap-2 px-1.5 py-3.5 text-center sm:flex-row sm:justify-center sm:gap-3 sm:p-3.5 sm:text-left"
+            >
+              <span className="zone-icon" style={toneVars(tone)} aria-hidden>
+                <Icon size={20} strokeWidth={2.4} />
+              </span>
+              <span className="font-display text-xs leading-snug font-semibold text-balance text-ink sm:text-sm">{tx(label)}</span>
+            </motion.li>
+          ))}
         </ul>
       </div>
     </section>
@@ -131,11 +139,15 @@ function Tuner({ level, onChange, reduce }: { level: SignalLevel; onChange: (l: 
   const tint = MOCHI[TINT[level]]
   return (
     <motion.div
-      className="relative p-6 sm:p-8"
+      className="relative p-5 sm:p-8"
       animate={{ backgroundImage: `linear-gradient(160deg, ${tint.light} 0%, rgba(255,255,255,0) 75%)` }}
       transition={{ duration: 0.5 }}
     >
-      <p className="font-display text-sm font-semibold text-ink-soft">{t('ลองจูนดู', 'Try tuning in')}</p>
+      <p className="flex items-center justify-center gap-2 font-display text-sm font-semibold text-ink-soft lg:justify-start">
+        <Twinkle className="size-3.5" color="var(--color-lavender)" />
+        {t('ลองจูนดู', 'Try tuning in')}
+        <Twinkle className="size-3.5" color="var(--color-coral)" />
+      </p>
 
       <div className="relative mt-5 flex items-center gap-1">
         <motion.span animate={{ x: shift }} transition={spring.bouncy} className="relative z-10">
@@ -174,7 +186,7 @@ function Tuner({ level, onChange, reduce }: { level: SignalLevel; onChange: (l: 
         <span>{t('เพื่อนใหม่', 'New friend')}</span>
       </div>
 
-      <div className="mt-6 flex justify-center">
+      <div className="mt-5 flex justify-center sm:mt-6">
         <SignalMeter key={level} level={level} size="lg" showLabel={false} />
       </div>
       <div className="relative mt-2 h-12" aria-live="polite">
@@ -258,7 +270,7 @@ function SignalSlider({ level, onChange }: { level: SignalLevel; onChange: (l: S
         onKeyDown={onKeyDown}
         className="relative h-14 cursor-grab touch-pan-y rounded-full select-none active:cursor-grabbing"
       >
-        <div ref={track} className="absolute inset-x-5 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-ink/10">
+        <div ref={track} className="absolute inset-x-5 top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-cream-3 shadow-[inset_0_1px_2px_rgb(201_120_90/0.15)]">
           <motion.div
             className="absolute inset-y-0 left-0 rounded-full"
             style={{ background: `linear-gradient(90deg, ${SIGNAL_GRADIENT.join(', ')})` }}
@@ -270,12 +282,13 @@ function SignalSlider({ level, onChange }: { level: SignalLevel; onChange: (l: S
               key={l}
               aria-hidden
               className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white"
-              style={{ left: `${((l - 1) / 4) * 100}%`, background: l <= level ? SIGNAL_GRADIENT[l - 1] : 'rgb(59 38 34 / 0.15)' }}
+              style={{ left: `${((l - 1) / 4) * 100}%`, background: l <= level ? SIGNAL_GRADIENT[l - 1] : 'var(--color-line)' }}
             />
           ))}
           <motion.span
+            tabIndex={-1}
             aria-hidden
-            className="absolute top-1/2 flex size-10 items-center justify-center rounded-full bg-white shadow-[var(--shadow-puffy)]"
+            className="absolute top-1/2 flex size-10 items-center justify-center rounded-full bg-white shadow-[var(--shadow-puffy)] ring-1 ring-line/70"
             style={{ x: '-50%', y: '-50%' }}
             animate={{ left: `${pct}%` }}
             whileTap={{ scale: 0.9 }}
@@ -297,8 +310,8 @@ function SignalSlider({ level, onChange }: { level: SignalLevel; onChange: (l: S
 function Explain({ level }: { level: SignalLevel }) {
   const meta = signalMeta(level)
   return (
-    <div className="relative border-t border-line p-6 sm:p-8 lg:border-t-0 lg:border-l">
-      <p className="text-xs font-semibold tracking-wide text-ink-soft">{t('ระดับนี้แปลว่า', 'This level means')}</p>
+    <div className="relative border-t border-line/70 p-5 sm:p-8 lg:border-t-0 lg:border-l">
+      <p className="text-xs font-semibold text-ink-soft">{t('ระดับนี้แปลว่า', 'This level means')}</p>
       <div className="min-h-[3.5rem]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.p
@@ -314,7 +327,7 @@ function Explain({ level }: { level: SignalLevel }) {
         </AnimatePresence>
       </div>
 
-      <p className="mt-5 text-xs font-semibold tracking-wide text-ink-soft">{t('เหตุผลที่เราจะบอกให้รู้เสมอ', "Reasons we'll always show you")}</p>
+      <p className="mt-5 text-xs font-semibold text-ink-soft">{t('เหตุผลที่เราจะบอกให้รู้เสมอ', "Reasons we'll always show you")}</p>
       <ul className="mt-2 space-y-2">
         {REASONS.map((r, i) => {
           const on = r.from <= level
@@ -328,7 +341,7 @@ function Explain({ level }: { level: SignalLevel }) {
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     exit={{ opacity: 0, x: 18, scale: 0.97 }}
                     transition={spring.bouncy}
-                    className="flex items-start gap-2.5 rounded-2xl bg-cream px-3 py-2.5 text-sm text-ink"
+                    className="tile flex min-h-11 items-start gap-2.5 px-3 py-2.5 text-sm text-ink"
                   >
                     <ReasonIcon kind={r.kind} />
                     <span>{r.text}</span>
@@ -339,10 +352,13 @@ function Explain({ level }: { level: SignalLevel }) {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="flex h-11 items-center gap-2.5 rounded-2xl border-2 border-dashed border-line px-3"
+                    // still locked: a pressed, empty well with a little lock (no dashed frame)
+                    className="flex h-11 items-center gap-2.5 rounded-[1.25rem] bg-cream-2 px-3 shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)]"
                   >
-                    <span className="size-5 rounded-full bg-ink/8" />
-                    <span className="h-2.5 rounded-full bg-ink/8" style={{ width: `${42 + ((i * 17) % 38)}%` }} />
+                    <span className="inline-flex size-5 items-center justify-center text-ink-faint">
+                      <LockKeyhole size={14} strokeWidth={2.4} />
+                    </span>
+                    <span className="h-2.5 rounded-full bg-cream-3" style={{ width: `${42 + ((i * 17) % 38)}%` }} />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -351,8 +367,10 @@ function Explain({ level }: { level: SignalLevel }) {
         })}
       </ul>
 
-      <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-butter/45 p-3.5 text-sm text-ink">
-        <Sparkles size={18} className="mt-0.5 shrink-0" aria-hidden />
+      <p className="mt-4 flex items-center gap-3 rounded-[1.25rem] bg-butter-light p-3.5 text-sm text-ink">
+        <span className="zone-icon size-8 rounded-[0.75rem]" style={toneVars('butter')} aria-hidden>
+          <Sparkles size={16} strokeWidth={2.4} />
+        </span>
         <span>
           {t(
             `ระดับไหนก็เริ่มคุยได้นะ เพื่อนสนิทหลายคนก็เริ่มจาก “${signalMeta(1).label}” นี่แหละ`,

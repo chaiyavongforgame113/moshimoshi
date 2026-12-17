@@ -1,4 +1,4 @@
-import { Check, Download, ImageOff, Link2, RotateCcw, Share2, Sparkles } from 'lucide-react'
+import { Check, ChevronRight, Download, ImageOff, Link2, RotateCcw, Share2, Sparkles } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -16,6 +16,7 @@ import {
   shareWaveCard,
   waveCardFile,
 } from '@/lib/waveCard'
+import { toneVars } from '@/pages/post/bits'
 import { useMyWaveCard } from './useMyWaveCard'
 
 type Drawn = { key: string; blob: Blob; url: string; file: File } | { key: string; failed: true }
@@ -131,8 +132,8 @@ export function WaveCardPanel() {
           />
         ) : (
           <div
-            className="flex size-full flex-col items-center justify-center gap-3 overflow-hidden rounded-[1.75rem] px-4 text-center shadow-[var(--shadow-soft)]"
-            style={{ background: `linear-gradient(180deg, ${tone.light}, #FFF7EE 55%, ${tone.base})` }}
+            className="flex size-full flex-col items-center justify-center gap-3 overflow-hidden rounded-[1.75rem] px-4 text-center shadow-[var(--shadow-clay)]"
+            style={{ background: `linear-gradient(180deg, ${tone.light}, var(--color-cream) 55%, ${tone.base})` }}
             role="status"
             aria-live="polite"
           >
@@ -176,9 +177,10 @@ export function WaveCardPanel() {
             {t('บันทึกรูป', 'Save image')}
           </Button>
         )}
-        <div className="mt-2 flex flex-wrap gap-2">
+        {/* the other two ways side by side as equal halves (just one: the whole row) */}
+        <div className="mt-2 grid grid-cols-2 gap-2 [&>:only-child]:col-span-2">
           {hasShare && (
-            <Button variant="secondary" icon={<Download size={18} aria-hidden />} onClick={save} disabled={!ready} className="min-w-0 flex-1 basis-[9.5rem] px-3">
+            <Button variant="secondary" icon={<Download size={18} aria-hidden />} onClick={save} disabled={!ready} className="min-w-0 px-3">
               {t('บันทึกรูป', 'Save image')}
             </Button>
           )}
@@ -186,7 +188,7 @@ export function WaveCardPanel() {
             variant="secondary"
             icon={copied ? <Check size={18} aria-hidden /> : <Link2 size={18} aria-hidden />}
             onClick={() => void copy()}
-            className="min-w-0 flex-1 basis-[9.5rem] px-3"
+            className="min-w-0 px-3"
           >
             {copied ? t('คัดลอกแล้ว', 'Copied') : t('คัดลอกลิงก์', 'Copy link')}
           </Button>
@@ -203,15 +205,19 @@ export function WaveCardPanel() {
       </p>
 
       {answered < FEW_ANSWERS && (
-        <p className="mt-4 flex items-start justify-center gap-2 rounded-2xl bg-butter/35 px-4 py-3 text-sm text-ink">
-          <Sparkles size={16} aria-hidden className="mt-0.5 shrink-0" />
-          <span>
-            {t('เล่นจูนคลื่นอีกนิด บัตรจะเป็นตัวเรามากขึ้น ', 'Play a few more wave-tuning rounds and the card gets more like you. ')}
-            <Link to="/app/tune" className="font-semibold underline decoration-peach decoration-2 underline-offset-4">
-              {t('ไปจูนคลื่น', 'Tune your wave')}
-            </Link>
+        <Link
+          to="/app/tune"
+          className="group tile mt-4 flex items-center gap-3 p-3.5 text-left transition-[scale] duration-150 ease-squish active:scale-[0.98]"
+        >
+          <span aria-hidden className="zone-icon" style={toneVars('lavender')}>
+            <Sparkles size={20} strokeWidth={2.4} />
           </span>
-        </p>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-base leading-snug font-semibold text-ink group-hover:underline">{t('ไปจูนคลื่น', 'Tune your wave')}</span>
+            <span className="block text-sm text-ink-soft">{t('เล่นจูนคลื่นอีกนิด บัตรจะเป็นตัวเรามากขึ้น', 'Play a few more wave-tuning rounds and the card gets more like you')}</span>
+          </span>
+          <ChevronRight size={20} strokeWidth={2.4} aria-hidden className="shrink-0 text-ink-soft transition-transform group-hover:translate-x-0.5" />
+        </Link>
       )}
     </div>
   )

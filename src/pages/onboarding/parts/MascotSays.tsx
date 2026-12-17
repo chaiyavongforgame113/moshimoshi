@@ -12,6 +12,10 @@ interface MascotSaysProps {
   line: string
   sub?: string
   face: MochiFace
+  /** the screen's short name, shown as a little tag on phones (the header shows it from sm up) */
+  label?: string
+  /** the 3D mochi stands right under the bubble: the bubble points down at it, no little avatar */
+  stage?: boolean
   /** น้องโมชิ reacting to what the visitor just did: takes the helper line's place in the bubble */
   reaction?: string | null
   /** move focus to the heading (after a step change) so screen readers follow along */
@@ -23,11 +27,12 @@ interface MascotSaysProps {
 }
 
 /**
- * น้องโมชิ asking the screen's one question: the mascot, then a bubble with the question (it types
- * itself out, space reserved up front so nothing jumps) and one short helper line. When น้องโมชิ
- * reacts to a pick, the reaction takes the helper line's place in the same bubble.
+ * น้องโมชิ asking the screen's one question: a full-width white bubble with who's talking on top
+ * (the little mochi, or the 3D one under it), the question (it types itself out, space reserved up
+ * front so nothing jumps) and one short helper line. When น้องโมชิ reacts to a pick, the reaction
+ * takes the helper line's place in the same bubble.
  */
-export function MascotSays({ line, sub, face, reaction, focusOnMount, compact = false, reacts = false }: MascotSaysProps) {
+export function MascotSays({ line, sub, face, label, stage = false, reaction, focusOnMount, compact = false, reacts = false }: MascotSaysProps) {
   const reduce = useReducedMotion()
   const heading = useRef<HTMLHeadingElement>(null)
   const [typing, setTyping] = useState(!reduce)
@@ -37,36 +42,39 @@ export function MascotSays({ line, sub, face, reaction, focusOnMount, compact = 
   }, [focusOnMount])
 
   return (
-    <motion.div variants={fadeUp} className="flex items-start gap-3 sm:gap-4">
-      <div className={`relative mt-1 shrink-0 rounded-full bg-white p-1.5 shadow-[var(--shadow-soft)] ${reduce ? '' : 'animate-float'}`}>
-        <Avatar color="cream" size={compact ? 38 : 46} face={typing ? 'talk' : face} />
-        <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border-2 border-white bg-mint text-ink" aria-hidden>
-          <MessageCircleHeart size={12} strokeWidth={2.6} />
-        </span>
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <motion.div
-          initial={reduce ? false : { opacity: 0, scale: 0.86 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={spring.bouncy}
-          style={{ originX: 0, originY: 0 }}
-          className={`relative w-fit max-w-full rounded-[1.6rem] rounded-tl-md bg-white px-4 shadow-[var(--shadow-soft)] sm:px-5 ${compact ? 'py-2.5 sm:py-3' : 'py-3 sm:py-4'}`}
-        >
-          <p className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+    <motion.div variants={fadeUp} className="shrink-0">
+      <motion.div
+        initial={reduce ? false : { opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={spring.bouncy}
+        style={{ originX: stage ? 0.5 : 0, originY: stage ? 1 : 0 }}
+        className={`relative rounded-[1.75rem] bg-white shadow-[var(--shadow-clay)] ${compact ? 'px-4 pt-2.5 pb-3' : 'px-4 pt-3 pb-3.5 sm:px-5 sm:pt-4 sm:pb-5'}`}
+      >
+        <div className="flex min-h-8 items-center gap-2">
+          {!stage && <Avatar color="cream" size={32} face={typing ? 'talk' : face} />}
+          {/* the name never wraps: a long step name gives way (truncates) instead */}
+          <p className="flex shrink-0 items-center gap-1.5 text-xs font-semibold whitespace-nowrap text-ink-soft">
             {t('น้องโมชิ', 'Little Mochi')} <SignalBars tuning={typing} />
           </p>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className={`font-display leading-[1.5] font-semibold text-ink outline-none ${compact ? 'text-[1.2rem] sm:text-[1.5rem]' : 'text-[1.3rem] sm:text-[1.65rem]'}`}
-          >
-            <span className="sr-only">{line}</span>
-            <TypedText key={line} text={line} instant={!!reduce} onDone={() => setTyping(false)} />
-          </h1>
-          <HelperLine sub={sub} reaction={compact ? null : (reaction ?? null)} reserve={reacts && !compact} />
-        </motion.div>
-      </div>
+          {label && (
+            <span className="ml-auto inline-flex h-7 max-w-[55%] min-w-0 items-center gap-1 rounded-full bg-cream-2 px-2.5 text-xs font-semibold text-ink-soft shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] sm:hidden">
+              <MessageCircleHeart size={13} strokeWidth={2.4} className="shrink-0 text-coral-deep" aria-hidden />
+              <span className="truncate">{label}</span>
+            </span>
+          )}
+        </div>
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className={`mt-1 font-display leading-[1.4] font-semibold text-ink outline-none ${compact ? 'text-[1.25rem] sm:text-[1.5rem]' : 'text-[1.375rem] sm:text-[1.65rem]'}`}
+        >
+          <span className="sr-only">{line}</span>
+          <TypedText key={line} text={line} instant={!!reduce} onDone={() => setTyping(false)} />
+        </h1>
+        <HelperLine sub={sub} reaction={compact ? null : (reaction ?? null)} reserve={reacts && !compact} />
+        {/* the tail points down at the 3D mochi */}
+        {stage && <span className="absolute -bottom-2 left-1/2 size-5 -translate-x-1/2 rotate-45 rounded-[5px] bg-white" aria-hidden />}
+      </motion.div>
     </motion.div>
   )
 }
@@ -158,7 +166,7 @@ function Reply({ text }: { text: string }) {
         {ready ? (
           <>
             <MessageCircleHeart size={15} strokeWidth={2.4} className="mr-1 inline-block -translate-y-px align-middle text-coral-deep" />
-            <span className="rounded-md bg-butter/45 box-decoration-clone px-1 py-0.5">{text}</span>
+            <span className="rounded-md bg-butter-light box-decoration-clone px-1 py-0.5">{text}</span>
           </>
         ) : (
           <TypingDots />

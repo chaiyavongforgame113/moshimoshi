@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react'
 import { ChevronRight, CornerDownLeft } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
-import { leaveField } from '@/components/ui'
+import { Button, leaveField } from '@/components/ui'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 
@@ -21,17 +21,8 @@ interface StepActionsProps {
 
 type Tone = 'primary' | 'skip' | 'calm'
 
-const TONE: Record<Tone, string> = {
-  // coral fill + warm ink text keeps ≥4.5:1 contrast
-  primary: 'border-transparent bg-coral text-ink shadow-[var(--shadow-puffy)] hover:bg-[#ff8a7c]',
-  // optional and untouched: a quiet way on, not a warning
-  skip: 'border-line bg-white/90 text-ink shadow-[var(--shadow-soft)] hover:bg-white',
-  // required and not ready: calm, never a washed-out "broken" coral
-  calm: 'border-transparent bg-ink/10 text-ink-soft',
-}
-
 /**
- * One clear button per screen. Phones: a frosted bar pinned above the home indicator.
+ * One clear button per screen. Phones: a solid white bar pinned above the home indicator.
  * Desktop: a sticky row under the form with a keyboard hint.
  * - answered → the primary "ไปต่อ"
  * - optional and untouched → a calm "ข้ามไปก่อน" that becomes "ไปต่อ" the moment something is picked
@@ -49,21 +40,20 @@ export function StepActions({ label, icon, ok, need, nudge, onNext, onSkip, vari
   const skipOnly = !ok && !!onSkip
   const tone: Tone = ok ? 'primary' : skipOnly ? 'skip' : 'calm'
   const text = ok ? label : skipOnly ? t('ข้ามไปก่อน', 'Skip for now') : bar ? (need ?? label) : label
-  const trailing = ok ? icon : skipOnly ? <ChevronRight size={20} strokeWidth={2.4} className="text-ink-soft" aria-hidden /> : null
+  const trailing = ok ? icon : skipOnly ? <ChevronRight size={20} strokeWidth={2.4} className="shrink-0 text-ink-soft" aria-hidden /> : null
 
   const main = (
     <div ref={scope} className={bar ? 'min-w-0 flex-1' : 'shrink-0'}>
-      <motion.button
-        type="button"
+      <Button
+        size="lg"
+        block={bar}
+        // answered: the coral main action; optional and untouched: the white pill; not ready: flat cream
+        variant={tone === 'skip' ? 'secondary' : 'primary'}
         onPointerDown={leaveField}
         onClick={skipOnly ? onSkip : onNext}
         aria-disabled={tone === 'calm' || undefined}
-        whileHover={reduce || tone === 'calm' ? undefined : { y: -2 }}
-        whileTap={reduce ? undefined : { scale: 0.95, y: 1 }}
-        transition={spring.bouncy}
-        className={`relative inline-flex h-14 items-center justify-center gap-2.5 rounded-full border font-display text-base font-semibold tracking-tight whitespace-nowrap transition-[background-color,color,box-shadow,border-color] duration-200 select-none ${
-          bar ? 'w-full px-4' : 'px-7'
-        } ${TONE[tone]}`}
+        iconRight={trailing}
+        className={`min-w-0 ${bar ? 'px-5' : ''} ${tone === 'calm' ? 'bg-cream-3! text-ink-soft shadow-none! hover:bg-cream-3!' : ''}`}
       >
         <motion.span
           key={text}
@@ -74,8 +64,7 @@ export function StepActions({ label, icon, ok, need, nudge, onNext, onSkip, vari
         >
           {text}
         </motion.span>
-        {trailing}
-      </motion.button>
+      </Button>
     </div>
   )
 
@@ -88,9 +77,10 @@ export function StepActions({ label, icon, ok, need, nudge, onNext, onSkip, vari
 
   if (bar) {
     return (
-      <div className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3">
+      <div className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 sm:px-6">
         <div className="pointer-events-none absolute inset-x-0 -top-8 bottom-0 bg-linear-to-t from-cream via-cream/80 to-transparent" aria-hidden />
-        <div className="glass pointer-events-auto relative mx-auto flex max-w-xl items-center gap-1.5 rounded-[1.9rem] p-2">
+        {/* floats over the page: solid white with the lift shadow (never see-through) */}
+        <div className="pointer-events-auto relative mx-auto flex max-w-[33rem] items-center rounded-[1.75rem] bg-white p-2 shadow-[inset_0_1.5px_0_rgb(255_255_255/0.95),var(--shadow-lift)]">
           {main}
           {live}
         </div>
@@ -114,7 +104,7 @@ export function StepActions({ label, icon, ok, need, nudge, onNext, onSkip, vari
           {tipKey === 'tip' ? (
             <>
               {t('กด', 'Press')}
-              <kbd className="inline-flex h-7 items-center gap-1 rounded-lg border border-line bg-white px-2 font-sans text-xs font-semibold text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.08)]">
+              <kbd className="inline-flex h-7 items-center gap-1 rounded-lg bg-white px-2 font-sans text-xs font-semibold text-ink ring-1 ring-line shadow-[inset_0_-2px_0_rgb(59_38_34/0.08)]">
                 Enter <CornerDownLeft size={12} aria-hidden />
               </kbd>
               {t('เพื่อไปต่อได้นะ', 'to keep going')}

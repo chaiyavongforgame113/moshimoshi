@@ -43,13 +43,14 @@ export function SameButton({
       className={`group relative inline-flex h-11 items-center ${className}`}
     >
       <motion.span
+        tabIndex={-1}
         key={burst}
         whileTap={{ scale: 0.88 }}
         initial={burst && !reduce ? { scale: 0.8 } : false}
         animate={{ scale: 1 }}
         transition={spring.bouncy}
-        className={`relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3 font-display text-xs font-semibold transition-colors ${
-          active ? 'border-butter bg-butter text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.12)]' : 'border-line bg-white/90 text-ink-soft group-hover:text-ink'
+        className={`relative inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-display text-xs font-semibold transition-colors ${
+          active ? 'bg-butter text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.12),inset_0_1.5px_0_rgb(255_255_255/0.7)]' : 'bg-white text-ink-soft shadow-[var(--shadow-clay)] ring-1 ring-line/70 group-hover:text-ink'
         }`}
       >
         <motion.span

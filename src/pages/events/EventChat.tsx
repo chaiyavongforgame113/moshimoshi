@@ -33,7 +33,7 @@ export function EventChat({ session, room, phase, now }: { session: Session; roo
 
   if (!features.events) {
     return (
-      <Zone tone={tone} title={t('แชทอีเวนต์', 'Event chat')} icon={<MessagesSquare size={18} strokeWidth={2.4} />} className="mt-5">
+      <Zone tone={tone} title={t('แชทอีเวนต์', 'Event chat')} icon={<MessagesSquare size={20} strokeWidth={2.4} />} className="mt-4">
         <Note
           face="wink"
           color={tone}
@@ -41,7 +41,7 @@ export function EventChat({ session, room, phase, now }: { session: Session; roo
           body={t('ระหว่างนี้ไปคุยกันในห้องก่อนได้เลยนะ', 'Meanwhile, the room chat is open')}
         >
           {room && (
-            <ButtonLink to={`/app/rooms/${room.id}`} icon={<DoorOpen size={18} strokeWidth={2.4} aria-hidden />} className="mt-4">
+            <ButtonLink to={`/app/rooms/${room.id}`} size="lg" icon={<DoorOpen size={20} strokeWidth={2.4} aria-hidden />} className="mt-4 w-full sm:w-auto">
               {t('ไปคุยในห้อง', 'Chat in the room')}
             </ButtonLink>
           )}
@@ -52,7 +52,7 @@ export function EventChat({ session, room, phase, now }: { session: Session; roo
 
   if (!visible) {
     return (
-      <Zone tone="cream" title={t('แชทอีเวนต์', 'Event chat')} icon={<LockKeyhole size={18} strokeWidth={2.4} />} className="mt-5">
+      <Zone tone="cream" title={t('แชทอีเวนต์', 'Event chat')} icon={<LockKeyhole size={20} strokeWidth={2.4} />} className="mt-4">
         <Note
           face="sleepy"
           color="cream"
@@ -66,12 +66,12 @@ export function EventChat({ session, room, phase, now }: { session: Session; roo
   return (
     <Zone
       tone={tone}
-      className="mt-5"
-      icon={<MessagesSquare size={18} strokeWidth={2.4} />}
+      className="mt-4"
+      icon={<MessagesSquare size={20} strokeWidth={2.4} />}
       title={open ? t('คุยกันในอีเวนต์', 'Event chat') : t('แชทของอีเวนต์', 'Event chat')}
       note={
         open
-          ? t('ทุกคนที่มาอีเวนต์เห็นข้อความเดียวกัน', 'Everyone at the event sees the same chat')
+          ? t('ทุกคนในอีเวนต์เห็นแชทนี้', 'Everyone here sees this chat')
           : t(`อ่านได้อย่างเดียว · ปิดแชทในอีก ${formatSpan(keepFor)}`, `Read-only · closes in ${formatSpan(keepFor)}`)
       }
     >
@@ -137,7 +137,7 @@ function Thread({ session, room, open }: { session: Session; room?: Room; open: 
 
   return (
     <section aria-label={t(`แชทอีเวนต์ ${session.title}`, `${session.title} chat`)}>
-      <div ref={logRef} role="log" tabIndex={-1} aria-label={t('ข้อความในอีเวนต์', 'Event messages')} className="outline-none">
+      <div ref={logRef} role="log" tabIndex={-1} aria-label={t('ข้อความในอีเวนต์', 'Event messages')} className="pb-4 outline-none">
         <motion.ol variants={stagger(0.04)} initial="hidden" animate="show" className="flex flex-col">
           {!ready && (
             <li role="status" className="flex flex-col gap-4">
@@ -169,7 +169,7 @@ function Thread({ session, room, open }: { session: Session; room?: Room; open: 
             if (m.kind === 'system') {
               return (
                 <motion.li key={m.localId ?? m.id} variants={fadeUp} className="my-3 text-center">
-                  <span className="inline-block rounded-full bg-white/70 px-3 py-1 text-xs text-ink-soft">{m.text}</span>
+                  <span className="inline-block rounded-full bg-cream-2 px-3 py-1 text-xs text-ink-soft">{m.text}</span>
                 </motion.li>
               )
             }
@@ -222,8 +222,8 @@ function Thread({ session, room, open }: { session: Session; room?: Room; open: 
       ) : (
         <ChatDock desktop={desktop}>
           <p className="flex items-center gap-3 px-4 py-3 text-sm text-ink" role="note">
-            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-2xl bg-cream-3 text-ink">
-              <LockKeyhole size={17} strokeWidth={2.4} />
+            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[1rem] bg-cream-3 text-ink shadow-[inset_0_-3px_0_rgb(59_38_34/0.08)]">
+              <LockKeyhole size={18} strokeWidth={2.4} />
             </span>
             <span className="min-w-0">{tx(EVENT_REFUSALS.closed)}</span>
           </p>
@@ -251,16 +251,16 @@ export function Note({
   children?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center px-3 py-6 text-center">
+    <div className="flex flex-col items-center px-3 py-5 text-center">
       <span className="relative inline-flex">
-        <Avatar color={color} size={72} face={face} />
+        <Avatar color={color} size={80} face={face} />
         {icon && (
-          <span aria-hidden className="absolute -top-1 -right-3 flex size-9 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)]">
+          <span aria-hidden className="absolute -top-1 -right-3 flex size-9 items-center justify-center rounded-full bg-white text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
             {icon}
           </span>
         )}
       </span>
-      <p className="mt-3 font-display text-lg leading-snug font-semibold [overflow-wrap:anywhere] text-ink">{title}</p>
+      <p className="mt-3 font-display text-xl leading-snug font-semibold [overflow-wrap:anywhere] text-ink">{title}</p>
       {body && <p className="mt-1 max-w-sm text-sm [overflow-wrap:anywhere] text-ink-soft">{body}</p>}
       {children}
     </div>

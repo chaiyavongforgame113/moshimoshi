@@ -1,7 +1,10 @@
-import { CheckCheck, CircleSlash, PauseCircle } from 'lucide-react'
+import { motion } from 'motion/react'
+import { CalendarClock, Check, CheckCheck, CircleSlash, PauseCircle } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Avatar, Button, Sheet } from '@/components/ui'
 import { dateLocale, L, loc, t } from '@/lib/i18n'
+import { spring } from '@/lib/motion'
+import { toneVars } from '@/pages/home/Block'
 import type { AdminReport, Closing } from './api'
 import { priorText, reasonLabel } from './ReportCard'
 
@@ -9,7 +12,9 @@ const DAYS = [1, 7, 30] as const
 const DAY = 86_400_000
 const untilFmt = (ms: number) => new Intl.DateTimeFormat(dateLocale(), { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok' }).format(ms)
 
-const field = 'mt-2 block w-full resize-none rounded-2xl border border-line bg-white px-4 py-3 text-ink focus:border-lavender'
+// MASTER §7.8: a pressed white well with a focus ring
+const field =
+  'mt-2 block min-h-12 w-full resize-none rounded-[1.25rem] bg-white px-4 py-3 text-base text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus'
 
 /** พักบัญชี: how long (1/7/30 days) and why. Opens with the report's reason filled in. */
 export function SuspendSheet({
@@ -53,10 +58,10 @@ function SuspendForm({
         onClose()
       }}
     >
-      <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3">
-        <Avatar color={target.color} size={44} face="sleepy" />
+      <div className="card flex items-center gap-3 p-3.5">
+        <Avatar color={target.color} size={48} face="sleepy" />
         <div className="min-w-0">
-          <p className="truncate font-display font-semibold text-ink">{target.name}</p>
+          <p className="truncate font-display text-[1.0625rem] font-semibold text-ink">{target.name}</p>
           <p className="text-sm text-ink-soft">{priorText(target.priorReports)}</p>
         </div>
       </div>
@@ -64,21 +69,32 @@ function SuspendForm({
       <fieldset>
         <legend className="font-display font-semibold">{t('นานเท่าไหร่', 'How long')}</legend>
         <div className="mt-2 grid grid-cols-3 gap-2">
-          {DAYS.map((d) => (
-            <label
-              key={d}
-              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border px-3 font-display font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-lavender ${days === d ? 'border-ink bg-ink text-cream' : 'border-line bg-white text-ink hover:bg-cream-2'}`}
-            >
-              <input type="radio" name={`${id}-days`} value={d} checked={days === d} onChange={() => setDays(d)} className="sr-only" />
-              {t(`${d} วัน`, `${d} ${d === 1 ? 'day' : 'days'}`)}
-            </label>
-          ))}
+          {DAYS.map((d) => {
+            const on = days === d
+            return (
+              <label
+                key={d}
+                className={`relative flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-[1.25rem] px-2 font-display font-semibold text-ink transition-[scale,background-color] duration-150 ease-squish active:scale-95 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? 'bg-butter-light ring-2 ring-butter-shade' : 'bg-white shadow-[var(--shadow-clay)] ring-1 ring-line/70 hover:bg-cream'}`}
+              >
+                <input type="radio" name={`${id}-days`} value={d} checked={on} onChange={() => setDays(d)} className="sr-only" />
+                {on && (
+                  <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={spring.bouncy} aria-hidden className="grid size-5 shrink-0 place-items-center rounded-full bg-butter-shade">
+                    <Check size={13} strokeWidth={3} />
+                  </motion.span>
+                )}
+                {t(`${d} วัน`, `${d} ${d === 1 ? 'day' : 'days'}`)}
+              </label>
+            )
+          })}
         </div>
-        <p className="mt-2 text-sm text-ink-soft">
-          {t(
-            `ถึง${untilFmt(Date.now() + days * DAY)} ระหว่างนี้ยังเปิดดูแอปได้ แต่ส่งข้อความ โพสต์ และทักแชทคนใหม่ไม่ได้ ปลดพักก่อนได้ทุกเมื่อ`,
-            `Until ${untilFmt(Date.now() + days * DAY)}. They can still open the app, but can't message, post or say hi to new people. You can lift it early any time.`,
-          )}
+        <p className="tile mt-3 flex items-start gap-2.5 px-3.5 py-3 text-sm text-ink-soft" style={toneVars('lavender')}>
+          <CalendarClock size={18} aria-hidden className="mt-0.5 shrink-0 text-ink" />
+          <span>
+            {t(
+              `ถึง${untilFmt(Date.now() + days * DAY)} ระหว่างนี้ยังเปิดดูแอปได้ แต่ส่งข้อความ โพสต์ และทักแชทคนใหม่ไม่ได้ ปลดพักก่อนได้ทุกเมื่อ`,
+              `Until ${untilFmt(Date.now() + days * DAY)}. They can still open the app, but can't message, post or say hi to new people. You can lift it early any time.`,
+            )}
+          </span>
         </p>
       </fieldset>
 
@@ -101,8 +117,8 @@ function SuspendForm({
         </p>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row-reverse">
-        <Button type="submit" variant="dark" block icon={<PauseCircle size={18} aria-hidden />} disabled={!ok}>
+      <div className="flex flex-col gap-2 pt-1 sm:flex-row-reverse">
+        <Button type="submit" variant="dark" size="lg" block icon={<PauseCircle size={18} aria-hidden />} disabled={!ok}>
           {t(`พักบัญชี ${days} วัน`, `Suspend for ${days} ${days === 1 ? 'day' : 'days'}`)}
         </Button>
         <Button variant="ghost" block onClick={onClose}>
@@ -171,7 +187,12 @@ function ResolveForm({
         onClose()
       }}
     >
-      <p className="text-ink-soft">{copy.text}</p>
+      <div className="flex items-start gap-3">
+        <span className="zone-icon" style={toneVars(mode === 'resolved' ? 'mint' : 'cream')} aria-hidden>
+          {mode === 'resolved' ? <CheckCheck size={20} strokeWidth={2.4} /> : <CircleSlash size={20} strokeWidth={2.4} />}
+        </span>
+        <p className="min-w-0 flex-1 text-ink-soft">{copy.text}</p>
+      </div>
       <div>
         <label htmlFor={`${id}-note`} className="font-display font-semibold">
           {t('บันทึกสั้นๆ', 'Short note')} <span className="font-body text-sm font-normal text-ink-soft">{t('(ไม่บังคับ)', '(optional)')}</span>
@@ -187,13 +208,14 @@ function ResolveForm({
               ? t('เช่น ลบข้อความแล้ว เตือนไปหนึ่งครั้ง', 'e.g. Deleted the message, gave one warning')
               : t('เช่น คุยเล่นกันปกติ ไม่ผิดกติกา', 'e.g. Normal banter, no rules broken')
           }
-          className={`${field} placeholder:text-ink-faint/70`}
+          className={field}
         />
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row-reverse">
+      <div className="flex flex-col gap-2 pt-1 sm:flex-row-reverse">
         <Button
           type="submit"
-          variant={mode === 'resolved' ? 'dark' : 'secondary'}
+          variant="dark"
+          size="lg"
           block
           icon={mode === 'resolved' ? <CheckCheck size={18} aria-hidden /> : <CircleSlash size={18} aria-hidden />}
         >

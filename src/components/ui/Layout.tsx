@@ -3,9 +3,13 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { t } from '@/lib/i18n'
 import type { MochiColor } from '@/lib/types'
+import { IconButton } from './Button'
 import { Zone } from './Zone'
 
-/** Page title row. On phones it's sticky with a soft blur; `back` shows a back button. */
+/**
+ * Page title row. Below lg it's sticky (solid cream, never see-through, a soft fade under it so
+ * content slides away instead of being cut); `back` shows the white back circle.
+ */
 export function PageHeader({
   title,
   subtitle,
@@ -21,20 +25,17 @@ export function PageHeader({
 }) {
   const navigate = useNavigate()
   return (
-    <header className={`safe-top sticky top-0 z-30 -mx-4 mb-2 flex items-center gap-3 bg-cream/75 px-4 pb-3 backdrop-blur-xl lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-8 lg:backdrop-blur-none ${className}`}>
+    <header
+      className={`safe-top sticky top-0 z-30 -mx-4 mb-4 flex min-h-[4.25rem] items-center gap-3 bg-cream px-4 pb-2.5 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-cream after:to-transparent lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-8 lg:after:hidden ${className}`}
+    >
       {back && (
-        <button
-          type="button"
-          onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}
-          aria-label={t('ย้อนกลับ', 'Back')}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)]"
-        >
-          <ChevronLeft size={22} />
-        </button>
+        <IconButton label={t('ย้อนกลับ', 'Back')} onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}>
+          <ChevronLeft size={22} strokeWidth={2.6} aria-hidden />
+        </IconButton>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="overflow-x-clip font-display text-2xl font-semibold lg:text-3xl">{title}</h1>
-        {subtitle && <p className="truncate text-sm text-ink-soft">{subtitle}</p>}
+        <h1 className="overflow-x-clip font-display text-2xl leading-[1.3] font-bold tracking-tight min-[400px]:text-[1.625rem] lg:text-3xl">{title}</h1>
+        {subtitle && <p className="mt-0.5 line-clamp-2 text-xs text-ink-soft sm:line-clamp-1 sm:text-sm">{subtitle}</p>}
       </div>
       {action}
     </header>
@@ -60,7 +61,7 @@ export function Section({
   className?: string
 }) {
   return (
-    <Zone title={title} action={action} icon={icon} note={note} tone={tone} className={`mt-5 ${className}`}>
+    <Zone title={title} action={action} icon={icon} note={note} tone={tone} className={`mt-4 ${className}`}>
       {children}
     </Zone>
   )

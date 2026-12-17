@@ -1,5 +1,7 @@
+import type { CSSProperties } from 'react'
+import { MOCHI } from '@/lib/colors'
 import { known, t } from '@/lib/i18n'
-import type { Chat, ChatMessage } from '@/lib/types'
+import type { Chat, ChatMessage, MochiColor } from '@/lib/types'
 
 export type { ChatStatus } from '@/lib/types'
 
@@ -69,3 +71,7 @@ export function previewText(chat: Chat, isMine: (id: string) => boolean = (id) =
   if (m.kind === 'image') return isMine(m.userId) ? t('เรา: 📷 รูปภาพ', 'You: 📷 Photo') : t('📷 ส่งรูปมา', '📷 Sent a photo')
   return isMine(m.userId) ? t(`เรา: ${m.text}`, `You: ${m.text}`) : m.text
 }
+
+/** the CSS variables that colour a `.zone-icon` bubble (or a `.zone` strip and its tiles) outside a Zone */
+export const toneVars = (c: MochiColor) =>
+  ({ '--zone': MOCHI[c].base, '--zone-ink': MOCHI[c].ink, '--zone-shade': MOCHI[c].shade, '--zone-light': MOCHI[c].light }) as CSSProperties

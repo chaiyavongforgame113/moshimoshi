@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
+import { useId } from 'react'
 import type { SignalLevel } from '@/lib/types'
 
 /**
@@ -7,6 +8,8 @@ import type { SignalLevel } from '@/lib/types'
  */
 export function WaveMatch({ level, className = '', height = 64 }: { level: SignalLevel; className?: string; height?: number }) {
   const reduce = useReducedMotion()
+  // gradient ids per instance: a list of these would otherwise share (and lose) one gradient
+  const uid = useId().replace(/:/g, '')
   const offset = (5 - level) * 9 // phase gap in px, shrinks as level rises
   const amp = 14
   const path = (phase: number) => {
@@ -17,11 +20,11 @@ export function WaveMatch({ level, className = '', height = 64 }: { level: Signa
   return (
     <svg viewBox="0 0 200 64" preserveAspectRatio="none" className={`w-full overflow-hidden ${className}`} style={{ height }} aria-hidden>
       <defs>
-        <linearGradient id="wave-a" x1="0" x2="1">
+        <linearGradient id={`wave-a${uid}`} x1="0" x2="1">
           <stop offset="0" stopColor="#B8A8FF" />
           <stop offset="1" stopColor="#9FD3FF" />
         </linearGradient>
-        <linearGradient id="wave-b" x1="0" x2="1">
+        <linearGradient id={`wave-b${uid}`} x1="0" x2="1">
           <stop offset="0" stopColor="#FF9FBA" />
           <stop offset="1" stopColor="#FF7A6B" />
         </linearGradient>
@@ -31,7 +34,7 @@ export function WaveMatch({ level, className = '', height = 64 }: { level: Signa
           key={w.id}
           d={path(w.phase)}
           fill="none"
-          stroke={`url(#wave-${w.id})`}
+          stroke={`url(#wave-${w.id}${uid})`}
           strokeWidth={3.5}
           strokeLinecap="round"
           opacity={0.9}

@@ -44,7 +44,8 @@ const GLYPH: Variants = {
 }
 
 /**
- * Text that pops in letter by letter (jelly spring) when it scrolls into view.
+ * Text that pops in letter by letter (jelly spring) when it mounts. Not on scroll into
+ * view: a sticky title or a background tab could miss the in-view signal and stay blank.
  * Grapheme-safe for Thai. The animated letters are aria-hidden; the text is
  * read once from a visually hidden copy (and from aria-label on headings).
  * Reduced motion: plain text.
@@ -55,14 +56,12 @@ export function KineticText({
   className = '',
   delay = 0.05,
   stagger = 0.03,
-  once = true,
 }: {
   text: string
   as?: Tag
   className?: string
   delay?: number
   stagger?: number
-  once?: boolean
 }) {
   const reduce = useReducedMotion()
   const tokens = useMemo(() => tokenize(text), [text])
@@ -72,7 +71,7 @@ export function KineticText({
   return (
     <Tag className={className} aria-label={Tag[0] === 'h' ? text : undefined}>
       <span className="sr-only">{text}</span>
-      <motion.span aria-hidden inherit={false} variants={parent} initial="hidden" whileInView="show" viewport={{ once }}>
+      <motion.span aria-hidden inherit={false} variants={parent} initial="hidden" animate="show">
         {tokens.map((t, i) =>
           'space' in t ? (
             t.space

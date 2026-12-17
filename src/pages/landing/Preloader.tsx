@@ -144,7 +144,7 @@ export function Preloader({ onReveal, onDone }: { onReveal: () => void; onDone: 
           />
         </p>
 
-        <div className="relative h-10 w-56 overflow-hidden rounded-full bg-white shadow-[var(--shadow-soft)]" aria-hidden>
+        <div className="relative h-10 w-56 overflow-hidden rounded-full bg-white shadow-[var(--shadow-clay)]" aria-hidden>
           <motion.span className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-peach to-coral" style={{ width: fill }} />
           <span className="relative flex h-full items-center justify-center gap-2 font-display text-sm font-semibold text-ink">
             <MessageCircleHeart size={15} strokeWidth={2.6} className={phase === 'dial' ? 'animate-wiggle' : ''} />

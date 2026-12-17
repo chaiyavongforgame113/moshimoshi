@@ -78,7 +78,7 @@ function UnRsvpSheet({ session, onClose, onConfirm }: { session: Session | null;
     <Sheet open={!!session} onClose={onClose} title={t('ไม่ไปอีเวนต์นี้แล้วเหรอ?', 'Not going anymore?')} width={460}>
       {shown && (
         <div className="space-y-4 pb-3">
-          <p className="rounded-3xl border border-line bg-white p-3 [overflow-wrap:anywhere] text-ink">
+          <p className="rounded-[1.5rem] bg-white p-4 [overflow-wrap:anywhere] text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
             {t('จะยกเลิกไป ', 'Cancel your RSVP for ')}
             <b className="font-display font-semibold">{shown.title}</b>
             {t(

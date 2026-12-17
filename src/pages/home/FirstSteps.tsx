@@ -8,6 +8,7 @@ import { fadeUp, spring } from '@/lib/motion'
 import { useProgress, useSaidInRoom } from '@/lib/progress'
 import { useMoshi } from '@/lib/store'
 import { useWave, waveHref } from '@/pages/me/wave'
+import { toneVars } from './Block'
 import { roomLabel } from './greeting'
 
 export const FIRST_STEPS_TOTAL = 2
@@ -108,11 +109,11 @@ export function FirstSteps({ steps }: { steps: FirstStepsState }) {
           variants={fadeUp}
           initial={reduce ? false : 'hidden'}
           animate="show"
-          className="mt-3"
+          className="mt-4"
         >
           {!onboarded ? (
             <Row
-              mark={<Sparkles size={18} strokeWidth={2.4} aria-hidden />}
+              mark={<Sparkles size={22} strokeWidth={2.4} aria-hidden />}
               markLabel={t('ก่อนเริ่ม', 'Before you start')}
               title={t('ทำความรู้จักกันก่อน', "Let's get to know you")}
               sub={t(
@@ -120,19 +121,19 @@ export function FirstSteps({ steps }: { steps: FirstStepsState }) {
                 "Tell Mochi what you're into so it can bring you people on your wavelength. Takes under a minute",
               )}
               action={
-                <ButtonLink to="/onboarding" iconRight={<ArrowRight size={18} />} className="w-full sm:w-auto">
+                <ButtonLink to="/onboarding" iconRight={<ArrowRight size={20} strokeWidth={2.4} />} size="lg" block>
                   {t('เริ่มทำความรู้จัก', "Let's get started")}
                 </ButtonLink>
               }
             />
           ) : current && (
             <Row
-              mark={<span className="font-display text-base font-bold">{currentIndex + 1}</span>}
+              mark={<span className="font-display text-xl leading-none font-bold">{currentIndex + 1}</span>}
               markLabel={t(`ขั้นที่ ${currentIndex + 1}`, `Step ${currentIndex + 1}`)}
               title={current.title}
               sub={current.sub}
               action={
-                <ButtonLink to={current.action.to} icon={current.action.icon} className="w-full sm:w-auto">
+                <ButtonLink to={current.action.to} icon={current.action.icon} size="lg" block>
                   {current.action.label}
                 </ButtonLink>
               }
@@ -165,30 +166,34 @@ function Row({
   sub: string
   action?: ReactNode
 }) {
+  // the button sits under the tile, not inside it: the same next-step look as Me's "คลื่นชัดขึ้น"
   return (
-    <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 rounded-[1.5rem] bg-white/90 p-3 shadow-[var(--shadow-soft)]">
-      <span className="inline-flex size-10 items-center justify-center rounded-full bg-butter/70 text-ink shadow-[inset_0_-3px_0_rgb(59_38_34/0.08)]">
-        <span className="sr-only">{markLabel}</span>
-        <span aria-hidden className="inline-flex">{mark}</span>
-      </span>
-      <div className="min-w-0 self-center">
-        <p className="font-display leading-snug font-semibold text-ink">{title}</p>
-        <p className="text-sm text-ink-soft">{sub}</p>
-        {action && <div className="mt-2.5">{action}</div>}
+    <>
+      <div className="tile flex items-center gap-3 p-4">
+        <span className="zone-icon size-12 rounded-[1.125rem]" style={toneVars('butter')}>
+          <span className="sr-only">{markLabel}</span>
+          <span aria-hidden className="inline-flex">{mark}</span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[1.0625rem] leading-snug font-semibold text-ink">{title}</p>
+          <p className="text-sm text-ink-soft">{sub}</p>
+        </div>
       </div>
-    </div>
+      {action && <div className="mt-3">{action}</div>}
+    </>
   )
 }
 
-/** Progress through the first steps. */
+/** Progress through the first steps: one well per step that fills in mint as it's done. */
 function Progress({ done }: { done: number }) {
   const reduce = useReducedMotion()
   return (
     <div className="flex items-center gap-3">
-      <Avatar color="peach" size={40} face={done ? 'happy' : 'wink'} />
+      <Avatar color="peach" size={44} face={done ? 'happy' : 'wink'} />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-ink">
-          {t(`เริ่มต้น ${FIRST_STEPS_TOTAL} ขั้น · ทำแล้ว ${done} จาก ${FIRST_STEPS_TOTAL}`, `${FIRST_STEPS_TOTAL} first steps · ${done} of ${FIRST_STEPS_TOTAL} done`)}
+        <p className="flex items-baseline justify-between gap-2">
+          <span className="min-w-0 truncate text-sm font-semibold text-ink">{t(`เริ่มต้น ${FIRST_STEPS_TOTAL} ขั้น`, `${FIRST_STEPS_TOTAL} first steps`)}</span>
+          <span className="shrink-0 text-xs font-semibold text-ink-soft tabular-nums">{t(`ทำแล้ว ${done}/${FIRST_STEPS_TOTAL}`, `${done} of ${FIRST_STEPS_TOTAL} done`)}</span>
         </p>
         <div
           role="progressbar"
@@ -197,14 +202,19 @@ function Progress({ done }: { done: number }) {
           aria-valuenow={done}
           aria-valuetext={t(`ทำแล้ว ${done} จาก ${FIRST_STEPS_TOTAL} ขั้น`, `${done} of ${FIRST_STEPS_TOTAL} steps done`)}
           aria-label={t('ความคืบหน้าการเริ่มต้น', 'First steps progress')}
-          className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-cream-3"
+          className="mt-1.5 grid gap-1.5"
+          style={{ gridTemplateColumns: `repeat(${FIRST_STEPS_TOTAL}, minmax(0, 1fr))` }}
         >
-          <motion.span
-            className="block h-full rounded-full bg-linear-to-r from-mint to-sky"
-            initial={reduce ? false : { width: 0 }}
-            animate={{ width: `${(done / FIRST_STEPS_TOTAL) * 100}%` }}
-            transition={spring.soft}
-          />
+          {Array.from({ length: FIRST_STEPS_TOTAL }, (_, i) => (
+            <span key={i} className="h-2.5 overflow-hidden rounded-full bg-cream-3 shadow-[inset_0_1px_2px_rgb(201_120_90/0.15)]">
+              <motion.span
+                className="block h-full origin-left rounded-full bg-linear-to-r from-mint to-mint-shade"
+                initial={reduce ? false : { scaleX: 0 }}
+                animate={{ scaleX: i < done ? 1 : 0 }}
+                transition={{ ...spring.soft, delay: i * 0.12 }}
+              />
+            </span>
+          ))}
         </div>
       </div>
     </div>

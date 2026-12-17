@@ -20,10 +20,11 @@ export function RoomHero({ room, joined, onToggleJoin, still = false }: { room: 
   const p = MOCHI[room.color]
   const people = usePeople()
   const hosts = room.hostIds.map((id) => people.find((u) => u.id === id)).filter((u) => !!u)
+  const members = room.memberCount + (joined ? 1 : 0)
   return (
     <section
       aria-labelledby="room-title"
-      className="relative isolate overflow-hidden rounded-[2rem] shadow-[var(--shadow-lift)] [--c:72px] [--r:57px] sm:[--c:94px] sm:[--r:74px]"
+      className="relative isolate overflow-hidden rounded-[1.75rem] shadow-[var(--shadow-clay)] [--c:72px] [--r:57px] max-[359px]:[--c:62px] max-[359px]:[--r:48px] sm:[--c:94px] sm:[--r:74px]"
     >
       <div
         aria-hidden
@@ -59,20 +60,23 @@ export function RoomHero({ room, joined, onToggleJoin, still = false }: { room: 
             <MochiStage color={room.color} expression="happy" zoom={1.2} />
           </View3D>
         )}
-        <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full border-[3px] border-dashed border-white/90 shadow-[inset_0_6px_14px_rgb(59_38_34/0.12)]" />
+        <span aria-hidden className="pointer-events-none absolute -inset-1 rounded-full border-[3px] border-white shadow-[inset_0_6px_14px_rgb(59_38_34/0.12)]" />
+        {/* a sticker on the frame, centred under the mochi (beside it, it ran into a long room name) */}
         <motion.span
           aria-hidden
           initial={{ opacity: 0, scale: 0.6, y: 6 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ ...spring.bouncy, delay: 0.6 }}
-          className="absolute -bottom-2 -left-10 rounded-2xl rounded-br-md bg-white px-3 py-1 font-display text-sm font-semibold whitespace-nowrap text-ink shadow-[var(--shadow-soft)] sm:-left-12"
+          className="absolute -bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 font-display text-sm font-semibold whitespace-nowrap text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)]"
         >
           {t('โมชิโมชิ~', 'Moshi moshi~')}
         </motion.span>
       </div>
 
       <div className="relative p-5 sm:p-7">
-        <div className="pr-[calc(var(--r)*2_+_1.25rem)]">
+        {/* keeps the porthole and its sticker clear: the name and tagline wrap around it, then take the full width below */}
+        <span aria-hidden className="float-right h-[calc(var(--c)+var(--r)+0.25rem)] w-[calc(var(--c)+var(--r)-0.5rem)]" />
+        <div>
           <motion.span
             className="inline-flex"
             animate={reduce ? undefined : { y: [0, -5, 0], rotate: [0, -3, 0] }}
@@ -80,7 +84,7 @@ export function RoomHero({ room, joined, onToggleJoin, still = false }: { room: 
           >
             <RoomIcon room={room} size={72} />
           </motion.span>
-          <h2 id="room-title" className="mt-3 font-display text-[1.75rem] leading-tight font-bold sm:text-4xl" style={{ color: p.ink }}>
+          <h2 id="room-title" className="mt-3 font-display text-[1.75rem] leading-tight font-bold max-[359px]:text-2xl sm:text-4xl" style={{ color: p.ink }}>
             <KineticText text={room.name} delay={0.2} />
           </h2>
           <p className="mt-1 font-semibold" style={{ color: p.ink }}>
@@ -91,29 +95,43 @@ export function RoomHero({ room, joined, onToggleJoin, still = false }: { room: 
           {room.vibe}
         </p>
 
-        <ul className="mt-4 flex flex-wrap gap-2 text-sm">
-          <li className="inline-flex h-9 items-center rounded-full bg-white/70 px-3">
-            <PresenceLine room={room} />
+        {/* the room at a glance: two even cells (flat white on the pastel), under the next event across the top when
+            nobody is on (who's on now is in the top bar already) */}
+        <ul className="clear-both mt-4 grid grid-cols-2 gap-2">
+          {room.onlineCount === 0 && (
+            <li className="col-span-2 flex min-h-11 items-center rounded-[1.25rem] bg-white px-3.5 py-2">
+              <PresenceLine room={room} />
+            </li>
+          )}
+          <li className="flex flex-col justify-center rounded-[1.25rem] bg-white px-3.5 py-2 max-[359px]:px-3">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+              <Users size={14} strokeWidth={2.4} aria-hidden />
+              {t('สมาชิก', 'Members')}
+            </span>
+            <span className="font-display text-[1.0625rem] leading-snug max-[359px]:text-base font-semibold text-ink tabular-nums">
+              {t(`${members.toLocaleString('th-TH')} คน`, members.toLocaleString(dateLocale()))}
+            </span>
           </li>
-          <li className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/70 px-3 font-semibold text-ink">
-            <Users size={15} strokeWidth={2.4} aria-hidden />
-            {t(
-              `สมาชิก ${(room.memberCount + (joined ? 1 : 0)).toLocaleString('th-TH')} คน`,
-              `${(room.memberCount + (joined ? 1 : 0)).toLocaleString(dateLocale())} ${room.memberCount + (joined ? 1 : 0) === 1 ? 'member' : 'members'}`,
-            )}
-          </li>
-          <li className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/70 px-3 font-semibold text-ink">
-            <Clock3 size={15} strokeWidth={2.4} aria-hidden />
-            {t(`คึกคักช่วง ${room.primeTime}`, `Busiest ${room.primeTime}`)}
+          <li className="flex flex-col justify-center rounded-[1.25rem] bg-white px-3.5 py-2 max-[359px]:px-3">
+            <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+              <Clock3 size={14} strokeWidth={2.4} aria-hidden />
+              {t('คึกคักช่วง', 'Busiest')}
+            </span>
+            <span className="font-display text-[1.0625rem] leading-snug max-[359px]:text-base font-semibold [overflow-wrap:anywhere] text-ink tabular-nums">{room.primeTime}</span>
           </li>
         </ul>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+        {/* phones: the hosts, then the one main button across the card; side by side from 640px */}
+        <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           {hosts.length > 0 ? (
-            <div className="flex items-center gap-3">
-              <AvatarStack people={hosts.map((h) => ({ id: h.id, color: h.color, face: 'happy' as const }))} size={44} ring label={t(`พี่โมชิ ${hosts.map((h) => h.name).join(' และ ')}`, `${hosts.length === 1 ? 'Mochi host' : 'Mochi hosts'} ${hosts.map((h) => h.name).join(' and ')}`)}
+            <div className="flex min-w-0 items-center gap-3">
+              <AvatarStack
+                people={hosts.map((h) => ({ id: h.id, color: h.color, face: 'happy' as const }))}
+                size={44}
+                ring
+                label={t(`พี่โมชิ ${hosts.map((h) => h.name).join(' และ ')}`, `${hosts.length === 1 ? 'Mochi host' : 'Mochi hosts'} ${hosts.map((h) => h.name).join(' and ')}`)}
               />
-              <div className="leading-snug" style={{ color: p.ink }}>
+              <div className="min-w-0 leading-snug" style={{ color: p.ink }}>
                 <p className="font-display font-semibold">
                   {t('พี่โมชิ', hosts.length === 1 ? 'Mochi host' : 'Mochi hosts')} {hosts.map((h) => h.name).join(' · ')}
                 </p>
@@ -125,7 +143,7 @@ export function RoomHero({ room, joined, onToggleJoin, still = false }: { room: 
               {t('ห้องนี้อบอุ่นได้เพราะทุกคนช่วยกันดูแลนะ', 'This room stays warm because everyone looks out for each other')}
             </p>
           )}
-          <JoinButton room={room} joined={joined} onToggle={onToggleJoin} size="lg" />
+          <JoinButton room={room} joined={joined} onToggle={onToggleJoin} size="lg" className="w-full sm:w-auto" />
         </div>
       </div>
     </section>

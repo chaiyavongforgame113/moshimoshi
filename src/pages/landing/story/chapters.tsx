@@ -81,34 +81,37 @@ export const CHAPTERS: Chapter[] = [
   }),
 ]
 
-const card = 'glass rounded-[1.5rem] p-3 text-left'
+// over the 3D journey: a frosted card (opaque on touch); in the stacked reduced-motion list (inside a zone) it lies flat
+// as a tile, and a card with rows of its own drops its well so the rows are the tiles (never a third level)
+const surface = (flat?: boolean) => (flat ? 'tile rounded-[1.25rem] p-3 text-left' : 'glass rounded-[1.5rem] p-3 text-left')
+const holder = (flat?: boolean) => (flat ? 'text-left' : surface())
 
-function IncomingCall() {
+function IncomingCall({ flat }: { flat?: boolean }) {
   const reduce = useReducedMotion()
   return (
-    <div className={`${card} flex items-center gap-3 pr-4`}>
+    <div className={`${surface(flat)} flex items-center gap-3 pr-4`}>
       <span className="relative">
         <Avatar color="lavender" size={46} face="wink" />
-        {!reduce && <span className="absolute inset-0 animate-ping rounded-full bg-lavender/40" aria-hidden />}
+        {!reduce && <span className="absolute inset-0 animate-ping rounded-full bg-lavender opacity-40" aria-hidden />}
       </span>
       <span className="min-w-0 flex-1 leading-tight">
         <span className="block text-xs font-semibold text-ink-soft">{t('ข้อความทักจาก', 'A hello from')}</span>
         <span className="block font-display text-base font-semibold">{t('เพื่อนใหม่ที่ชอบเรื่องเดียวกัน', 'A new friend who loves the same stuff')}</span>
       </span>
-      <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-mint shadow-[var(--shadow-puffy)]" aria-hidden>
+      <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-mint text-ink shadow-[var(--shadow-puffy)]" aria-hidden>
         <MessageCircleHeart size={19} strokeWidth={2.5} className={reduce ? '' : 'animate-wiggle'} />
       </span>
     </div>
   )
 }
 
-function RoomList() {
+function RoomList({ flat }: { flat?: boolean }) {
   const rooms = ['game-night', 'anime', 'lobby']
     .map((id) => ROOM_BY_ID[id])
     .filter(Boolean)
     .map(roomInLang)
   return (
-    <ul className={`${card} space-y-1.5`}>
+    <ul className={`${holder(flat)} space-y-1.5`}>
       {rooms.map((r, i) => (
         <motion.li
           key={r.id}
@@ -116,7 +119,7 @@ function RoomList() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 22, delay: 0.25 + i * 0.08 }}
           // phones keep the card short so it never climbs onto the 3D subjects
-          className={`flex items-center gap-2.5 rounded-2xl bg-white/80 p-1.5 pr-3 ${i > 1 ? 'max-sm:hidden' : ''}`}
+          className={`tile flex items-center gap-2.5 rounded-[1rem] p-1.5 pr-3 ${i > 1 ? 'max-sm:hidden' : ''}`}
         >
           <RoomIcon room={r} size={34} />
           <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold">{r.name}</span>
@@ -130,15 +133,15 @@ function RoomList() {
   )
 }
 
-function SignalCard() {
+function SignalCard({ flat }: { flat?: boolean }) {
   return (
-    <div className={`${card} space-y-2 p-3.5`}>
+    <div className={`${holder(flat)} space-y-2 ${flat ? '' : 'p-3.5'}`}>
       <div className="flex items-center gap-2">
         <Avatar color="peach" size={34} face="happy" />
         <Avatar color="lavender" size={34} face="happy" className="-ml-3" />
         <SignalMeter level={4} size="md" className="ml-1" />
       </div>
-      <p className="flex items-center gap-2 rounded-2xl bg-white/80 px-3 py-2 text-sm">
+      <p className="tile flex items-center gap-2 rounded-[1rem] px-3 py-2 text-sm">
         <ReasonIcon kind="tag" />
         {t('ชอบ Frieren กับเกมชิลๆ เหมือนกัน', 'You both love Frieren and chill games')}
       </p>
@@ -147,9 +150,9 @@ function SignalCard() {
 }
 
 const CIRCLE: MochiColor[] = ['mint', 'butter', 'pink', 'sky']
-function CircleCard() {
+function CircleCard({ flat }: { flat?: boolean }) {
   return (
-    <div className={`${card} flex items-center gap-3 pr-4`}>
+    <div className={`${surface(flat)} flex items-center gap-3 pr-4`}>
       <span className="flex -space-x-3">
         {CIRCLE.map((c, i) => (
           <span key={c} className="rounded-full ring-2 ring-white">
@@ -165,19 +168,19 @@ function CircleCard() {
   )
 }
 
-function ListenCard() {
+function ListenCard({ flat }: { flat?: boolean }) {
   const reduce = useReducedMotion()
   return (
-    <div className={`${card} space-y-2`}>
+    <div className={`${holder(flat)} space-y-2`}>
       <p className="flex items-end gap-2">
         <Avatar color="sky" size={30} face="sleepy" />
-        <span className="rounded-2xl rounded-bl-md bg-white px-3 py-2 text-sm">{t('วันนี้เหนื่อยจัง…', 'So tired today…')}</span>
+        <span className="tile rounded-2xl rounded-bl-md px-3 py-2 text-sm">{t('วันนี้เหนื่อยจัง…', 'So tired today…')}</span>
       </p>
       <p className="flex items-end justify-end gap-2">
-        <span className="rounded-2xl rounded-br-md bg-pink/60 px-3 py-2 text-sm">{t('เล่าให้ฟังได้เลยนะ เราอยู่ตรงนี้', "Tell me all about it, I'm right here")}</span>
+        <span className="rounded-2xl rounded-br-md bg-pink-light px-3 py-2 text-sm">{t('เล่าให้ฟังได้เลยนะ เราอยู่ตรงนี้', "Tell me all about it, I'm right here")}</span>
         <Avatar color="peach" size={30} face="happy" ring />
       </p>
-      <span className="ml-10 inline-flex gap-1 rounded-full bg-white px-3 py-2" aria-label={t('มีคนกำลังพิมพ์', 'Someone is typing')}>
+      <span className="tile ml-10 inline-flex gap-1 rounded-full px-3 py-2" aria-label={t('มีคนกำลังพิมพ์', 'Someone is typing')}>
         {[0, 1, 2].map((i) => (
           <motion.span
             key={i}
@@ -193,15 +196,16 @@ function ListenCard() {
 
 function CallCta() {
   const tryCta = useTryCta()
+  // phones: two equal buttons on one row, like the hero
   return (
-    <div className="flex flex-wrap gap-3">
-      <Magnetic>
-        <ButtonLink to="/onboarding" size="lg" iconRight={<ArrowRight size={20} strokeWidth={2.6} />}>
+    <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+      <Magnetic className="min-w-0">
+        <ButtonLink to="/onboarding" size="lg" className="max-sm:w-full max-sm:px-3" iconRight={<ArrowRight size={20} strokeWidth={2.6} />}>
           {t('เริ่มเลย', 'Jump in')}
         </ButtonLink>
       </Magnetic>
-      <Magnetic>
-        <ButtonLink to={tryCta.to} size="lg" variant="secondary" icon={<Play size={18} strokeWidth={2.6} />}>
+      <Magnetic className="min-w-0">
+        <ButtonLink to={tryCta.to} size="lg" variant="secondary" className="max-sm:w-full max-sm:px-3" icon={<Play size={18} strokeWidth={2.6} className="max-[359px]:hidden" />}>
           {tryCta.label}
         </ButtonLink>
       </Magnetic>
@@ -209,18 +213,18 @@ function CallCta() {
   )
 }
 
-export function ChapterCard({ chapter }: { chapter: StoryChapter }) {
+export function ChapterCard({ chapter, flat }: { chapter: StoryChapter; flat?: boolean }) {
   switch (chapter) {
     case 'hero':
-      return <IncomingCall />
+      return <IncomingCall flat={flat} />
     case 'rooms':
-      return <RoomList />
+      return <RoomList flat={flat} />
     case 'signal':
-      return <SignalCard />
+      return <SignalCard flat={flat} />
     case 'circle':
-      return <CircleCard />
+      return <CircleCard flat={flat} />
     case 'listen':
-      return <ListenCard />
+      return <ListenCard flat={flat} />
     case 'call':
       return <CallCta />
   }

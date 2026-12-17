@@ -7,6 +7,7 @@ import { known, t } from '@/lib/i18n'
 import type { PreparedImage } from '@/lib/image'
 import { spring } from '@/lib/motion'
 import type { ChatImage, ChatMessage } from '@/lib/types'
+import { toneVars } from '../lib'
 
 /** A photo inside a chat bubble: keeps its shape while loading, says so if it's gone. */
 export function ChatPhoto({ image, mine, name, onOpen }: { image: ChatImage; mine: boolean; name: string; onOpen: () => void }) {
@@ -50,7 +51,7 @@ export function ChatPhoto({ image, mine, name, onOpen }: { image: ChatImage; min
       {src && !gone && (
         <img key={tries} src={src} alt="" draggable={false} onError={() => setBroken(src)} className="absolute inset-0 size-full object-cover" />
       )}
-      {!src && !gone && <span aria-hidden className="absolute inset-0 animate-pulse bg-cream-3/70" />}
+      {!src && !gone && <span aria-hidden className="absolute inset-0 animate-pulse bg-cream-3" />}
       {gone && (
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-3 text-center text-xs text-ink-soft">
           <ImageOff size={20} aria-hidden />
@@ -82,7 +83,7 @@ function WhileOpen({ className, children }: { className?: string; children: Reac
 
 // The buttons stay pinned to the bottom of the sheet, and on short phones the photo leaves them room:
 // sheet 88dvh − header 72px − buttons ~64px − gaps. The floor keeps a photo in landscape.
-const FOOTER = 'sticky bottom-0 -mx-5 bg-cream/90 px-5 pt-3 pb-1 backdrop-blur'
+const FOOTER = 'sticky bottom-0 -mx-5 bg-cream px-5 pt-3 pb-1'
 const SEND_PHOTO = 'max-h-[max(8rem,min(52dvh,calc(88dvh_-_20rem)))]'
 const VIEW_PHOTO = 'max-h-[max(8rem,min(60dvh,calc(88dvh_-_11.5rem)))]'
 /** while deleting or reporting: the questions need the room */
@@ -104,19 +105,21 @@ export function SendImageSheet({
     <Sheet open={!!image} onClose={onClose} title={t(`ส่งรูปให้${name}`, `Send a photo to ${name}`)} width={480}>
       {image && (
         <WhileOpen className="space-y-4">
-          <div className="flex justify-center overflow-hidden rounded-3xl border border-line bg-cream-2">
+          <div className="tile flex justify-center overflow-hidden">
             <img src={image.url} alt={t('รูปที่จะส่ง', 'The photo to send')} className={`w-auto max-w-full object-contain ${SEND_PHOTO}`} />
           </div>
-          <p className="flex items-start gap-2.5 rounded-2xl bg-mint/30 p-3 text-sm text-ink">
-            <ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden />
+          <p className="flex items-start gap-3 rounded-[1.25rem] bg-mint-light p-3 text-sm leading-relaxed text-ink">
+            <span className="zone-icon size-9 shrink-0 rounded-[0.875rem]" style={toneVars('mint')} aria-hidden>
+              <ShieldCheck size={18} strokeWidth={2.4} />
+            </span>
             {t(
               `บีบอัดและลบข้อมูลตำแหน่ง (GPS) ออกจากรูปแล้ว เห็นได้แค่เรากับ${name} ทีมงานจะเห็นก็ต่อเมื่อมีคนรายงานรูปนี้`,
               `Compressed, with location (GPS) data removed. Only you and ${name} can see it; the team sees it only if someone reports it`,
             )}
           </p>
           <div className={FOOTER}>
-            <div className="flex flex-row-reverse gap-2">
-              <Button className="flex-1" icon={<Send size={18} aria-hidden />} onClick={onSend}>
+            <div className="grid grid-cols-[auto_1fr] gap-2">
+              <Button block className="order-last" icon={<Send size={18} aria-hidden />} onClick={onSend}>
                 {t('ส่งรูปนี้', 'Send this photo')}
               </Button>
               <Button variant="ghost" onClick={onClose}>
@@ -246,7 +249,7 @@ function ViewerBody({
 
   return (
     <WhileOpen className="space-y-4">
-      <div className={`flex items-center justify-center overflow-hidden rounded-3xl border border-line bg-cream-2 ${small ? 'min-h-24' : 'min-h-40'}`}>
+      <div className={`tile flex items-center justify-center overflow-hidden ${small ? 'min-h-24' : 'min-h-40'}`}>
         {stage === 'gone' ? (
           <div id={`${id}-gone`} className="flex flex-col items-center gap-1.5 p-6 text-center text-sm text-ink-soft">
             <ImageOff size={22} aria-hidden />
@@ -273,19 +276,20 @@ function ViewerBody({
             {t('เปิดรูปนี้ไม่ได้แล้ว', "This photo can't be opened")}
           </span>
         ) : (
-          <span aria-hidden className={`w-full animate-pulse bg-cream-3/70 ${small ? 'h-24' : 'h-56'}`} />
+          <span aria-hidden className={`w-full animate-pulse bg-cream-3 ${small ? 'h-24' : 'h-56'}`} />
         )}
       </div>
 
       {stage === 'report' && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="space-y-3 rounded-3xl bg-white p-4">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="card space-y-3 p-4">
           <fieldset>
-            <legend className="font-display font-semibold text-ink">{t('รูปนี้มีอะไรไม่โอเค?', "What's wrong with this photo?")}</legend>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <legend className="font-display text-[1.0625rem] font-semibold text-ink">{t('รูปนี้มีอะไรไม่โอเค?', "What's wrong with this photo?")}</legend>
+            {/* one reason per row: long Thai reasons never wrap into uneven pills */}
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {REASONS.map((r, i) => {
                 const on = reason === i
                 return (
-                  <label key={r.th} className="relative cursor-pointer">
+                  <label key={r.th} className="relative block cursor-pointer">
                     <input
                       ref={i === (reason ?? 0) ? firstReason : undefined}
                       type="radio"
@@ -296,13 +300,18 @@ function ViewerBody({
                       // focus scrolls it clear of the pinned header and buttons
                       className="peer sr-only scroll-my-24"
                     />
-                    {/* chosen: a tick and a deep coral edge, so it doesn't rest on colour alone */}
+                    {/* chosen: a filled tick and a deeper edge, so it doesn't rest on colour alone */}
                     <span
-                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-semibold text-ink transition-colors peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lavender ${
-                        on ? 'border-coral-deep bg-coral/25' : 'border-line bg-cream hover:bg-cream-2'
+                      className={`flex min-h-12 items-center gap-3 rounded-[1.25rem] px-3.5 py-2 text-sm font-semibold text-ink transition-[background-color,box-shadow,scale] duration-150 ease-squish active:scale-[0.98] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+                        on ? 'bg-butter-light ring-2 ring-butter-shade' : 'tile hover:bg-cream-2'
                       }`}
                     >
-                      {on && <Check size={15} strokeWidth={3} aria-hidden className="shrink-0" />}
+                      <span
+                        aria-hidden
+                        className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors ${on ? 'bg-butter-shade text-ink' : 'bg-white ring-2 ring-line'}`}
+                      >
+                        {on && <Check size={14} strokeWidth={3} />}
+                      </span>
                       {t(r.th, r.en)}
                     </span>
                   </label>
@@ -324,7 +333,7 @@ function ViewerBody({
                 aria-invalid={other && details.trim().length < 2 ? true : undefined}
                 onChange={(e) => setDetails(e.target.value)}
                 placeholder={other ? t('เช่น รูปนี้เป็นรูปของคนอื่นที่เอามาใช้โดยไม่ได้รับอนุญาต', "e.g. it's someone else's photo, used without asking") : t('รายละเอียดที่ช่วยให้ทีมงานเข้าใจ', 'Details that help the team understand')}
-                className="mt-1.5 block w-full scroll-my-24 resize-none rounded-2xl border border-line bg-cream px-3.5 py-2.5 text-base leading-relaxed text-ink placeholder:text-ink-faint focus:border-lavender focus:bg-white"
+                className="mt-1.5 block min-h-12 w-full scroll-my-24 resize-none rounded-[1.25rem] bg-white px-4 py-3 text-base leading-relaxed text-ink shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] ring-1 ring-line outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus"
               />
               <p className="mt-1 text-right text-xs text-ink-soft" aria-live="polite">
                 {details.length}/{DETAILS_MAX}
@@ -349,12 +358,13 @@ function ViewerBody({
                 {t('กำลังส่งรูป… ลบได้เมื่อส่งเสร็จ', "Still sending… You can delete it once it's sent")}
               </p>
             )}
-            <div className="flex flex-row-reverse gap-2">
+            <div className="grid grid-cols-[auto_1fr] gap-2">
               {mine ? (
                 <Button
                   ref={trigger}
                   variant="secondary"
-                  className="flex-1"
+                  block
+                  className="order-last"
                   icon={<Trash2 size={18} aria-hidden />}
                   onClick={() => ask('delete')}
                   disabled={image?.sending}
@@ -363,7 +373,7 @@ function ViewerBody({
                   {t('ลบรูปนี้', 'Delete this photo')}
                 </Button>
               ) : (
-                <Button ref={trigger} variant="secondary" className="flex-1" icon={<Flag size={18} aria-hidden />} onClick={() => ask('report')}>
+                <Button ref={trigger} variant="secondary" block className="order-last" icon={<Flag size={18} aria-hidden />} onClick={() => ask('report')}>
                   {t('รายงานรูปนี้', 'Report this photo')}
                 </Button>
               )}
@@ -381,13 +391,13 @@ function ViewerBody({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={spring.soft}
-            className="space-y-3 rounded-3xl bg-white p-4"
+            className="card space-y-3 p-4"
           >
             <p id={`${id}-ask`} className="text-ink">
               {t('ลบรูปนี้ออกจากแชท ทั้งฝั่งเราและอีกฝั่งไหม?', 'Delete this photo from the chat, for both of you?')}
             </p>
-            <div className="flex flex-row-reverse gap-2">
-              <Button variant="dark" className="flex-1" icon={<Trash2 size={18} aria-hidden />} onClick={remove}>
+            <div className="grid grid-cols-[auto_1fr] gap-2">
+              <Button variant="dark" block className="order-last" icon={<Trash2 size={18} aria-hidden />} onClick={remove}>
                 {t('ลบเลย', 'Delete it')}
               </Button>
               {/* the safe answer gets the focus; iOS VoiceOver skips group names, so it carries the question too */}
@@ -399,8 +409,8 @@ function ViewerBody({
         )}
 
         {stage === 'report' && (
-          <div className="flex flex-row-reverse gap-2">
-            <Button variant="dark" className="flex-1" icon={<Flag size={18} aria-hidden />} disabled={!canSend} onClick={send}>
+          <div className="grid grid-cols-[auto_1fr] gap-2">
+            <Button variant="dark" block className="order-last" icon={<Flag size={18} aria-hidden />} disabled={!canSend} onClick={send}>
               {t('ส่งรายงาน', 'Send report')}
             </Button>
             <Button variant="ghost" onClick={() => setStep('view')}>

@@ -135,29 +135,47 @@ function StoryField({
   const enough = n >= STORY_MIN
   const fieldId = `${name}-answer`
   const box = useRef<HTMLTextAreaElement>(null)
+  // a question to pick: equal tiles in two columns; the picked one is butter with a ring and a check (MASTER §7.6)
   const pill = (on: boolean) =>
-    `inline-flex min-h-11 max-w-full items-center rounded-2xl border px-3.5 py-2 text-left text-sm transition-colors peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lavender ${
-      on ? 'border-peach bg-peach/45 font-semibold text-ink' : 'border-line bg-white text-ink hover:bg-cream'
+    `flex h-full min-h-14 w-full items-center gap-2 rounded-[1.25rem] px-3 py-2.5 text-left text-sm leading-snug text-ink transition-[scale,background-color,box-shadow] duration-150 ease-squish active:scale-[0.97] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus ${
+      on ? 'bg-butter-light font-semibold ring-2 ring-butter-shade' : 'bg-white ring-1 ring-line/70 shadow-[var(--shadow-clay)] hover:bg-cream'
     }`
+  const tick = (on: boolean) =>
+    on && (
+      <motion.span aria-hidden initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={spring.bouncy} className="ml-auto flex size-6 shrink-0 items-center justify-center rounded-full bg-butter-shade">
+        <Check size={14} strokeWidth={3} />
+      </motion.span>
+    )
 
   return (
     <div className="space-y-4">
       <fieldset className="min-w-0">
-        <legend className="mb-2 font-display text-[15px] font-semibold text-ink">{t('คำถามที่อยากตอบ', 'The question')}</legend>
-        <div className="flex flex-wrap gap-2">
+        <legend className="mb-2.5 px-1 font-display text-[0.9375rem] font-semibold text-ink">{t('คำถามที่อยากตอบ', 'The question')}</legend>
+        {/* an odd last tile spans both columns, so no row is half empty */}
+        <div className="grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2">
           {PROMPTS.filter((p) => p.id !== taken || p.id === answer.promptId).map((p) => (
-            <label key={p.id} className="relative max-w-full cursor-pointer">
+            <label key={p.id} className="relative min-w-0 cursor-pointer">
               <input type="radio" name={name} value={p.id} checked={answer.promptId === p.id} onChange={() => onPick(p.id)} className="peer sr-only" />
-              <span className={pill(answer.promptId === p.id)}>{p.label}</span>
+              <span className={pill(answer.promptId === p.id)}>
+                <span className="min-w-0 wrap-break-word">{p.label}</span>
+                {tick(answer.promptId === p.id)}
+              </span>
             </label>
           ))}
           {(own || ownQuestion) && (
-            <label className="relative max-w-full cursor-pointer">
+            <label className="relative min-w-0 cursor-pointer">
               <input type="radio" name={name} value={OWN_PROMPT_ID} checked={own} onChange={() => onPick(OWN_PROMPT_ID)} className="peer sr-only" />
-              <span className={pill(own)}>{own ? question : ownQuestion}</span>
+              <span className={pill(own)}>
+                <span className="min-w-0 wrap-break-word">{own ? question : ownQuestion}</span>
+                {tick(own)}
+              </span>
             </label>
           )}
+        </div>
+        {/* full width under the two columns, like an odd last tile, so the block stays symmetric */}
+        <div className="mt-2 flex justify-center">
           <OwnOption
+            className="w-full justify-center"
             label={t('อื่นๆ ตั้งคำถามเอง', 'Other (ask your own)')}
             name={t('ตั้งคำถามเอง', 'Ask your own question')}
             placeholder={t('เช่น เพลงที่ฟังแล้วยิ้มได้ทุกครั้งคือ…', 'e.g. A song that always makes me smile is…')}
@@ -168,7 +186,7 @@ function StoryField({
       </fieldset>
 
       {/* the answer, on a little lined note card */}
-      <div className="card p-4 transition-shadow focus-within:ring-4 focus-within:ring-peach/35 sm:p-5">
+      <div className="card p-4 transition-shadow focus-within:ring-[3px] focus-within:ring-focus sm:p-5">
         <label htmlFor={fieldId} className="block font-display text-lg leading-snug font-semibold text-ink wrap-break-word">
           {question}
         </label>
@@ -189,11 +207,11 @@ function StoryField({
           }}
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="relative h-2 min-w-16 flex-1 overflow-hidden rounded-full bg-ink/10" aria-hidden>
+          <span className="relative h-2.5 min-w-16 flex-1 overflow-hidden rounded-full bg-cream-3 shadow-[inset_0_1px_2px_rgb(201_120_90/0.15)]" aria-hidden>
             <motion.span
-              className={`absolute inset-y-0 left-0 rounded-full ${enough ? 'bg-mint' : 'bg-peach'}`}
+              className={`absolute inset-0 origin-left rounded-full bg-linear-to-r ${enough ? 'from-mint to-mint-shade' : 'from-peach to-coral'}`}
               initial={false}
-              animate={{ width: `${Math.min(100, (n / STORY_MIN) * 100)}%` }}
+              animate={{ scaleX: Math.min(1, n / STORY_MIN) }}
               transition={spring.soft}
             />
           </span>
@@ -207,7 +225,7 @@ function StoryField({
             ) : (
               t(`ว่างไว้ได้ หรือเขียนอย่างน้อย ${STORY_MIN} ตัวอักษร`, `Leave it blank, or write at least ${STORY_MIN} characters`)
             )}
-            <span className="text-ink-soft/80">
+            <span className="font-normal tabular-nums">
               · {answer.text.length}/{STORY_MAX}
             </span>
           </span>

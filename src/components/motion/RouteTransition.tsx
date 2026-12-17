@@ -31,11 +31,12 @@ if (typeof window !== 'undefined') {
   )
 }
 
+// the section's topic tone (MASTER §2)
 const TINT: [RegExp, MochiColor][] = [
   [/^\/app\/rooms/, 'mint'],
-  [/^\/app\/people/, 'lavender'],
+  [/^\/app\/people/, 'pink'],
   [/^\/app\/chats/, 'sky'],
-  [/^\/app\/me/, 'pink'],
+  [/^\/app\/me/, 'peach'],
   [/^\/app\/post/, 'peach'],
 ]
 

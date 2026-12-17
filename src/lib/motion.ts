@@ -2,9 +2,9 @@ import type { Transition, Variants } from 'motion/react'
 
 // Shared motion tokens — use these instead of ad-hoc numbers.
 export const spring = {
-  /** default UI spring: cards, sheets, page content */
+  /** default UI spring: anything that slides (sheets, sliding tab and nav pills, page content) */
   soft: { type: 'spring', stiffness: 260, damping: 26, mass: 0.9 } satisfies Transition,
-  /** playful pop: chips, badges, likes */
+  /** playful pop (overshoots ~20%): presses, chips, badges, selection pops; never for a slide */
   bouncy: { type: 'spring', stiffness: 520, damping: 17, mass: 0.7 } satisfies Transition,
   /** slow drift: hero copy, big reveals */
   gentle: { type: 'spring', stiffness: 120, damping: 20, mass: 1 } satisfies Transition,
@@ -37,16 +37,9 @@ export const stagger = (gap = 0.06, delay = 0): Variants => ({
   show: { transition: { staggerChildren: gap, delayChildren: delay } },
 })
 
-// enter ends on `filter: none`: any filter value (even blur(0px)) would make the
-// page wrapper the containing block for position: fixed children.
+// fade and rise only: a full-page blur on every route change is costly on mid-range phones
 export const pageTransition: Variants = {
-  initial: { opacity: 0, y: 14, filter: 'blur(4px)' },
-  enter: {
-    opacity: 1,
-    y: 0,
-    filter: 'blur(0px)',
-    transition: { ...spring.soft, filter: { duration: 0.25 } },
-    transitionEnd: { filter: 'none' },
-  },
-  exit: { opacity: 0, y: -8, filter: 'blur(4px)', transition: { duration: 0.16, ease: ease.out } },
+  initial: { opacity: 0, y: 14 },
+  enter: { opacity: 1, y: 0, transition: spring.soft },
+  exit: { opacity: 0, y: -8, transition: { duration: 0.16, ease: ease.out } },
 }

@@ -4,12 +4,14 @@ import { motion } from 'motion/react'
 import { CalendarX, Loader2, Repeat } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button, Sheet } from '@/components/ui'
+import { useRoom } from '@/data/hooks'
 import { eventPhase, eventWhenLabel } from '@/lib/events'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
 import type { Session } from '@/lib/types'
 import { ActionRow } from '@/pages/rooms/room/MessageActions'
+import { DateBlock } from './EventCard'
 
 type Step = 'menu' | 'cancel' | 'stop'
 
@@ -19,7 +21,8 @@ export function manageOptions(s: Session, now = Date.now()) {
   return { cancel: phase === 'upcoming' || phase === 'open', stop: !!s.repeatsWeekly && !s.cancelled }
 }
 
-const FOOTER = 'sticky bottom-0 -mx-5 bg-cream/90 px-5 pt-3 pb-1 backdrop-blur'
+const FOOTER = 'sticky bottom-0 -mx-5 bg-cream px-5 pt-3 pb-1'
+const BOX = 'rounded-[1.5rem] bg-white p-4 ring-1 ring-line/70 shadow-[var(--shadow-clay)]'
 
 /**
  * The manage sheet for one event. `session` null: closed. Opens on a small menu when both
@@ -56,6 +59,7 @@ function Body({ session, onClose }: { session: Session; onClose: () => void }) {
   const notify = useMoshi((s) => s.notify)
   const id = useId()
   const open = eventPhase(session) === 'open'
+  const room = useRoom(session.roomId)
 
   const run = async () => {
     if (busy) return
@@ -88,23 +92,27 @@ function Body({ session, onClose }: { session: Session; onClose: () => void }) {
 
   return (
     <div className="space-y-4">
-      <figure className="rounded-3xl border border-line bg-white px-4 py-3 shadow-[var(--shadow-soft)]">
-        <figcaption className="text-xs font-semibold text-ink-soft">{eventWhenLabel(session.startsAt)}</figcaption>
-        <p className="mt-0.5 font-display text-lg leading-snug font-semibold [overflow-wrap:anywhere] text-ink">{session.title}</p>
+      <figure className="flex items-stretch gap-3 rounded-[1.5rem] bg-white p-3 ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
+        <DateBlock session={session} now={Date.now()} tone={room?.color ?? 'lavender'} size="sm" />
+        <span className="flex min-w-0 flex-col justify-center">
+          {/* the square already says when; the caption says where */}
+          <figcaption className="truncate text-xs font-semibold text-ink-soft">{room?.name ?? eventWhenLabel(session.startsAt)}</figcaption>
+          <p className="font-display text-[1.0625rem] leading-snug font-semibold [overflow-wrap:anywhere] text-ink">{session.title}</p>
+        </span>
       </figure>
 
       {step === 'menu' && (
         <div className="space-y-2.5">
           <ActionRow
             icon={<CalendarX size={19} strokeWidth={2.4} />}
-            tint="bg-coral/25"
+            tint="bg-peach"
             title={t('ยกเลิกอีเวนต์นี้', 'Cancel this event')}
             note={t('ทุกคนที่กดไปด้วยจะเห็นว่ายกเลิกแล้ว', "Everyone who's going will see it's off")}
             onClick={() => setStep('cancel')}
           />
           <ActionRow
             icon={<Repeat size={19} strokeWidth={2.4} />}
-            tint="bg-lavender/35"
+            tint="bg-lavender"
             title={t('หยุดทำซ้ำทุกสัปดาห์', 'Stop repeating weekly')}
             note={t('รอบนี้ยังอยู่ แต่จะไม่มีรอบใหม่แล้ว', 'This one stays, but no more weeks after it')}
             onClick={() => setStep('stop')}
@@ -113,7 +121,7 @@ function Body({ session, onClose }: { session: Session; onClose: () => void }) {
       )}
 
       {step === 'cancel' && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="space-y-3 rounded-3xl bg-white p-4">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className={`space-y-3 ${BOX}`}>
           <p id={`${id}-ask`} className="font-display font-semibold text-ink">
             {t('ยกเลิกอีเวนต์นี้จริงๆ ใช่ไหม?', 'Cancel this event?')}
           </p>
@@ -123,7 +131,7 @@ function Body({ session, onClose }: { session: Session; onClose: () => void }) {
             <li>· {t('ยกเลิกแล้วเปิดกลับไม่ได้ ถ้าเปลี่ยนใจต้องสร้างใหม่นะ', "This can't be undone. If you change your mind, create a new one")}</li>
           </ul>
           {session.repeatsWeekly && (
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl bg-cream px-3.5 py-2">
+            <label className="tile flex min-h-12 cursor-pointer items-center gap-3 px-3.5 py-2">
               <input type="checkbox" checked={alsoStop} onChange={(e) => setAlsoStop(e.target.checked)} className="size-[18px] shrink-0 accent-coral-deep" />
               <span className="min-w-0 text-[15px] leading-snug text-ink">
                 {t('หยุดทำซ้ำทุกสัปดาห์ด้วย (รอบต่อๆ ไปจะไม่มีแล้ว)', 'Also stop it repeating (no more weeks after this)')}
@@ -134,7 +142,7 @@ function Body({ session, onClose }: { session: Session; onClose: () => void }) {
       )}
 
       {step === 'stop' && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="space-y-3 rounded-3xl bg-white p-4">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className={`space-y-3 ${BOX}`}>
           <p id={`${id}-ask`} className="font-display font-semibold text-ink">
             {t('หยุดทำซ้ำทุกสัปดาห์ไหม?', 'Stop repeating every week?')}
           </p>
@@ -147,7 +155,7 @@ function Body({ session, onClose }: { session: Session; onClose: () => void }) {
       )}
 
       {problem && (
-        <p role="alert" className="rounded-2xl bg-butter/45 px-4 py-2.5 text-sm [overflow-wrap:anywhere] text-ink">
+        <p role="alert" className="rounded-[1.25rem] bg-butter-light px-4 py-2.5 text-sm [overflow-wrap:anywhere] text-ink ring-1 ring-butter-shade">
           {problem}
         </p>
       )}

@@ -140,12 +140,12 @@ export function PhotoButton({ roomId }: { roomId: string }) {
         disabled={busy}
         aria-label={t('ส่งรูปในห้อง', 'Send a photo to the room')}
         title={t('ส่งรูปในห้อง', 'Send a photo to the room')}
-        className="inline-flex size-11 items-center justify-center rounded-full border border-line bg-white text-ink shadow-[var(--shadow-soft)] hover:bg-cream disabled:opacity-60"
+        className="inline-flex size-11 items-center justify-center rounded-full bg-white text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)] transition-[scale,background-color] duration-150 ease-squish hover:bg-cream active:scale-90 disabled:bg-cream-3 disabled:text-ink-soft disabled:shadow-none"
       >
         {busy ? <Loader2 size={18} aria-hidden className="motion-safe:animate-spin" /> : <ImagePlus size={18} aria-hidden />}
       </button>
       {problem && (
-        <p role="alert" className="absolute bottom-full left-0 mb-2 w-64 rounded-2xl bg-white px-3 py-2 text-xs text-ink shadow-[var(--shadow-soft)]">
+        <p role="alert" className="absolute bottom-full left-0 mb-2 w-64 max-w-[calc(100vw-2rem)] rounded-[1.25rem] bg-white px-3.5 py-2.5 text-xs text-ink ring-1 ring-line/70 shadow-[var(--shadow-lift)]">
           {problem}
         </p>
       )}
@@ -162,7 +162,7 @@ export function RoomPhotoBubble({ message, mine, name, onOpen }: { message: Chat
       <div className="w-[min(16rem,70vw)]">
         <ChatPhoto image={message.image} mine={mine} name={name} onOpen={onOpen} />
       </div>
-      <span className="mt-0.5 px-1 text-[11px] text-ink-soft">{message.at}</span>
+      <span className="mt-1 px-1 text-xs text-ink-soft">{message.at}</span>
     </div>
   )
 }
@@ -230,7 +230,7 @@ function BigPhoto({ message, mine, staff, admin, onClose }: { message: ChatMessa
       ) : !src ? (
         <p className="py-8 text-center text-sm text-ink-soft">{t('กำลังโหลดรูป…', 'Loading the photo…')}</p>
       ) : (
-        <img src={src} alt="" className="mx-auto max-h-[65vh] w-auto rounded-2xl" />
+        <img src={src} alt="" className="mx-auto max-h-[65vh] w-auto rounded-[1.25rem]" />
       )}
       {(mine || staff) && (
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
@@ -314,7 +314,7 @@ export function RoomPermsPanel({ members, perms }: { members: User[]; perms: Ret
           {problem}
         </p>
       )}
-      <ul className="mt-3 divide-y divide-line">
+      <ul className="mt-3 divide-y divide-line/70">
         {members.map((u) => {
           const p = perms.perms.get(u.id) ?? { host: false, images: false }
           return (
@@ -347,7 +347,9 @@ function Toggle({ on, disabled, label, onChange }: { on: boolean; disabled?: boo
       aria-checked={on}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors disabled:opacity-60 ${on ? 'bg-mint/70 text-ink' : 'bg-white text-ink-soft ring-1 ring-line'}`}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-[scale,background-color] duration-150 ease-squish active:scale-95 disabled:cursor-not-allowed ${
+        on ? 'bg-mint-light text-ink ring-2 ring-mint-shade' : 'bg-white text-ink-soft ring-1 ring-line/70 shadow-[var(--shadow-clay)]'
+      }`}
     >
       <span aria-hidden className={`inline-block size-3 rounded-full ${on ? 'bg-ink' : 'bg-line'}`} />
       {label}

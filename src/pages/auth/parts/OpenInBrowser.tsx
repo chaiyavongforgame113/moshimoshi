@@ -1,11 +1,15 @@
-import { Check, Compass, Copy, Ellipsis, EllipsisVertical, ExternalLink, Share } from 'lucide-react'
+import { Check, CircleHelp, Compass, Copy, Ellipsis, EllipsisVertical, ExternalLink, Share } from 'lucide-react'
 import { motion, useAnimate, useReducedMotion } from 'motion/react'
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { Button, Zone } from '@/components/ui'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { Button } from '@/components/ui'
+import { MOCHI } from '@/lib/colors'
 import { t } from '@/lib/i18n'
 import { copyText, wayOut, withoutMark, type InAppBrowser, type PhoneOs } from '@/lib/inAppBrowser'
 import { spring } from '@/lib/motion'
 import { Divider } from '../AuthShell'
+
+// the way-out box is a lavender well inside the sign-in card (a zone in a zone would stack two cards)
+const LAVENDER = { '--zone': MOCHI.lavender.base, '--zone-shade': MOCHI.lavender.shade, '--zone-light': MOCHI.lavender.light, '--zone-ink': MOCHI.lavender.ink } as CSSProperties
 
 /** "in Safari" on iPhone, "in Chrome" on Android: the browser people will recognise. */
 const inBrowserOf = (os: PhoneOs) => (os === 'ios' ? t('ใน Safari', 'in Safari') : os === 'android' ? t('ใน Chrome', 'in Chrome') : t('ในเบราว์เซอร์', 'in your browser'))
@@ -18,13 +22,15 @@ interface OpenInBrowserProps {
   nudge: number
   /** id for the "why" line, so the Google button can point to it */
   whyId: string
+  /** "already in a browser" was chosen: Google is the coral button again, so this one steps back to a white pill */
+  quiet?: boolean
 }
 
 /**
  * The login page inside LINE, Facebook, Instagram, TikTok…: why Google won't work in here, the
  * best way out for this app and phone, the app-menu steps, and "copy link" as the last resort.
  */
-export function OpenInBrowser({ browser, tried, nudge, whyId }: OpenInBrowserProps) {
+export function OpenInBrowser({ browser, tried, nudge, whyId, quiet = false }: OpenInBrowserProps) {
   const reduce = useReducedMotion()
   const [scope, animate] = useAnimate<HTMLDivElement>()
   const actionRef = useRef<HTMLButtonElement>(null)
@@ -88,11 +94,19 @@ export function OpenInBrowser({ browser, tried, nudge, whyId }: OpenInBrowserPro
           initial={{ opacity: 1 }}
           animate={{ opacity: 0 }}
           transition={{ duration: 1.6, ease: 'easeOut' }}
-          className="pointer-events-none absolute -inset-1.5 rounded-[2.1rem] ring-4 ring-butter"
+          className="pointer-events-none absolute -inset-1.5 rounded-[1.625rem] ring-4 ring-butter"
         />
       )}
-      <Zone tone="lavender" icon={<Compass size={18} strokeWidth={2.4} />} title={t('เปิดในเบราว์เซอร์ก่อนนะ', 'Open in your browser first')}>
-        <p id={whyId} className="text-sm text-ink">
+      <section aria-labelledby={`${whyId}-title`} className="tile p-4 text-left" style={LAVENDER}>
+        <div className="flex items-center gap-3">
+          <span className="zone-icon" aria-hidden>
+            <Compass size={20} strokeWidth={2.4} />
+          </span>
+          <h2 id={`${whyId}-title`} className="min-w-0 font-display text-[1.0625rem] leading-snug font-semibold text-ink">
+            {t('เปิดในเบราว์เซอร์ก่อนนะ', 'Open in your browser first')}
+          </h2>
+        </div>
+        <p id={whyId} className="mt-2.5 text-sm leading-relaxed text-ink">
           {t(
             `Google ไม่ให้ล็อกอินในหน้าที่เปิด${fromApp} เปิดหน้านี้${inBrowser} แล้วเข้าได้เลย`,
             `Google doesn't allow sign-in inside ${fromApp}. Open this page ${inBrowser} and you're in`,
@@ -100,7 +114,9 @@ export function OpenInBrowser({ browser, tried, nudge, whyId }: OpenInBrowserPro
         </p>
         <div aria-live="polite">
           {(stuck || tried) && (
-            <p className="mt-3 rounded-2xl bg-butter/45 px-3 py-2 text-sm font-semibold text-ink">
+            // a line with an icon, not a filled box: the tile is already the well (no third surface)
+            <p className="mt-3 flex items-start gap-2 text-sm font-semibold text-ink">
+              <CircleHelp size={18} strokeWidth={2.4} className="mt-0.5 shrink-0 text-[var(--zone-ink)]" aria-hidden />
               {t('ยังไม่เปิดเหรอ? ลองทำตามขั้นตอนข้างล่าง หรือคัดลอกลิงก์ไปวางเองนะ', "Didn't open? Try the steps below, or copy the link and paste it yourself")}
             </p>
           )}
@@ -108,7 +124,7 @@ export function OpenInBrowser({ browser, tried, nudge, whyId }: OpenInBrowserPro
 
         {target ? (
           <>
-            <Button ref={actionRef} block icon={<ExternalLink size={18} aria-hidden />} onClick={open} className="mt-3">
+            <Button ref={actionRef} variant={quiet ? 'secondary' : 'primary'} block icon={<ExternalLink size={18} aria-hidden />} onClick={open} className="mt-3">
               {way.kind === 'line' ? t('เปิดในเบราว์เซอร์', 'Open in browser') : t('เปิดใน Chrome', 'Open in Chrome')}
             </Button>
             <Divider label={t('หรือ', 'or')} />
@@ -119,7 +135,7 @@ export function OpenInBrowser({ browser, tried, nudge, whyId }: OpenInBrowserPro
 
         <MenuSteps os={browser.os} />
         <CopyLink href={withoutMark(window.location.href)} inBrowser={inBrowser} buttonRef={copyRef} />
-      </Zone>
+      </section>
     </div>
   )
 }
@@ -127,7 +143,7 @@ export function OpenInBrowser({ browser, tried, nudge, whyId }: OpenInBrowserPro
 /** A little picture of the button to look for (the words around it say what it is). */
 function Glyph({ children }: { children: ReactNode }) {
   return (
-    <span aria-hidden className="mx-0.5 inline-flex size-6 items-center justify-center rounded-full bg-white align-middle text-ink ring-1 ring-line">
+    <span aria-hidden className="mx-0.5 inline-flex size-6 items-center justify-center rounded-full bg-white align-middle text-ink shadow-[0_1.5px_0_var(--color-line)] ring-1 ring-line">
       {children}
     </span>
   )
@@ -170,7 +186,7 @@ function MenuSteps({ os }: { os: PhoneOs }) {
     <ol role="list" aria-label={t('เปิดจากเมนูของแอป', 'Open it from the app menu')} className="space-y-2 text-sm leading-6 text-ink">
       {[first, second].map((step, i) => (
         <li key={i} className="flex items-start gap-2.5">
-          <span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-lavender/60 font-display text-xs font-bold text-ink">
+          <span aria-hidden className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-lavender font-display text-xs font-bold text-ink shadow-[inset_0_-2px_0_rgb(59_38_34/0.1)]">
             {i + 1}
           </span>
           <span className="min-w-0">{step}</span>
@@ -224,7 +240,7 @@ function CopyLink({ href, inBrowser, buttonRef }: { href: string; inBrowser: str
             readOnly
             value={href}
             onFocus={(e) => e.currentTarget.select()}
-            className="mt-1 h-11 w-full rounded-2xl border border-line bg-white px-3 text-base text-ink"
+            className="mt-1.5 h-12 w-full rounded-full bg-white px-4 text-base text-ink shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] ring-1 ring-line outline-none focus-visible:ring-[3px] focus-visible:ring-focus"
           />
         </div>
       )}
@@ -244,7 +260,7 @@ export function InAppNudge({ browser, nudge, onAnyway }: { browser: InAppBrowser
           initial={reduce ? false : { opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={spring.soft}
-          className="mt-3 rounded-2xl bg-lavender/25 px-4 pt-3 pb-1 text-sm text-ink"
+          className="mt-3 rounded-[1.25rem] bg-lavender-light px-4 pt-3 pb-1 text-sm text-ink"
         >
           <p className="font-semibold">
             {t(`ยังกด Google ในนี้ไม่ได้ เปิดหน้านี้${inBrowser} ตามกล่องข้างบนก่อนนะ`, `Google won't work in here. Open this page ${inBrowser} first, using the box above`)}

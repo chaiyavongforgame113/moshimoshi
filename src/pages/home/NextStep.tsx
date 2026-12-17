@@ -47,9 +47,9 @@ export function NextStep({ next, userId }: { next: Next; userId: string }) {
     <Card
       color="lavender"
       eyebrow={t('ขั้นที่ 2 จาก 2 · อีเวนต์', '2 of 2 · Event')}
-      visual={<Avatar color="lavender" size={48} face="happy" />}
+      visual={<Avatar color="lavender" size={52} face="happy" />}
       title={t('ยังไม่มีอีเวนต์เร็วๆ นี้', 'No events coming up yet')}
-      actions={<ButtonLink to="/app/rooms?tab=events">{t('ดูอีเวนต์', 'Browse events')}</ButtonLink>}
+      actions={<ButtonLink to="/app/rooms?tab=events" size="lg" icon={<CalendarClock size={20} aria-hidden />}>{t('ดูอีเวนต์', 'Browse events')}</ButtonLink>}
     />
   )
 }
@@ -73,13 +73,16 @@ function Card({
 }) {
   const p = MOCHI[color]
   return (
-    <article className="card relative overflow-hidden p-4 sm:p-5">
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24" style={{ background: `linear-gradient(180deg, ${p.light}, transparent)` }} />
-      <p className="relative flex flex-wrap items-center gap-2 text-xs font-semibold text-ink-soft">{eyebrow}</p>
-      <div className="relative mt-2 flex items-center gap-3">
+    <article className="tile relative overflow-hidden p-4 sm:p-5">
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28" style={{ background: `linear-gradient(180deg, ${p.light}, transparent)` }} />
+      {/* a label, not a button: plain text, no pill */}
+      <p className="relative flex max-w-full flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-soft">
+        {eyebrow}
+      </p>
+      <div className="relative mt-3 flex items-center gap-3">
         <span className="shrink-0">{visual}</span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-xl leading-snug font-semibold break-words text-ink">{title}</h3>
+          <h3 className="font-display text-[1.0625rem] leading-snug font-semibold break-words text-ink">{title}</h3>
           {line && <p className="text-sm text-ink-soft">{line}</p>}
         </div>
       </div>
@@ -89,7 +92,6 @@ function Card({
   )
 }
 
-
 function WavelengthCard({ match, onExplore }: { match?: MatchResult; onExplore: () => void }) {
   const person = usePerson(match?.userId)
   const reason = match?.reasons[0]
@@ -97,18 +99,18 @@ function WavelengthCard({ match, onExplore }: { match?: MatchResult; onExplore: 
     <Card
       color={person?.color ?? 'pink'}
       eyebrow={t('ขั้นที่ 1 จาก 2 · คลื่นเดียวกัน', '1 of 2 · Wavelength')}
-      visual={<Avatar color={person?.color ?? 'pink'} size={48} face="happy" online={person?.isOnline} />}
+      visual={<Avatar color={person?.color ?? 'pink'} size={52} face="happy" online={person?.isOnline} />}
       title={person ? t(`รู้จัก ${person.name} กันไหม`, `Meet ${person.name}`) : t('ไปหาคนคลื่นเดียวกัน', 'Find people on your wavelength')}
       line={person ? t('คนที่คลื่นตรงกับเรา', 'Someone on your wavelength') : undefined}
       actions={
-        <ButtonLink to={person ? `/app/people/${person.id}` : '/app/people'} onClick={onExplore} icon={<Radio size={18} aria-hidden />}>
+        <ButtonLink to={person ? `/app/people/${person.id}` : '/app/people'} onClick={onExplore} size="lg" icon={<Radio size={20} aria-hidden />}>
           {person ? t('ดูโปรไฟล์', 'View profile') : t('ดูคนคลื่นเดียวกัน', 'Explore Wavelength')}
         </ButtonLink>
       }
     >
       {person && match && <SignalMeter level={match.level} size="sm" />}
       {person && reason && (
-        <p className="mt-2 flex items-start gap-2 text-sm text-ink">
+        <p className="mt-2.5 flex items-start gap-2 text-sm text-ink">
           <ReasonIcon kind={reason.kind} />
           <span className="min-w-0 break-words">{reason.text}</span>
         </p>
@@ -126,8 +128,8 @@ function EventCard({ session, onDone }: { session: Session; onDone: () => void }
     <Card
       color={room?.color ?? 'lavender'}
       eyebrow={<><CalendarClock size={14} aria-hidden />{t('ขั้นที่ 2 จาก 2 · อีเวนต์', '2 of 2 · Event')}</>}
-      visual={room ? <RoomIcon room={room} size={48} /> : <Avatar color="lavender" size={48} face="happy" />}
-      title={<Link to={href} onClick={open ? onDone : undefined} className="rounded-md hover:underline">{session.title}</Link>}
+      visual={room ? <RoomIcon room={room} size={52} /> : <Avatar color="lavender" size={52} face="happy" />}
+      title={<Link to={href} onClick={open ? onDone : undefined} className="relative rounded-md after:absolute after:inset-x-0 after:-inset-y-3 hover:underline">{session.title}</Link>}
       line={
         <>
           {open ? formatCountdown(session, now) : eventWhenLabel(session.startsAt, now)}
@@ -136,7 +138,7 @@ function EventCard({ session, onDone }: { session: Session; onDone: () => void }
       }
       actions={
         open ? (
-          <ButtonLink to={href} onClick={onDone} icon={<DoorOpen size={18} aria-hidden />}>
+          <ButtonLink to={href} onClick={onDone} size="lg" icon={<DoorOpen size={20} aria-hidden />}>
             {t('เข้าห้องเลย', 'Go in now')}
           </ButtonLink>
         ) : (

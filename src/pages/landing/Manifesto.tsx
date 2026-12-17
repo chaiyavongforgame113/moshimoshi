@@ -54,17 +54,19 @@ function ScrubWord({ word, unit, units, progress }: { word: string; unit: number
 function StickerArt({ kind, size }: { kind: Sticker; size: number }) {
   if (kind === 'mochi')
     return (
-      <span className="inline-flex items-center rounded-full bg-peach/45 p-1 pr-3 shadow-[var(--shadow-soft)]">
+      <span className="inline-flex items-center rounded-full bg-peach-light p-1 pr-3 shadow-[var(--shadow-clay)]">
         <Avatar color="peach" size={size} face="happy" />
         <Avatar color="lavender" size={size * 0.8} face="wink" className="-ml-3" />
       </span>
     )
   if (kind === 'tags')
     return (
-      <span className="inline-flex -rotate-3 flex-col gap-1 rounded-[1.1rem] bg-white p-1.5 text-[0.32em] leading-none font-semibold shadow-[var(--shadow-soft)]">
-        <span className="rounded-full bg-lavender/60 px-2.5 py-1">{t('เกมดึก', 'Night gaming')}</span>
-        <span className="ml-3 rounded-full bg-pink/60 px-2.5 py-1">{t('อนิเมะ', 'Anime')}</span>
-        <span className="rounded-full bg-mint/70 px-2.5 py-1">{t('คาเฟ่', 'Cafés')}</span>
+      // the tags never shrink under 13px: phones lay them in one short row so the sticker fits a line of text;
+      // from sm up they stack and grow with the type
+      <span className="inline-flex -rotate-3 gap-1 rounded-[1.1rem] bg-white p-1.5 text-xs leading-none font-semibold shadow-[var(--shadow-clay)] ring-1 ring-line/70 sm:flex-col sm:text-[0.3em]">
+        <span className="rounded-full bg-lavender-light px-2.5 py-1.5">{t('เกมดึก', 'Night gaming')}</span>
+        <span className="rounded-full bg-pink-light px-2.5 py-1.5 sm:ml-3">{t('อนิเมะ', 'Anime')}</span>
+        <span className="rounded-full bg-mint-light px-2.5 py-1.5">{t('คาเฟ่', 'Cafés')}</span>
       </span>
     )
   return (
@@ -101,7 +103,7 @@ export function Manifesto() {
   const { tokens, units, full } = script()
 
   const text = (
-    <p style={{ textWrap: 'wrap' }} className="mx-auto max-w-5xl text-center font-display text-[1.9rem] leading-[1.55] font-bold tracking-tight text-ink sm:text-5xl sm:leading-[1.45] lg:text-[clamp(2.9rem,4.5vw,4.5rem)] lg:leading-[1.4]">
+    <p style={{ textWrap: 'wrap' }} className="mx-auto max-w-5xl text-center font-display text-[1.5rem] leading-[1.55] font-bold tracking-tight text-ink min-[360px]:text-[1.75rem] min-[400px]:text-[1.9rem] sm:text-5xl sm:leading-[1.45] lg:text-[clamp(2.9rem,4.5vw,4.5rem)] lg:leading-[1.4]">
       <span className="sr-only">{full}</span>
       <span aria-hidden>
         {tokens.map((tk, i) =>
@@ -115,6 +117,7 @@ export function Manifesto() {
             )
           ) : (
             <Fragment key={i}>
+              {/* phrases never break; under 360px the type shrinks so the longest one still fits 280px */}
               <span className="whitespace-nowrap">
                 {tk.phrase.map((w) => (reduce ? w.word : <ScrubWord key={w.unit} word={w.word} unit={w.unit} units={units} progress={scrollYProgress} />))}
               </span>{' '}
@@ -126,15 +129,17 @@ export function Manifesto() {
   )
 
   return (
-    <section id="manifesto" ref={ref} aria-label={t('ที่นี่เป็นแบบไหน', "What it's like here")} className={`relative outline-none ${reduce ? 'flex min-h-[110lvh] items-center py-24' : 'h-[190vh]'}`}>
+    <section id="manifesto" ref={ref} aria-label={t('ที่นี่เป็นแบบไหน', "What it's like here")} className={`relative outline-none ${reduce ? 'flex min-h-[100svh] items-center py-16' : 'h-[190vh]'}`}>
+      {/* phones: the backdrop melts into the story stage's cream instead of meeting it at a hard edge (under the copy) */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-linear-to-b from-cream/0 to-cream lg:hidden" />
       <div className={reduce ? 'w-full px-5' : 'sticky top-0 flex h-[100svh] flex-col items-center justify-center px-5 sm:px-8'}>
-        <p className="mb-6 flex items-center justify-center gap-2 font-display text-sm font-semibold text-ink-soft sm:text-base">
+        <p className="mb-5 flex items-center justify-center gap-2 font-display text-sm font-semibold text-ink-soft sm:mb-6 sm:text-base">
           <Twinkle className="size-4" color="var(--color-coral)" />
           {t('โมชิโมชิ~ ที่นี่เป็นแบบนี้นะ', "Moshi moshi~ here's the vibe")}
           <Twinkle className="size-4" />
         </p>
         {text}
-        <motion.p style={{ opacity: reduce ? 1 : hintOpacity }} className="mt-10 flex items-center justify-center gap-2 text-sm font-semibold text-ink-soft sm:text-base">
+        <motion.p style={{ opacity: reduce ? 1 : hintOpacity }} className="mt-8 flex items-center justify-center gap-2 text-center text-sm font-semibold text-pretty text-ink-soft sm:mt-10 sm:text-base">
           {t('เลื่อนต่อ เดี๋ยวพาไปดูว่าเจอเพื่อนกันยังไง', 'Keep scrolling to see how friends find each other')}
           <ArrowDown size={16} className={reduce ? '' : 'animate-bounce'} aria-hidden />
         </motion.p>

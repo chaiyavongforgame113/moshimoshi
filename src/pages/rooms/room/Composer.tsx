@@ -14,11 +14,26 @@ export interface Draft {
   to?: string
 }
 
-/** Keeps the composer or join controls above the bottom navigation. */
+/** Keeps the composer or join controls at the foot of the screen (above the tab bar where there is one). */
 export function ChatDock({ desktop, card, className = '', children }: { desktop: boolean; card?: Ref<HTMLDivElement>; className?: string; children: ReactNode }) {
   return (
-    <div className={`sticky ${desktop ? 'bottom-5 z-20 mt-5' : 'bottom-[calc(7.5rem+env(safe-area-inset-bottom))] z-30 mt-4'}`}>
-      <div ref={card} className={`glass relative mx-auto max-w-md overflow-hidden rounded-[1.9rem] bg-white/92 shadow-[var(--shadow-lift)] md:max-w-2xl ${className}`}>
+    // phones: 16px above the dock, plus what sticking lifts it by on a page with no tab bar (the room: --nav-space 0).
+    // In a zone (the event chat) the log keeps that gap instead: a margin here would stop the dock 16px short of
+    // docking while the zone's top is near the bottom of a short screen, leaving it half under the tab bar
+    <div className={`sticky [.zone_&]:mt-0 ${desktop ? 'bottom-5 z-20 mt-5' : 'bottom-[var(--dock-bottom)] z-30 mt-[max(1rem,calc(1rem_+_var(--dock-bottom)_-_var(--nav-space,0px)))]'}`}>
+      {/* phones: a cream fade behind the dock, so lines slide away under it instead of being cut; the band below it
+          to the screen's edge is a shadow, which (unlike a taller box) adds no extra scroll at the end of the page.
+          Not inside a zone card (the event chat): there the white card is the backdrop, and the band showed as a box under it */}
+      {!desktop && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -inset-x-4 -top-5 bottom-0 -z-10 bg-linear-to-t from-cream from-40% to-transparent shadow-[0_var(--dock-bottom)_0_0_var(--color-cream)] [.zone_&]:hidden"
+        />
+      )}
+      <div
+        ref={card}
+        className={`relative mx-auto max-w-md rounded-[1.75rem] bg-white ring-1 ring-line/70 shadow-[inset_0_1.5px_0_rgb(255_255_255/0.95),var(--shadow-lift)] transition-shadow md:max-w-2xl ${className}`}
+      >
         {children}
       </div>
     </div>
@@ -80,9 +95,10 @@ export function Composer({
     setText('')
   }
   const ideas = suggestions.length > 0
+  const ready = !!text.trim()
 
   return (
-    <ChatDock desktop={desktop} card={card} className="focus-within:ring-3 focus-within:ring-lavender">
+    <ChatDock desktop={desktop} card={card} className="has-[input:focus-visible]:ring-[3px] has-[input:focus-visible]:ring-focus">
       {/* @container: the Ideas button shows its word once the dock has room for it */}
       <form onSubmit={submit} className={`@container flex items-center gap-2 p-1.5 ${photo || ideas ? 'pl-1.5' : 'pl-5'}`}>
         {photo}
@@ -99,10 +115,19 @@ export function Composer({
           placeholder={placeholder ?? t('พิมพ์ทักทายเพื่อนๆ ในห้อง…', 'Say hi to the room…')}
           autoComplete="off"
           enterKeyHint="send"
-          className="min-h-11 min-w-0 flex-1 bg-transparent text-base leading-[1.8] text-ink outline-none placeholder:text-ink-faint"
+          // the narrowest phones cut the hint with "…", not mid-word
+          className="min-h-11 min-w-0 flex-1 bg-transparent text-base leading-[1.8] text-ellipsis text-ink outline-none placeholder:text-ink-faint"
         />
-        <IconButton label={t('ส่งข้อความ', 'Send message')} type="submit" variant="primary" disabled={!text.trim()} className="disabled:opacity-50">
-          <SendHorizontal size={20} strokeWidth={2.4} />
+        {/* coral once there's something to send (it pops up to size); flat cream until then, still 44px to hit */}
+        <IconButton
+          label={t('ส่งข้อความ', 'Send message')}
+          type="submit"
+          variant="primary"
+          disabled={!ready}
+          animate={{ scale: ready ? 1 : 0.9 }}
+          className="relative after:absolute after:-inset-1"
+        >
+          <SendHorizontal size={20} strokeWidth={2.4} aria-hidden />
         </IconButton>
       </form>
     </ChatDock>
@@ -141,18 +166,19 @@ export function JoinToChat({
 
   return (
     <ChatDock desktop={desktop} card={card}>
-      {/* narrow phones: the words on top, the button on its own full-width line below */}
-      <div role="group" aria-labelledby={`${id}-title`} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-2 pl-4">
+      {/* narrow phones (under about 360px): the words on top, the button on its own full-width line below
+          (the words ask for 12rem, so they never squeeze into a column beside it) */}
+      <div role="group" aria-labelledby={`${id}-title`} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-2 sm:pl-4">
         {/* wrapped: the avatar's own inline-flex would fight a hidden on it */}
         <span aria-hidden className="hidden shrink-0 sm:inline-flex">
           <Avatar color={room.color} size={40} face="wink" />
         </span>
-        <div className="min-w-0 flex-[999_1_9rem] py-1">
-          <p id={`${id}-title`} className="font-display text-[15px] leading-snug font-semibold text-ink">
+        <div className="min-w-0 flex-[999_1_12rem] px-2 py-1 sm:px-0">
+          <p id={`${id}-title`} className="font-display text-base leading-snug font-semibold text-ink">
             {t('อยากคุยด้วยกันไหม?', 'Want to join in?')}
           </p>
           {/* polite: when a hello starts waiting here, it's read out */}
-          <p className="mt-0.5 text-[13px] leading-snug text-ink-soft" aria-live="polite">
+          <p className="mt-0.5 text-xs leading-snug text-ink-soft" aria-live="polite">
             {draft?.to
               ? t(`เข้าห้องก่อนนะ แล้วข้อความทัก${draft.to}จะรออยู่ในช่องพิมพ์`, `Join first, and your hi to ${draft.to} will be ready to send`)
               : draft

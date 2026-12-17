@@ -2,16 +2,16 @@ import { ArrowLeftRight, Clock3, DoorOpen, Gem, MessageCircleHeart, Repeat2, Sea
 import type { MatchReasonKind } from '@/lib/types'
 
 const MAP: Record<MatchReasonKind, { Icon: typeof Gem; bg: string }> = {
-  rareTag: { Icon: Gem, bg: 'bg-lavender/40' },
-  tag: { Icon: Tags, bg: 'bg-pink/40' },
-  intent: { Icon: Search, bg: 'bg-butter/50' },
-  swap: { Icon: Repeat2, bg: 'bg-sky/50' },
-  prompt: { Icon: MessageCircleHeart, bg: 'bg-peach/50' },
-  time: { Icon: Clock3, bg: 'bg-mint/50' },
+  rareTag: { Icon: Gem, bg: 'bg-lavender-light' },
+  tag: { Icon: Tags, bg: 'bg-pink-light' },
+  intent: { Icon: Search, bg: 'bg-butter-light' },
+  swap: { Icon: Repeat2, bg: 'bg-sky-light' },
+  prompt: { Icon: MessageCircleHeart, bg: 'bg-peach-light' },
+  time: { Icon: Clock3, bg: 'bg-mint-light' },
   room: { Icon: DoorOpen, bg: 'bg-cream-3' },
-  style: { Icon: Sparkles, bg: 'bg-butter/40' },
-  quiz: { Icon: ArrowLeftRight, bg: 'bg-lavender/30' },
-  lifeStage: { Icon: Signpost, bg: 'bg-sky/50' },
+  style: { Icon: Sparkles, bg: 'bg-butter-light' },
+  quiz: { Icon: ArrowLeftRight, bg: 'bg-lavender-light' },
+  lifeStage: { Icon: Signpost, bg: 'bg-sky-light' },
 }
 
 export function ReasonIcon({ kind, size = 16 }: { kind: MatchReasonKind; size?: number }) {

@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react'
+import { ListX, LogOut, MessageCircle, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { Button, RoomIcon, Sheet } from '@/components/ui'
 import { t } from '@/lib/i18n'
@@ -37,21 +37,33 @@ function LeaveRoomSheet({ room, onClose, onLeave }: { room: Room | null; onClose
     <Sheet open={!!room} onClose={onClose} title={t('ออกจากห้องนี้?', 'Leave this room?')} width={460}>
       {shown && (
         <div className="space-y-4 pb-3">
-          <div className="flex items-center gap-3 rounded-3xl border border-line bg-white p-3">
-            <RoomIcon room={shown} size={48} />
-            <p className="min-w-0 text-ink">
-              {t('จะออกจากห้อง', 'Leave ')}
-              <b className="font-display font-semibold">{shown.name}</b>
-              {t(' จริงๆ ใช่ไหม?', '?')}
-            </p>
+          {/* the room, then what leaving means, on one white card */}
+          <div className="card p-4">
+            <div className="flex items-center gap-3">
+              <RoomIcon room={shown} size={48} />
+              <p className="min-w-0 text-ink">
+                {t('จะออกจากห้อง', 'Leave ')}
+                <b className="font-display font-semibold">{shown.name}</b>
+                {t(' จริงๆ ใช่ไหม?', '?')}
+              </p>
+            </div>
+            <ul className="mt-4 space-y-3">
+              {[
+                { Icon: ListX, text: t('ห้องนี้จะหายไปจากรายการห้องของเรา', 'This room leaves your list of rooms') },
+                { Icon: MessageCircle, text: t('ข้อความที่เคยคุยไว้ยังอยู่ในห้องเหมือนเดิม', 'Messages you sent stay in the room') },
+                { Icon: RotateCcw, text: t('อยากกลับมาเมื่อไหร่ ก็กดเข้าห้องใหม่ได้ทุกเมื่อ', 'Come back and join again anytime') },
+              ].map(({ Icon, text }) => (
+                <li key={text} className="flex items-center gap-3 text-sm text-ink-soft">
+                  <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-cream-2 text-ink">
+                    <Icon size={16} strokeWidth={2.4} />
+                  </span>
+                  {text}
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="space-y-2 text-sm text-ink-soft">
-            <li>· {t('ห้องนี้จะหายไปจากรายการห้องของเรา', 'This room leaves your list of rooms')}</li>
-            <li>· {t('ข้อความที่เคยคุยไว้ยังอยู่ในห้องเหมือนเดิม', 'Messages you sent stay in the room')}</li>
-            <li>· {t('อยากกลับมาเมื่อไหร่ ก็กดเข้าห้องใหม่ได้ทุกเมื่อ', 'Come back and join again anytime')}</li>
-          </ul>
           <div className="flex flex-col gap-2 sm:flex-row-reverse">
-            <Button variant="dark" block icon={<LogOut size={18} aria-hidden />} onClick={() => onLeave(shown)}>
+            <Button block icon={<LogOut size={18} aria-hidden />} onClick={() => onLeave(shown)}>
               {t('ออกจากห้อง', 'Leave room')}
             </Button>
             <Button variant="ghost" block onClick={onClose}>

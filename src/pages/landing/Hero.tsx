@@ -103,9 +103,9 @@ function PlayHint({ show, coarse, reduce }: { show: boolean; coarse: boolean; re
       initial={{ opacity: 0, scale: 0.7, y: 10 }}
       animate={show ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.7, y: 10 }}
       transition={{ ...spring.bouncy, delay: reduce ? 0 : 1.9 }}
-      className="glass inline-flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-[13px] font-semibold whitespace-nowrap"
+      className="glass inline-flex h-10 items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 font-display text-sm font-semibold whitespace-nowrap"
     >
-      <span className="inline-flex size-7 items-center justify-center rounded-full bg-butter/80" aria-hidden>
+      <span className="inline-flex size-7 items-center justify-center rounded-full bg-butter shadow-[inset_0_-2px_0_var(--color-butter-shade)]" aria-hidden>
         <Icon size={15} className={reduce ? '' : 'animate-wiggle'} />
       </span>
       {coarse ? t('แตะโมจิดูสิ', 'Give a mochi a tap') : t('ลากโมจิเล่นได้นะ', 'Go on, drag a mochi')}
@@ -162,17 +162,19 @@ export function Hero() {
       />
 
       <motion.div style={{ y: copyY, opacity: copyOpacity }} className="pointer-events-none absolute inset-0 flex items-end">
-        <div className="mx-auto w-full max-w-7xl px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-12 lg:pb-[clamp(2.5rem,9vh,6rem)]">
-          <motion.div variants={stagger(0.08, 0.05)} initial="hidden" animate={state} className="pointer-events-auto relative max-w-[46rem]">
-            {/* play hint (phones: in the gap above the headline; tablets: on the badge row; short screens have no room) */}
-            <div className="pointer-events-none absolute right-0 bottom-full mb-3 sm:top-0 sm:bottom-auto sm:mb-0 lg:hidden [@media(max-height:760px)]:hidden">
+        <div className="mx-auto w-full max-w-7xl px-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8 sm:pb-[max(1.75rem,env(safe-area-inset-bottom))] lg:px-12 lg:pb-[clamp(2.5rem,9vh,6rem)]">
+          {/* phones: centred under the mochi, so the screen reads as one balanced column */}
+          <motion.div variants={stagger(0.08, 0.05)} initial="hidden" animate={state} className="pointer-events-auto relative max-w-[46rem] max-sm:text-center">
+            {/* play hint (phones: centred in the gap between the mochi and the headline; tablets: on the badge row;
+                screens under 760px tall have no gap) */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-full mb-3 flex justify-center sm:inset-x-auto sm:top-0 sm:right-0 sm:bottom-auto sm:mb-0 lg:hidden [@media(max-height:760px)]:hidden">
               <PlayHint show={show} coarse={coarse} reduce={reduce} />
             </div>
             <motion.p
               variants={riseV}
               className="glass hidden max-w-full items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5 text-[13px] font-semibold sm:inline-flex sm:text-sm sm:[@media(max-height:500px)]:hidden"
             >
-              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-mint/70" aria-hidden>
+              <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-mint" aria-hidden>
                 <MessageCircleHeart size={15} className="animate-wiggle" />
               </span>
               <span>{t(`โมชิโมชิ~ ตอนนี้มีเพื่อนคุยกันอยู่ ${ONLINE_NOW} คน`, `Moshi moshi~ ${ONLINE_NOW} friends are chatting right now`)}</span>
@@ -187,7 +189,7 @@ export function Hero() {
               style={{ textWrap: 'wrap' }}
               // Thai stacks vowel + tone marks above the letters (เพื่อน): the top padding and roomier
               // leading keep them clear of the badge above and of the line before
-              className="pt-[0.14em] font-display text-[min(2.7rem,5.6svh)] leading-[1.3] font-bold tracking-tight min-[400px]:text-[min(3rem,6svh)] sm:mt-5 sm:text-[min(4.5rem,9.5svh)] lg:mt-6 lg:text-[clamp(3.25rem,5.2vw,5.6rem)] lg:leading-[1.24]"
+              className="pt-[0.14em] font-display text-[min(2.5rem,5.2svh)] leading-[1.3] font-bold tracking-tight min-[400px]:text-[min(3rem,6svh)] sm:mt-5 sm:text-[min(4.5rem,9.5svh)] lg:mt-6 lg:text-[clamp(3.25rem,5.2vw,5.6rem)] lg:leading-[1.24]"
             >
               <span className="sr-only">{tx(HEADLINE)}</span>
               <motion.span aria-hidden className="block" variants={stagger(0.03, 0.15)}>
@@ -204,21 +206,28 @@ export function Hero() {
               </motion.span>
             </h1>
 
-            <motion.p variants={riseV} className="mt-4 max-w-md text-[15px] leading-relaxed text-pretty text-ink-soft sm:text-lg lg:mt-6 lg:max-w-md xl:max-w-lg">
+            <motion.p variants={riseV} className="mt-3 max-w-md text-[15px] leading-relaxed text-pretty text-ink-soft max-sm:mx-auto max-sm:max-w-[22rem] sm:mt-4 sm:text-lg lg:mt-6 lg:max-w-md xl:max-w-lg">
               {t(
                 'เข้าห้องตามเรื่องที่ชอบ เจอคนคลื่นตรงกัน แล้วค่อยๆ สนิทกันในวงเล็กๆ ไม่ต้องรีบ',
                 'Hop into rooms for what you love, meet people on your wavelength and grow close in small, cozy circles. No rush.',
               )}
               <span className="max-sm:hidden">{t(' แค่เป็นตัวเองก็พอ', ' Just be you.')}</span>
             </motion.p>
-            <motion.div variants={riseV} className="mt-5 flex flex-wrap items-center gap-3 lg:mt-8">
-              <Magnetic>
-                <ButtonLink to="/onboarding" size="lg" iconRight={<ArrowRight size={20} strokeWidth={2.6} />}>
+            {/* phones: the two main buttons share one row at equal width */}
+            <motion.div variants={riseV} className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center lg:mt-8">
+              <Magnetic className="min-w-0">
+                <ButtonLink to="/onboarding" size="lg" className="max-sm:w-full max-sm:px-3" iconRight={<ArrowRight size={20} strokeWidth={2.6} />}>
                   {t('เริ่มเลย', 'Jump in')}
                 </ButtonLink>
               </Magnetic>
-              <Magnetic>
-                <ButtonLink to={tryCta.to} size="lg" variant="secondary" icon={<Play size={18} strokeWidth={2.6} />} className="bg-white/70! backdrop-blur-md pointer-coarse:bg-white/90! pointer-coarse:backdrop-blur-none">
+              <Magnetic className="min-w-0">
+                <ButtonLink
+                  to={tryCta.to}
+                  size="lg"
+                  variant="secondary"
+                  icon={<Play size={18} strokeWidth={2.6} className="max-[359px]:hidden" />}
+                  className="bg-white/70! backdrop-blur-md max-sm:w-full max-sm:px-3 pointer-coarse:bg-white! pointer-coarse:backdrop-blur-none"
+                >
                   {tryCta.label}
                 </ButtonLink>
               </Magnetic>

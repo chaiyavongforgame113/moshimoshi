@@ -74,7 +74,7 @@ export const HELP: Record<HelpId, HelpOption> = {
   'just-tell': loc<HelpOption>({ label: L('แค่อยากบอก', 'Just wanted to say'), say: L('ไม่มีอะไรหรอก แค่อยากบอกโมชิเฉยๆ', 'Nothing really, I just wanted to tell you'), Icon: Smile }),
   'quiet-spot': loc<HelpOption>({ label: L('หาที่นั่งเงียบๆ', 'Find a quiet spot'), say: L('อยากหาที่นั่งเงียบๆ', "I'd like somewhere quiet"), Icon: Headphones }),
   'hobby-talk': loc<HelpOption>({
-    label: L('หาคนคุยเรื่องที่ชอบ', 'Talk about what I love'),
+    label: L('คุยเรื่องที่ชอบ', 'Talk about what I love'),
     say: L('อยากเจอคนคุยเรื่องที่ชอบ', "I'd like someone to talk about what I love"),
     Icon: Coffee,
   }),
@@ -329,7 +329,7 @@ const ONE: Record<string, Txt> = {
   'chip.again': L('ขออีกรอบ', 'One more round'),
   'say.again': L('ขออีกรอบนะ', 'One more round, please'),
   'chip.stop': L('พอก่อนนะ', "That's enough for now"),
-  'chip.find': L('หาเพื่อนที่เข้าใจเรื่องนี้', 'Find friends who get it'),
+  'chip.find': L('หาเพื่อนที่เข้าใจ', 'Find friends who get it'),
   'say.find': L('อยากเจอเพื่อนที่เข้าใจเรื่องนี้', "I'd like to meet friends who get this"),
   'chip.other': L('คุยเรื่องอื่น', 'Something else'),
   'chip.more': L('คุยกับโมชิต่อ', 'Keep chatting'),

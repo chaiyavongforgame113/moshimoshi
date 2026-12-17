@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useIsDesktop } from '@/lib/hooks'
 import { t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
+import { IconButton } from './Button'
 
 interface SheetProps {
   open: boolean
@@ -82,7 +83,7 @@ export function Sheet({ open, onClose, title, children, width = 520 }: SheetProp
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center lg:items-center">
           <motion.div
-            className="absolute inset-0 bg-ink/30 backdrop-blur-[3px]"
+            className="absolute inset-0 bg-ink/35 backdrop-blur-[3px] pointer-coarse:backdrop-blur-none"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -94,7 +95,7 @@ export function Sheet({ open, onClose, title, children, width = 520 }: SheetProp
             aria-modal="true"
             aria-label={title}
             tabIndex={-1}
-            className="relative max-h-[88dvh] w-full overflow-y-auto rounded-t-[2rem] bg-cream pr-[env(safe-area-inset-right)] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] shadow-[var(--shadow-lift)] outline-none lg:rounded-[2rem] lg:pb-6"
+            className="relative max-h-[88dvh] w-full overflow-y-auto overscroll-y-contain rounded-t-[2rem] bg-cream pr-[env(safe-area-inset-right)] pb-[max(1.25rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] shadow-[inset_0_1.5px_0_rgb(255_255_255/0.9),var(--shadow-lift)] outline-none lg:rounded-[2rem] lg:pb-6"
             style={desktop ? { width } : undefined}
             initial={desktop ? { opacity: 0, scale: 0.92, y: 20 } : { y: '100%' }}
             animate={desktop ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
@@ -110,20 +111,15 @@ export function Sheet({ open, onClose, title, children, width = 520 }: SheetProp
             }}
           >
             <div
-              className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-cream/90 px-5 pt-3 pb-2 backdrop-blur"
+              className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-cream px-5 pt-3 pb-2"
               onPointerDown={(e) => !desktop && drag.start(e)}
               style={{ touchAction: desktop ? undefined : 'none' }}
             >
               {!desktop && <span className="absolute top-2 left-1/2 h-1.5 w-11 -translate-x-1/2 rounded-full bg-ink/15" />}
-              <h2 className="min-w-0 pt-3 font-display text-lg font-semibold">{title}</h2>
-              <button
-                type="button"
-                onClick={() => closeRef.current()}
-                aria-label={t('ปิด', 'Close')}
-                className="mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)]"
-              >
-                <X size={18} />
-              </button>
+              <h2 className="min-w-0 pt-3 font-display text-[1.1875rem] leading-snug font-semibold">{title}</h2>
+              <IconButton label={t('ปิด', 'Close')} onClick={() => closeRef.current()} className="mt-2">
+                <X size={18} strokeWidth={2.4} aria-hidden />
+              </IconButton>
             </div>
             <div className="px-5 pt-1">{children}</div>
           </motion.div>

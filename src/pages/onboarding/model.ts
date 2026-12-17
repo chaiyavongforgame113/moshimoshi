@@ -137,7 +137,7 @@ export const isOptional = (screen: ScreenKey, editing: boolean) =>
 export function validate(screen: ScreenKey, d: Draft): StepCheck {
   switch (screen) {
     case 'name':
-      return textLength(d.name) ? { ok: true } : { ok: false, need: t('บอกชื่อเล่นให้เรารู้จักหน่อยนะ', 'Tell me your nickname first') }
+      return textLength(d.name) ? { ok: true } : { ok: false, need: t('บอกชื่อเล่นหน่อยนะ', 'Tell me your nickname first') }
     case 'likes': {
       const left = MIN_TAGS - d.tags.length
       return left > 0 ? { ok: false, need: t(`เลือกอีก ${left} อย่างนะ`, `Pick ${left} more`) } : { ok: true }

@@ -4,7 +4,7 @@ import type { MochiFace } from '@/components/ui'
 import { clearNext, pathAfterSignIn, peekNext, rememberNext, safeNext, signInWithGoogle, useAuth } from '@/lib/auth'
 import { t } from '@/lib/i18n'
 import { currentInAppBrowser, OUTSIDE_MARK } from '@/lib/inAppBrowser'
-import { AuthShell } from './AuthShell'
+import { AuthShell, LoadingDots } from './AuthShell'
 import { authErrorText } from './errors'
 import { GoogleStep } from './parts/GoogleStep'
 import { InAppNudge, OpenInBrowser } from './parts/OpenInBrowser'
@@ -71,9 +71,12 @@ export default function LoginPage() {
   if (status === 'loading' || status === 'signedIn')
     return (
       <AuthShell face="talk" color="mint" bubble={t('แป๊บนึงนะ', 'One sec!')}>
-        <p role="status" className="py-6 text-center font-display text-lg font-semibold text-ink">
-          {t('กำลังเช็กว่าเข้าอยู่แล้วหรือยัง…', "Checking if you're already signed in…")}
-        </p>
+        <div className="flex flex-col items-center gap-4 py-4">
+          <p role="status" className="text-center font-display text-lg font-semibold text-ink">
+            {t('กำลังเช็กว่าเข้าอยู่แล้วหรือยัง…', "Checking if you're already signed in…")}
+          </p>
+          <LoadingDots />
+        </div>
       </AuthShell>
     )
 
@@ -120,7 +123,7 @@ export default function LoginPage() {
         googleId={googleId}
         blocked={blocked}
         describedBy={blocked ? whyId : undefined}
-        notice={inApp ? <OpenInBrowser browser={inApp} tried={marked} nudge={nudge} whyId={whyId} /> : undefined}
+        notice={inApp ? <OpenInBrowser browser={inApp} tried={marked} nudge={nudge} whyId={whyId} quiet={anyway} /> : undefined}
         hint={blocked && inApp ? <InAppNudge browser={inApp} nudge={nudge} onAnyway={goAnyway} /> : undefined}
       />
     </AuthShell>

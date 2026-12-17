@@ -21,12 +21,12 @@ interface Blob {
 }
 
 const BLOBS: Blob[] = [
-  { color: 'peach', a: 0.75, size: 74, ratio: 0.82, pos: { top: '-22%', left: '-24%' }, drift: 'a', dur: 26, delay: 0, depth: '-6vh' },
-  { color: 'lavender', a: 0.6, size: 62, ratio: 1.15, pos: { top: '16%', right: '-30%' }, drift: 'b', dur: 31, delay: -9, depth: '-14vh' },
-  { color: 'butter', a: 0.62, size: 70, ratio: 0.78, pos: { bottom: '-26%', left: '2%' }, drift: 'c', dur: 29, delay: -4, depth: '-9vh' },
-  { color: 'mint', a: 0.5, size: 50, ratio: 1.2, pos: { top: '48%', left: '-28%' }, drift: 'b', dur: 24, delay: -15, depth: '-18vh', extra: true },
-  { color: 'sky', a: 0.55, size: 46, ratio: 0.9, pos: { top: '-14%', right: '-12%' }, drift: 'c', dur: 35, delay: -20, depth: '-4vh' },
-  { color: 'pink', a: 0.5, size: 42, ratio: 1.1, pos: { bottom: '-12%', right: '-10%' }, drift: 'a', dur: 27, delay: -12, depth: '-12vh', extra: true },
+  { color: 'peach', a: 0.5, size: 74, ratio: 0.82, pos: { top: '-22%', left: '-24%' }, drift: 'a', dur: 26, delay: 0, depth: '-6vh' },
+  { color: 'lavender', a: 0.38, size: 62, ratio: 1.15, pos: { top: '16%', right: '-30%' }, drift: 'b', dur: 31, delay: -9, depth: '-14vh' },
+  { color: 'butter', a: 0.42, size: 70, ratio: 0.78, pos: { bottom: '-26%', left: '2%' }, drift: 'c', dur: 29, delay: -4, depth: '-9vh' },
+  { color: 'mint', a: 0.32, size: 50, ratio: 1.2, pos: { top: '48%', left: '-28%' }, drift: 'b', dur: 24, delay: -15, depth: '-18vh', extra: true },
+  { color: 'sky', a: 0.36, size: 46, ratio: 0.9, pos: { top: '-14%', right: '-12%' }, drift: 'c', dur: 35, delay: -20, depth: '-4vh' },
+  { color: 'pink', a: 0.32, size: 42, ratio: 1.1, pos: { bottom: '-12%', right: '-10%' }, drift: 'a', dur: 27, delay: -12, depth: '-12vh', extra: true },
 ]
 
 const BUBBLES = [

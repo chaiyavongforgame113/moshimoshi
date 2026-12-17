@@ -3,10 +3,10 @@ import { ArrowRight, Check, ChevronLeft, Radio } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { MochiExpression } from '@/components/three'
-import { Avatar, IconButton, LangToggle } from '@/components/ui'
+import { Avatar, IconButton, LangToggle, zoneAction } from '@/components/ui'
 import { useDataMode, useDataReady, useRooms, useServerFeatures } from '@/data/hooks'
 import { DEMO_ME } from '@/data/mock'
-import { useIsDesktop } from '@/lib/hooks'
+import { useIsDesktop, useMediaQuery } from '@/lib/hooks'
 import { getLang, t } from '@/lib/i18n'
 import { ease, spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
@@ -88,6 +88,10 @@ function Onboarding() {
   // life stages need the server to keep them (always on in demo)
   const flowOptions: FlowOptions = { lifeStages: features.lifeStages }
   const desktop = useIsDesktop()
+  // short phones (320×640, a 375×667 SE, Safari with its bars): the mochi screen's helper line gives its row to the mochi
+  const short = useMediaQuery('(max-height: 700px)')
+  // rules and done: whether the room above their content fits the 3D mochi (no room on a short phone)
+  const [stageRoom, setStageRoom] = useState(true)
   const navigate = useNavigate()
 
   const [draft, setDraft] = useState<Draft>(() =>
@@ -248,13 +252,16 @@ function Onboarding() {
 
   // phones: the mochi screen is tight, so น้องโมชิ's bubble shrinks and its reply floats over the 3D mochi
   const tight = !desktop && screen === 'mochi'
+  // phones: these screens show the 3D mochi under the bubble, so the bubble points at it instead of a little avatar
+  // (on a short phone, rules and done drop it so the rules and today's match fit above the action bar)
+  const onStage = !desktop && (screen === 'name' || screen === 'mochi' || (stageRoom && (screen === 'rules' || done)))
   const stepProps = { draft, update, desktop }
   const stepBody = (() => {
     switch (screen) {
       case 'name':
         return <StepName {...stepProps} expression={expression} pulse={pulse} />
       case 'rules':
-        return <StepRules {...stepProps} expression={expression} pulse={pulse} />
+        return <StepRules {...stepProps} expression={expression} pulse={pulse} onRoom={setStageRoom} />
       case 'mochi':
         return <StepMochi {...stepProps} expression={expression} pulse={pulse} say={tight ? reaction : null} />
       case 'likes':
@@ -274,16 +281,20 @@ function Onboarding() {
       case 'story':
         return <StepStory {...stepProps} />
       default:
-        return <StepDone desktop={desktop} pulse={pulse} onOpenProfile={openProfile} />
+        return <StepDone desktop={desktop} pulse={pulse} onOpenProfile={openProfile} onRoom={setStageRoom} />
     }
   })()
 
   const stepView = (
     <AnimatePresence mode="wait" custom={dir} onExitComplete={() => window.scrollTo({ top: 0 })}>
-      <motion.div key={screen} custom={dir} variants={slide} initial="hidden" animate="show" exit="exit" className="space-y-4 sm:space-y-6">
+      {/* a column that fills the screen down to the action bar: each step lets one part grow (the 3D mochi, a grid, the story) */}
+      <motion.div key={screen} custom={dir} variants={slide} initial="hidden" animate="show" exit="exit" className={`flex flex-1 flex-col sm:gap-6 ${tight ? 'gap-3' : 'gap-4'}`}>
         <MascotSays
+          label={screenLabel(screen)}
+          stage={onStage}
           line={line.line}
-          sub={line.sub}
+          // the mochi screen on a short phone: its tabs already say "color, face, accessory"
+          sub={tight && short ? undefined : line.sub}
           face={line.face}
           reaction={reaction}
           reacts={reactsOn(screen)}
@@ -311,7 +322,7 @@ function Onboarding() {
   return (
     <MotionConfig reducedMotion="user">
       {/* overflow-x-clip: the sideways step slide must never cause horizontal scroll (clip keeps sticky working) */}
-      <div className="relative z-10 min-h-dvh overflow-x-clip">
+      <div className="relative z-10 flex min-h-dvh flex-col overflow-x-clip">
         <Header
           screen={screen}
           question={questionOf(screen, flowOptions)}
@@ -327,13 +338,15 @@ function Onboarding() {
               <PreviewPanel draft={draft} expression={expression} pulse={pulse} done={done} province={me.province} />
             </aside>
             <main className="min-w-0">
-              <div className="glass rounded-[2.25rem] p-7 xl:p-9">{stepView}</div>
+              {/* no frame around the step: its bubble, zones and tiles are the cards (never a card in a card) */}
+              {stepView}
               {actions('row')}
             </main>
           </div>
         ) : (
           <>
-            <main className="mx-auto max-w-xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6">{stepView}</main>
+            {/* bottom padding = the action bar (72px + its 12px safe gap) + 16px */}
+            <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 pt-1 pb-[calc(6.25rem+env(safe-area-inset-bottom))] sm:px-6">{stepView}</main>
             {actions('bar')}
           </>
         )}
@@ -357,8 +370,8 @@ function Header({ screen, question: q, questions, desktop, onBack, canLeave, onL
   const done = screen === 'done'
   const label = screenLabel(screen)
   const count = (
-    <span className="shrink-0 font-display text-xs font-semibold text-ink-soft tabular-nums" aria-hidden>
-      {done ? '✓' : `${q}/${questions}`}
+    <span className="shrink-0 font-display text-sm font-semibold text-ink-soft tabular-nums" aria-hidden>
+      {done ? <Check size={16} strokeWidth={3} className="text-success" /> : `${q}/${questions}`}
     </span>
   )
   const animatedLabel = (
@@ -376,32 +389,34 @@ function Header({ screen, question: q, questions, desktop, onBack, canLeave, onL
     </AnimatePresence>
   )
   return (
-    <header className="safe-top sticky top-0 z-40 bg-cream/75 backdrop-blur-xl lg:bg-cream/40">
-      {/* phones: back · step name · language · later on one row, the progress full width below it */}
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1.5 px-4 pb-2.5 sm:flex-nowrap sm:gap-x-3 sm:px-6 sm:pb-3 lg:gap-6 lg:px-8 lg:pt-3">
+    // solid cream (nothing peeks through), with a short cream fade under it like PageHeader
+    <header className="safe-top sticky top-0 z-40 bg-cream after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-cream after:to-transparent">
+      {/* phones: back · language · later on one balanced row, the progress full width below it */}
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-3 px-4 pb-3 [@media(max-height:700px)]:gap-y-2 [@media(max-height:700px)]:pb-2 sm:flex sm:gap-x-3 sm:px-6 lg:gap-6 lg:px-8 lg:pt-3">
         {desktop && (
-          <Link to="/" className="flex shrink-0 items-center gap-2 rounded-full pr-2 font-display text-xl font-semibold text-ink" aria-label={t('moshimoshi หน้าแรก', 'moshimoshi home')}>
+          <Link to="/" className="flex min-h-11 shrink-0 items-center gap-2 rounded-full pr-2 font-display text-xl font-semibold text-ink" aria-label={t('moshimoshi หน้าแรก', 'moshimoshi home')}>
             <Avatar color="cream" size={38} face="happy" />
             moshimoshi
           </Link>
         )}
-        <IconButton label={screen === 'name' ? t('กลับหน้าก่อน', 'Back to previous page') : t('ย้อนกลับ', 'Back')} onClick={onBack}>
-          <ChevronLeft size={22} />
+        <IconButton
+          label={screen === 'name' ? t('กลับหน้าก่อน', 'Back to previous page') : t('ย้อนกลับ', 'Back')}
+          onClick={onBack}
+          className="col-start-1 row-start-1 justify-self-start"
+        >
+          <ChevronLeft size={22} strokeWidth={2.4} />
         </IconButton>
 
-        {/* the step name sits in the top row on phones */}
-        <p className="min-w-0 flex-1 font-display text-sm font-semibold text-ink sm:hidden">{animatedLabel}</p>
-
-        <div className="order-last flex min-w-0 basis-full items-center gap-2.5 sm:order-none sm:block sm:flex-1 sm:basis-auto lg:mx-auto lg:max-w-lg">
-          <div className="mb-1 hidden items-baseline justify-between gap-2 text-xs font-semibold text-ink sm:flex">
-            <span className="min-w-0">{animatedLabel}</span>
+        <div className="col-span-3 row-start-2 flex min-w-0 items-center gap-3 sm:block sm:flex-1 lg:mx-auto lg:max-w-lg">
+          <div className="mb-1.5 hidden items-baseline justify-between gap-2 text-sm font-semibold text-ink sm:flex">
+            <span className="min-w-0 font-display">{animatedLabel}</span>
             {count}
           </div>
           <StepProgress step={q - 1} total={questions} label={screenLabel(screen)} done={done} />
           <span className="sm:hidden">{count}</span>
         </div>
 
-        <LangToggle size="sm" className="sm:ml-0" />
+        <LangToggle size="sm" className="col-start-2 row-start-1" />
 
         {done || !canLeave ? (
           <span className="hidden w-11 shrink-0 sm:block lg:w-24" aria-hidden />
@@ -411,7 +426,7 @@ function Header({ screen, question: q, questions, desktop, onBack, canLeave, onL
             replace
             onClick={onLeave}
             aria-label={t('ไว้ทีหลัง ข้ามไปหน้าหลักก่อน', 'Later: go to the app for now')}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2.5 text-sm font-semibold text-ink-soft transition-colors hover:bg-white/70 hover:text-ink"
+            className={`${zoneAction} col-start-3 row-start-1 justify-self-end`}
           >
             {t('ไว้ทีหลัง', 'Later')}
           </Link>

@@ -1,15 +1,15 @@
 import { useReducedMotion } from 'motion/react'
-import { CircleAlert, ExternalLink, MonitorPlay, Pause, Play, RefreshCw, RotateCcw, Square, Undo2, WifiLow } from 'lucide-react'
+import { CircleAlert, ExternalLink, MonitorPlay, Pause, Play, Popcorn, RefreshCw, RotateCcw, Square, Undo2, WifiLow } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Avatar, Button, Sheet } from '@/components/ui'
 import { usePeople, useServerClock, useWatchViewers, type RoomWatchView } from '@/data/hooks'
 import { providerName, videoLink, watchEnded, watchPositionAt } from '@/data/watch'
-import { MOCHI } from '@/lib/colors'
 import { useNow } from '@/lib/hooks'
 import { displayName, t } from '@/lib/i18n'
 import { useMoshi } from '@/lib/store'
 import type { Room, RoomWatch, User } from '@/lib/types'
 import { AvatarStack } from '../bits'
+import { toneVars } from '../room/tone'
 import { giveWatchConsent, useWatchConsent } from './consent'
 import { consentText, openOn, policyLinks, untitled } from './copy'
 import { createPlayer, type PlayerError, type PlayerHandle, type PlayerState } from './players'
@@ -276,7 +276,7 @@ function WatchOn({ room, view, watch: w, wide, onPick }: { room: Room; view: Roo
       <div ref={host} className={`absolute inset-0 ${covered ? 'invisible' : ''}`} />
     </div>
   ) : (
-    <ConsentCard room={room} watch={w} over={view.released} onOk={() => giveWatchConsent(w.provider, w.ref)} />
+    <ConsentCard watch={w} over={view.released} onOk={() => giveWatchConsent(w.provider, w.ref)} />
   )
 
   const deck = (
@@ -326,29 +326,24 @@ function WatchOn({ room, view, watch: w, wide, onPick }: { room: Room; view: Roo
 // ------------------------------------------------------------------ before the first clip: an OK
 
 /** `over`: the clip no longer holds the room (it ended, or sat paused a while) */
-function ConsentCard({ room, watch: w, over, onOk }: { room: Room; watch: RoomWatch; over: boolean; onOk: () => void }) {
+function ConsentCard({ watch: w, over, onOk }: { watch: RoomWatch; over: boolean; onOk: () => void }) {
   const id = useId()
-  const p = MOCHI[room.color]
   return (
-    <section aria-labelledby={`${id}-t`} className="card relative overflow-hidden rounded-[2rem] p-5">
-      <span aria-hidden className="pointer-events-none absolute -top-12 -right-10 size-40 rounded-full opacity-50 blur-2xl" style={{ background: p.base }} />
+    // an OK to load someone else's player (privacy: cream), so it never reads as a twin of the lavender deck right under it
+    <section aria-labelledby={`${id}-t`} className="zone relative p-4 sm:p-5" style={toneVars('cream')}>
       <div className="relative flex items-start gap-3.5">
-        <span
-          aria-hidden
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl text-ink shadow-[var(--shadow-soft)]"
-          style={{ background: `linear-gradient(150deg, ${p.light}, ${p.base})` }}
-        >
-          <MonitorPlay size={22} strokeWidth={2.4} />
+        <span aria-hidden className="zone-icon size-12 rounded-[1.125rem]">
+          <Popcorn size={22} strokeWidth={2.4} />
         </span>
         <div className="min-w-0">
-          <h2 id={`${id}-t`} className="font-display text-lg leading-snug font-semibold text-ink">
+          <h2 id={`${id}-t`} className="font-display text-[1.1875rem] leading-snug font-semibold text-ink">
             {over ? t('คลิปล่าสุดที่ห้องนี้ดูด้วยกัน', 'The last clip this room watched together') : t('ห้องนี้กำลังดูคลิปด้วยกัน', 'This room is watching a clip together')}
           </h2>
           <p className="mt-1 text-sm [overflow-wrap:anywhere] text-ink-soft">{consentText(w.provider, w.ref)}</p>
           <PolicyLinks provider={w.provider} className="mt-1.5" />
         </div>
       </div>
-      <Button block className="relative mt-4" icon={<Play size={18} strokeWidth={2.6} aria-hidden />} onClick={onOk}>
+      <Button block size="lg" className="relative mt-4" icon={<Play size={18} strokeWidth={2.6} aria-hidden />} onClick={onOk}>
         {t('ตกลง เริ่มดูเลย', "OK, let's watch")}
       </Button>
     </section>
@@ -419,13 +414,9 @@ function WatchDeck({ room, view, watch: w, title, consented, kind, ended, status
     run(() => (playing ? watchControl(room.id, 'pause', position()) : watchControl(room.id, 'play', ended && !w.isLive ? 0 : undefined)))
 
   return (
-    <section aria-labelledby={`${id}-title`} className="glass relative mt-3 overflow-hidden rounded-[2rem] p-4 sm:p-5">
+    <section aria-labelledby={`${id}-title`} className="zone relative mt-3 p-4 sm:p-5" style={toneVars('lavender')}>
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl text-ink"
-          style={{ background: `linear-gradient(150deg, ${MOCHI[room.color].light}, ${MOCHI[room.color].base})` }}
-        >
+        <span aria-hidden className="zone-icon">
           <MonitorPlay size={20} strokeWidth={2.4} />
         </span>
         <div className="min-w-0 flex-1">
@@ -433,7 +424,7 @@ function WatchDeck({ room, view, watch: w, title, consented, kind, ended, status
             {t('ดูด้วยกัน', 'Watch together')} · {providerName(w.provider)}
             {w.isLive ? ` · ${t('ไลฟ์สด', 'Live')}` : ''}
           </p>
-          <h2 id={`${id}-title`} className="line-clamp-2 font-display text-lg leading-snug font-semibold [overflow-wrap:anywhere] text-ink">
+          <h2 id={`${id}-title`} className="line-clamp-2 font-display text-[1.0625rem] leading-snug font-semibold [overflow-wrap:anywhere] text-ink">
             {title ?? untitled(w.provider)}
           </h2>
         </div>
@@ -443,7 +434,7 @@ function WatchDeck({ room, view, watch: w, title, consented, kind, ended, status
           rel="noopener noreferrer"
           aria-label={openOn(w.provider)}
           title={openOn(w.provider)}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink shadow-[var(--shadow-soft)] ring-1 ring-line transition-colors hover:bg-cream"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)] transition-[scale,background-color] duration-150 ease-squish hover:bg-cream active:scale-90"
         >
           <ExternalLink size={18} strokeWidth={2.4} aria-hidden />
         </a>
@@ -471,10 +462,11 @@ function WatchDeck({ room, view, watch: w, title, consented, kind, ended, status
       </div>
 
       {view.canControl ? (
-        <div className="mt-4 border-t border-dashed border-line pt-4">
-          <div className="flex flex-wrap gap-2">
+        <div className="mt-4 border-t border-line/70 pt-4">
+          {/* the room's play / pause across, then two even buttons */}
+          <div className="grid grid-cols-2 gap-2">
             <Button
-              size="sm"
+              className="col-span-2"
               variant={statusLeads ? 'secondary' : 'primary'}
               disabled={busy}
               icon={playing ? <Pause size={16} strokeWidth={2.6} aria-hidden /> : ended ? <RotateCcw size={16} strokeWidth={2.6} aria-hidden /> : <Play size={16} strokeWidth={2.6} aria-hidden />}
@@ -485,7 +477,7 @@ function WatchDeck({ room, view, watch: w, title, consented, kind, ended, status
             <Button size="sm" variant="secondary" icon={<RefreshCw size={16} strokeWidth={2.4} aria-hidden />} onClick={onPick}>
               {t('เปลี่ยนคลิป', 'Change clip')}
             </Button>
-            <Button size="sm" variant="ghost" icon={<Square size={15} strokeWidth={2.6} aria-hidden />} onClick={() => setStopping(true)}>
+            <Button size="sm" variant="soft" icon={<Square size={15} strokeWidth={2.6} aria-hidden />} onClick={() => setStopping(true)}>
               {t('ปิดคลิป', 'Stop')}
             </Button>
           </div>
@@ -577,7 +569,7 @@ function StatusLine({
           ? t('คลิปนี้ไม่มีแล้ว หรือเป็นคลิปส่วนตัวนะ', 'This clip is gone, or it’s private')
           : t('โหลดคลิปไม่ขึ้น ลองเช็กเน็ตแล้วเปิดห้องใหม่อีกทีนะ', "The clip didn't load. Check your connection, then open the room again")
     return (
-      <div className="mt-3 rounded-2xl bg-white/80 p-3">
+      <div className="tile mt-3 p-3">
         <p className="flex items-start gap-2 text-sm text-ink">
           <CircleAlert size={17} strokeWidth={2.4} className="mt-0.5 shrink-0 text-coral-deep" aria-hidden />
           <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>
@@ -604,7 +596,9 @@ function StatusLine({
   }
   if (kind === 'solo') {
     return (
-      <div className={`${gap} flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-2xl bg-white/80 ${compact ? 'p-2 pl-3' : 'p-3'}`}>
+      <div
+        className={`${gap} flex flex-wrap items-center justify-between gap-x-3 gap-y-2 ${compact ? 'rounded-[1.25rem] bg-white p-2 pl-3 ring-1 ring-line/70 shadow-[var(--shadow-clay)]' : 'tile p-3'}`}
+      >
         <p className="min-w-0 flex-[999_1_12rem] text-sm text-ink">
           <b className="font-display">{t('พักเฉพาะเรา', 'Watching on your own')}</b>
           {!compact && (
@@ -639,7 +633,7 @@ function OpenSwitch({ on, disabled, onToggle }: { on: boolean; disabled: boolean
       aria-describedby={`${id}-d`}
       disabled={disabled}
       onClick={onToggle}
-      className="mt-3 flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl bg-white/80 px-3 py-2.5 text-left transition-colors hover:bg-white disabled:opacity-60"
+      className="tile mt-3 flex min-h-11 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-[scale] duration-150 ease-squish active:scale-[0.98] disabled:cursor-wait"
     >
       <span className="min-w-0">
         <span id={`${id}-l`} className="block font-display text-sm font-semibold text-ink">
@@ -649,8 +643,8 @@ function OpenSwitch({ on, disabled, onToggle }: { on: boolean; disabled: boolean
           {t('สมาชิกทุกคนกดเล่น หยุด และเลื่อนคลิปได้', 'Every member can play, pause and move the clip')}
         </span>
       </span>
-      <span aria-hidden className="relative h-7 w-12 shrink-0 rounded-full transition-colors" style={{ background: on ? MOCHI.mint.shade : 'rgb(59 38 34 / 0.15)' }}>
-        <span className={`absolute top-1 left-1 size-5 rounded-full bg-white shadow-[var(--shadow-soft)] transition-transform ${on ? 'translate-x-5' : ''}`} />
+      <span aria-hidden className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-success' : 'bg-cream-3 ring-[1.5px] ring-ink-faint ring-inset'}`}>
+        <span className={`absolute top-1 left-1 size-5 rounded-full bg-white shadow-[var(--shadow-clay)] transition-transform ${on ? 'translate-x-5' : ''}`} />
       </span>
     </button>
   )

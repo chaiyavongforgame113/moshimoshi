@@ -51,11 +51,11 @@ export function QuestionTab({ room }: { room: Room }) {
     <section aria-labelledby="dq-title" className="space-y-4">
       {/* the question */}
       <div
-        className="relative overflow-hidden rounded-[2rem] border border-white p-5 shadow-[var(--shadow-soft)] sm:p-6"
+        className="relative overflow-hidden rounded-[1.75rem] p-5 shadow-[var(--shadow-clay)] sm:p-6"
         style={{ background: `linear-gradient(150deg, #fff 0%, ${p.light} 70%, ${p.base} 140%)` }}
       >
         <Quote aria-hidden size={96} strokeWidth={1.4} className="absolute -top-3 -right-2 rotate-180 text-ink/5" />
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-ink">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink">
           <MessageCircleQuestion size={14} strokeWidth={2.4} aria-hidden />
           {t('คำถามวันนี้', "Today's question")}
           {borrowed && t(` · จาก${fromRoom?.name ?? 'ห้องนั่งเล่น'}`, ` · from ${fromRoom?.name ?? 'The Lounge'}`)}
@@ -97,7 +97,7 @@ export function QuestionTab({ room }: { room: Room }) {
                 rows={2}
                 maxLength={200}
                 placeholder={t('เล่าสั้นๆ ก็ได้นะ…', 'A few words is plenty…')}
-                className="block w-full resize-none rounded-3xl border border-line bg-white/90 px-4 py-3 text-base leading-relaxed text-ink outline-none placeholder:text-ink-faint focus-visible:ring-3 focus-visible:ring-lavender"
+                className="block min-h-12 w-full resize-none rounded-[1.25rem] bg-white px-4 py-3 text-base leading-relaxed text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus"
               />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-ink-soft">{revealed ? t('แก้ได้ตลอดนะ', 'You can edit it anytime') : t('ตอบแล้วจะได้เห็นคำตอบของเพื่อนๆ', "Answer to see everyone else's")}</span>
@@ -120,7 +120,7 @@ export function QuestionTab({ room }: { room: Room }) {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={spring.bouncy}
-              className="mt-4 flex flex-wrap items-start gap-3 rounded-3xl bg-white/90 p-4"
+              className="mt-4 flex flex-wrap items-start gap-3 rounded-[1.25rem] bg-white p-4 ring-1 ring-line/70"
             >
               <Avatar color={me.color} size={40} face="happy" />
               <div className="min-w-0 flex-[1_1_12rem]">
@@ -179,7 +179,7 @@ export function QuestionTab({ room }: { room: Room }) {
                       {u.name}
                     </Link>
                   ) : (
-                    <span className="h-3 w-16 rounded-full bg-ink/10" />
+                    <span className="h-3 w-16 rounded-full bg-cream-3" />
                   )}
                 </div>
                 <p className={`text-[15px] text-ink ${revealed ? '' : 'blur-[6px] select-none'}`}>{a.text}</p>
@@ -191,7 +191,7 @@ export function QuestionTab({ room }: { room: Room }) {
           })}
         </motion.ul>
         {theirs.length === 0 && (
-          <p className="rounded-3xl bg-white/70 p-5 text-center text-ink-soft">
+          <p className="tile p-5 text-center text-ink-soft">
             {revealed
               ? t('ยังไม่มีเพื่อนตอบเลย เราเป็นคนแรกนะ พอมีคนตอบจะเห็นตรงนี้', "You're the first to answer! Others' answers will show up here")
               : t('ยังไม่มีใครตอบเลย ตอบเป็นคนแรกไหม', 'No answers yet. Want to go first?')}
@@ -214,12 +214,12 @@ export function QuestionTab({ room }: { room: Room }) {
 function NoQuestion({ room }: { room: Room }) {
   const p = MOCHI[room.color]
   return (
-    <div className="card flex flex-col items-center px-6 py-10 text-center">
-      <span className="flex size-16 items-center justify-center rounded-3xl" style={{ background: p.light }}>
+    <div className="card flex flex-col items-center gap-3 px-6 py-8 text-center">
+      <span className="flex size-16 items-center justify-center rounded-[1.25rem]" style={{ background: p.light }}>
         <MessageCircleQuestion size={28} strokeWidth={2.2} color={p.ink} aria-hidden />
       </span>
-      <h2 className="mt-3 font-display text-lg font-semibold">{t('วันนี้ยังไม่มีคำถามนะ', 'No question today')}</h2>
-      <p className="mt-1 max-w-xs text-ink-soft">
+      <h2 className="font-display text-xl font-semibold">{t('วันนี้ยังไม่มีคำถามนะ', 'No question today')}</h2>
+      <p className="max-w-xs text-ink-soft">
         {t(
           'พี่โมชิกำลังคิดคำถามสนุกๆ อยู่ แวะมาใหม่พรุ่งนี้ หรือไปทักทายเพื่อนในแชทห้องก่อนก็ได้',
           'Our Mochi hosts are cooking up a fun one. Come back tomorrow, or say hi in the room chat for now',

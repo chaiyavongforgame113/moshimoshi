@@ -18,8 +18,12 @@ import { useMochiTalk } from './useMochiTalk'
 
 const stepKey = (s: Step) => JSON.stringify(s)
 
-/** Little Mochi's on-device conversation, embedded in the home card. */
-export function MochiChat({ id, onClose, initialMood }: { id: string; onClose: () => void; initialMood: Mood | null }) {
+/**
+ * Little Mochi's on-device conversation, embedded in the home card. `fill` (phones, the card is the
+ * only thing on the page): the chat window grows into the card's free height, up to its usual cap,
+ * with the messages sitting at its foot next to the replies.
+ */
+export function MochiChat({ id, onClose, initialMood, fill = false }: { id: string; onClose: () => void; initialMood: Mood | null; fill?: boolean }) {
   const reduce = useReducedMotion()
   const confirmId = useId()
   const panel = useRef<HTMLDivElement>(null)
@@ -77,11 +81,13 @@ export function MochiChat({ id, onClose, initialMood }: { id: string; onClose: (
         role="region"
         aria-label={t('คุยกับโมชิ', 'Chat with Mochi')}
         tabIndex={-1}
-        className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-peach"
+        className={`min-w-0 space-y-3 rounded-[1.25rem] outline-none focus-visible:ring-[3px] focus-visible:ring-focus ${fill ? 'max-md:flex max-md:flex-1 max-md:flex-col max-md:justify-center' : ''}`}
       >
-        <header className="flex flex-wrap items-center gap-x-2">
+        <header className="flex flex-wrap items-center gap-x-3">
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center max-[359px]:hidden rounded-full bg-cream-2 text-ink-soft shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)]">
+            <Lock size={16} strokeWidth={2.4} />
+          </span>
           <p className="min-w-0 flex-1 text-xs leading-snug text-ink-soft">
-            <Lock size={13} className="mr-1 inline-block align-text-bottom" aria-hidden />
             {t('แชทนี้เก็บไว้ในเครื่องนี้เท่านั้น', 'This chat stays on this device.')}
             <span className="block">
               {t('โมชิเป็นเพื่อนรับฟัง ไม่ใช่ผู้เชี่ยวชาญ', 'Mochi is a friend who listens, not a professional.')}
@@ -93,10 +99,9 @@ export function MochiChat({ id, onClose, initialMood }: { id: string; onClose: (
             aria-expanded={confirming}
             aria-controls={confirming ? confirmId : undefined}
             label={t('เริ่มคุยใหม่', 'Start over')}
-            variant="ghost"
             className="shrink-0"
           >
-            <RotateCcw size={16} aria-hidden />
+            <RotateCcw size={18} strokeWidth={2.4} aria-hidden />
           </IconButton>
 
           <AnimatePresence initial={false}>
@@ -111,24 +116,32 @@ export function MochiChat({ id, onClose, initialMood }: { id: string; onClose: (
                 transition={spring.soft}
                 className="w-full overflow-hidden"
               >
-                <p id={`${confirmId}-q`} className="pt-2 text-sm font-semibold text-ink">
-                  {t('เริ่มคุยใหม่ไหม? ข้อความที่คุยไว้ในเครื่องนี้จะหายไปนะ', 'Start over? This chat will be cleared from this device')}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Button ref={keepBtn} size="sm" variant="secondary" onClick={keepChatting}>
-                    {t('คุยต่อดีกว่า', 'Keep chatting')}
-                  </Button>
-                  <Button size="sm" onClick={startOver} icon={<RotateCcw size={15} aria-hidden />}>
-                    {t('เริ่มใหม่', 'Start over')}
-                  </Button>
+                <div className="tile mt-3 p-3.5">
+                  <p id={`${confirmId}-q`} className="text-center text-sm font-semibold text-balance text-ink">
+                    {t('เริ่มคุยใหม่ไหม? ข้อความที่คุยไว้ในเครื่องนี้จะหายไปนะ', 'Start over? This chat will be cleared from this device')}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button ref={keepBtn} variant="secondary" onClick={keepChatting} className="px-3">
+                      {t('คุยต่อดีกว่า', 'Keep chatting')}
+                    </Button>
+                    {/* clearing the chat can't be undone: the dark final-confirm button */}
+                    <Button variant="dark" onClick={startOver} icon={<RotateCcw size={17} aria-hidden />} className="px-3">
+                      {t('เริ่มใหม่', 'Start over')}
+                    </Button>
+                  </div>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
         </header>
 
-        <div ref={scroller} className="max-h-72 overflow-x-hidden overflow-y-auto overscroll-y-contain py-2 sm:max-h-80">
-          <div role="log" aria-live="polite" aria-relevant="additions" aria-label={t('บทสนทนากับโมชิ', 'Conversation with Mochi')} className="space-y-3">
+        {/* the chat window: a soft well that scrolls, Mochi's white bubbles on the left, mine in my mood's colour */}
+        <div
+          ref={scroller}
+          className={`max-h-[min(18rem,42dvh)] overflow-x-hidden overflow-y-auto overscroll-y-contain rounded-[1.25rem] bg-cream-2 p-3 shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] [scrollbar-width:thin] sm:max-h-80 ${fill ? 'max-md:flex max-md:flex-1 max-md:flex-col' : ''}`}
+        >
+          {/* filled: mt-auto (not justify-end, which would hide the top of an overflowing scroll) keeps short threads at the foot */}
+          <div role="log" aria-live="polite" aria-relevant="additions" aria-label={t('บทสนทนากับโมชิ', 'Conversation with Mochi')} className={`space-y-3 ${fill ? 'max-md:mt-auto' : ''}`}>
             <AnimatePresence initial={false}>
               {lines.map((l) => (
                 <motion.div key={l.id} variants={bubbleIn} initial="hidden" animate="show">
@@ -139,13 +152,12 @@ export function MochiChat({ id, onClose, initialMood }: { id: string; onClose: (
           </div>
 
           <AnimatePresence>{typing && <TypingRow key="typing" />}</AnimatePresence>
-
-          {step.id === 'breathe' && !typing && (
-            <div className="mt-4">
-              <Breathe key={`${epoch}-${count}`} onEnd={(skipped) => act({ type: 'breathe-end', skipped })} />
-            </div>
-          )}
         </div>
+
+        {/* under the window, not in it: a nested scroll would hide its title or the skip button on short phones */}
+        {step.id === 'breathe' && !typing && (
+          <Breathe key={`${epoch}-${count}`} onEnd={(skipped) => act({ type: 'breathe-end', skipped })} />
+        )}
 
         {showDock && (
           <Dock

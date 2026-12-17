@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Ban, Check, Flag, MoreHorizontal } from 'lucide-react'
+import { Ban, Check, EyeOff, Flag, MessageCircleOff, MoreHorizontal, Undo2 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Avatar, Button, IconButton, Sheet } from '@/components/ui'
 import { L, loc, t } from '@/lib/i18n'
@@ -89,12 +89,12 @@ export function SafetyMenu({ user }: { user: User }) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -4 }}
             transition={spring.bouncy}
-            className="absolute top-13 right-0 z-40 w-56 origin-top-right rounded-3xl bg-white p-1.5 shadow-[var(--shadow-lift)]"
+            className="absolute top-13 right-0 z-40 w-60 origin-top-right rounded-3xl bg-white p-1.5 shadow-[var(--shadow-lift)] ring-1 ring-line/70"
           >
-            <MenuItem icon={<Ban size={18} aria-hidden />} onClick={() => choose('block')}>
+            <MenuItem icon={<Ban size={18} strokeWidth={2.4} aria-hidden />} onClick={() => choose('block')}>
               {t(`บล็อก${user.name}`, `Block ${user.name}`)}
             </MenuItem>
-            <MenuItem icon={<Flag size={18} aria-hidden />} onClick={() => choose('report')}>
+            <MenuItem icon={<Flag size={18} strokeWidth={2.4} aria-hidden />} onClick={() => choose('report')}>
               {t('รายงานโปรไฟล์นี้', 'Report this profile')}
             </MenuItem>
           </motion.div>
@@ -117,11 +117,21 @@ function MenuItem({ icon, children, onClick }: { icon: ReactNode; children: Reac
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-left font-semibold text-ink hover:bg-cream focus-visible:bg-cream [&>svg]:shrink-0"
+      className="flex min-h-12 w-full items-center gap-3 rounded-[1.25rem] px-2 py-1.5 text-left font-semibold text-ink transition-[scale,background-color] duration-150 ease-squish hover:bg-cream focus-visible:bg-cream active:scale-[0.97]"
     >
-      {icon}
+      <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-[0.875rem] bg-cream-2 text-ink">
+        {icon}
+      </span>
       <span className="min-w-0">{children}</span>
     </button>
+  )
+}
+
+function BulletIcon({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden className="inline-flex size-8 shrink-0 items-center justify-center rounded-[0.75rem] bg-cream-3 text-ink">
+      {children}
+    </span>
   )
 }
 
@@ -198,7 +208,7 @@ function BlockConfirm({ user, onClose }: { user: User; onClose: () => void }) {
     )
   return (
     <div className="space-y-4 pb-3">
-      <div className="flex items-center gap-3 rounded-3xl bg-white p-3">
+      <div className="flex items-center gap-3 rounded-3xl bg-white p-3 ring-1 ring-line/70 shadow-[var(--shadow-clay)]">
         <Avatar color={user.color} size={48} face="sleepy" />
         <p className="text-ink">
           {t('บล็อก', 'Block ')}
@@ -206,12 +216,27 @@ function BlockConfirm({ user, onClose }: { user: User; onClose: () => void }) {
           {t('ไหม?', '?')}
         </p>
       </div>
-      <ul className="space-y-2 text-sm text-ink-soft">
-        <li>· {t('เขาจะไม่เห็นโปรไฟล์ โพสต์ และข้อความของเรา', "They won't see your profile, posts or messages")}</li>
-        <li>· {t('เขาทักแชทหาเราไม่ได้ และจะไม่มีการแจ้งเตือนว่าถูกบล็อก', "They can't message you, and they won't get a notification about it")}</li>
-        <li>
-          · {t('ปลดบล็อกได้ทุกเมื่อที่ ', 'You can unblock anytime in ')}
-          <UnblockPath />
+      <ul className="space-y-2.5 text-sm text-ink-soft">
+        <li className="flex items-start gap-2.5">
+          <BulletIcon>
+            <EyeOff size={16} strokeWidth={2.4} />
+          </BulletIcon>
+          <span className="min-w-0 pt-1.5">{t('เขาจะไม่เห็นโปรไฟล์ โพสต์ และข้อความของเรา', "They won't see your profile, posts or messages")}</span>
+        </li>
+        <li className="flex items-start gap-2.5">
+          <BulletIcon>
+            <MessageCircleOff size={16} strokeWidth={2.4} />
+          </BulletIcon>
+          <span className="min-w-0 pt-1.5">{t('เขาทักแชทหาเราไม่ได้ และจะไม่มีการแจ้งเตือนว่าถูกบล็อก', "They can't message you, and they won't get a notification about it")}</span>
+        </li>
+        <li className="flex items-start gap-2.5">
+          <BulletIcon>
+            <Undo2 size={16} strokeWidth={2.4} />
+          </BulletIcon>
+          <span className="min-w-0 pt-1.5">
+            {t('ปลดบล็อกได้ทุกเมื่อที่ ', 'You can unblock anytime in ')}
+            <UnblockPath />
+          </span>
         </li>
       </ul>
       <div className="flex flex-col gap-2 sm:flex-row-reverse">
@@ -268,12 +293,21 @@ function ReportForm({ user, onClose }: { user: User; onClose: () => void }) {
       <fieldset>
         <legend className="font-display font-semibold">{t('เกิดอะไรขึ้น', 'What happened?')}</legend>
         <div className="mt-2 grid gap-2">
-          {REPORT_REASONS.map((r) => (
-            <label key={r.value} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl px-4 py-2 transition-colors ${reason === r.value ? 'bg-butter/60' : 'bg-white'}`}>
-              <input type="radio" name={`${id}-reason`} value={r.value} checked={reason === r.value} onChange={() => setReason(r.value)} className="size-4 accent-coral-deep" />
-              <span className="text-ink">{r.label}</span>
-            </label>
-          ))}
+          {REPORT_REASONS.map((r) => {
+            const on = reason === r.value
+            return (
+              <label
+                key={r.value}
+                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[1.25rem] px-4 py-2 transition-[scale,background-color] duration-150 ease-squish active:scale-[0.98] ${
+                  on ? 'bg-butter-light ring-2 ring-butter-shade' : 'bg-white ring-1 ring-line/70 shadow-[var(--shadow-clay)]'
+                }`}
+              >
+                <input type="radio" name={`${id}-reason`} value={r.value} checked={on} onChange={() => setReason(r.value)} className="size-4 shrink-0 accent-coral-deep" />
+                <span className="min-w-0 flex-1 text-ink">{r.label}</span>
+                {on && <Check size={18} strokeWidth={2.8} aria-hidden className="shrink-0 text-ink" />}
+              </label>
+            )
+          })}
         </div>
       </fieldset>
       <div>
@@ -296,7 +330,7 @@ function ReportForm({ user, onClose }: { user: User; onClose: () => void }) {
           aria-describedby={`${id}-note-hint`}
           placeholder={other ? t('เช่น ส่งข้อความมาตื๊อซ้ำๆ หลังจากเราปฏิเสธไปแล้ว', 'e.g. keeps messaging me after I said no') : undefined}
           onChange={(e) => setNote(e.target.value)}
-          className="mt-2 block w-full resize-none rounded-2xl border border-line bg-white px-4 py-3 text-ink placeholder:text-ink-faint focus:border-lavender"
+          className="mt-2 block min-h-12 w-full resize-none rounded-[1.25rem] bg-white px-4 py-3 text-base text-ink ring-1 ring-line shadow-[inset_0_2px_4px_rgb(201_120_90/0.1)] outline-none placeholder:text-ink-faint focus-visible:ring-[3px] focus-visible:ring-focus"
         />
         <p id={`${id}-note-hint`} className="mt-1 flex justify-between gap-3 text-xs text-ink-soft">
           <span>{short ? t('พิมพ์อย่างน้อย 2 ตัวอักษรนะ', 'Type at least 2 characters') : ''}</span>

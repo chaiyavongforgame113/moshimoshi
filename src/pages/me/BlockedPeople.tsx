@@ -7,10 +7,14 @@ import { bangkokYear, dayOffset } from '@/data/live/time'
 import { dateLocale, displayName, t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
+import type { MochiColor } from '@/lib/types'
 import { Bone } from '@/pages/people/Skeleton'
+import { toneVars } from './bubble'
 
 // the question's buttons stay pinned to the bottom of the sheet, so a short phone never hides them
-const FOOTER = 'sticky bottom-0 -mx-5 bg-cream/90 px-5 pt-3 pb-1 backdrop-blur'
+// (sticky stops at the sheet's bottom padding; the cream strip under it is that tall and catches taps, as EditSheets' SAVE_BAR)
+const FOOTER =
+  'sticky bottom-0 z-10 -mx-5 bg-cream px-5 pt-3 pb-1 after:absolute after:inset-x-0 after:top-full after:h-[max(1.25rem,env(safe-area-inset-bottom))] after:bg-cream lg:after:h-6'
 
 type Step =
   | { kind: 'list' }
@@ -165,8 +169,8 @@ function BlockedBody({ onClose }: { onClose: () => void }) {
         <Empty titleRef={emptyTitle} onClose={onClose} />
       ) : (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="space-y-3">
-          <p className="flex items-start gap-2.5 rounded-2xl bg-lavender/25 p-3 text-sm text-ink">
-            <ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden />
+          <p className="flex items-start gap-3 rounded-[1.25rem] bg-lavender-light p-3.5 text-sm text-ink">
+            <ShieldCheck size={20} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden />
             {t(
               'คนในรายชื่อนี้มองไม่เห็นโปรไฟล์และชวนเล่นของเรา และทักแชทหาเราไม่ได้ โดยไม่มีการแจ้งเตือนให้เขารู้',
               "People here can't see your profile or invites and can't message you. They're never notified",
@@ -177,8 +181,9 @@ function BlockedBody({ onClose }: { onClose: () => void }) {
             initial={listFirst}
             step={FIRST}
             getKey={(p) => p.id}
-            listClassName="space-y-2.5"
-            itemClassName="flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3"
+            // one white group, rows split by hairlines (like a settings list)
+            listClassName="card divide-y divide-line/70 px-4"
+            itemClassName="flex flex-wrap items-center gap-x-3 gap-y-2 py-3"
             render={(p, i) => (
               <PersonRow
                 person={p}
@@ -200,27 +205,30 @@ function BlockedBody({ onClose }: { onClose: () => void }) {
 function PersonRow({ person, buttonRef, onUnblock }: { person: BlockedPerson; buttonRef: Ref<HTMLButtonElement>; onUnblock: () => void }) {
   const name = nameOf(person)
   const when = blockedWhen(person.blockedAt)
-  // the name takes the spare room; on the narrowest phones the button drops to its own full-width line
+  // the name takes the spare room (the button's lock icon hides under 360px to keep one line);
+  // if a long name still can't fit, the button drops to its own full-width line
   // (ShowMore draws the row's <li> around this)
   return (
     <>
-      <Avatar color={person.color} size={44} face={person.face ?? 'smile'} />
-      <span className="min-w-0 flex-[100_1_7rem]">
-        <span className="block truncate font-display font-semibold text-ink">{name}</span>
+      <Avatar color={person.color} size={48} face={person.face ?? 'smile'} />
+      <span className="min-w-0 flex-[100_1_4.5rem]">
+        <span className="block truncate font-display text-[1.0625rem] font-semibold text-ink">{name}</span>
         {when && <span className="block text-xs text-ink-soft">{when}</span>}
       </span>
-      <Button ref={buttonRef} variant="soft" className="flex-[1_0_auto]" aria-label={t(`ปลดบล็อก${name}`, `Unblock ${name}`)} onClick={onUnblock}>
+      <Button ref={buttonRef} variant="secondary" size="sm" icon={<LockKeyholeOpen size={16} strokeWidth={2.4} className="max-[359px]:hidden" aria-hidden />} className="flex-[1_0_auto]" aria-label={t(`ปลดบล็อก${name}`, `Unblock ${name}`)} onClick={onUnblock}>
         {t('ปลดบล็อก', 'Unblock')}
       </Button>
     </>
   )
 }
 
-function Point({ icon, tint, children }: { icon: ReactNode; tint: string; children: ReactNode }) {
+function Point({ icon, tone, children }: { icon: ReactNode; tone: MochiColor; children: ReactNode }) {
   return (
-    <li className="flex items-start gap-3">
-      <span className={`flex size-8 shrink-0 items-center justify-center rounded-xl ${tint}`}>{icon}</span>
-      <span className="min-w-0 pt-1 text-sm text-ink">{children}</span>
+    <li className="flex items-start gap-3 py-3">
+      <span className="zone-icon" style={toneVars(tone)} aria-hidden>
+        {icon}
+      </span>
+      <span className="min-w-0 self-center text-sm text-ink">{children}</span>
     </li>
   )
 }
@@ -245,37 +253,44 @@ function Ask({
   return (
     <div role="group" aria-labelledby={askId}>
       <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft} className="space-y-3">
-        <div className="flex items-center gap-3 rounded-3xl bg-white p-3">
-          <Avatar color={person.color} size={52} face={person.face ?? 'smile'} />
-          <h3 id={askId} className="min-w-0 font-display text-lg font-semibold text-ink">
+        <div className="flex flex-col items-center gap-2 pt-1 text-center">
+          <Avatar color={person.color} size={72} face={person.face ?? 'smile'} />
+          <h3 id={askId} className="min-w-0 font-display text-xl font-semibold text-ink">
             {t(`ปลดบล็อก${name}ไหม?`, `Unblock ${name}?`)}
           </h3>
         </div>
-        <ul id={whatId} className="space-y-3 rounded-3xl bg-white p-4">
-          <Point icon={<Eye size={17} aria-hidden />} tint="bg-sky/45">
+        <ul id={whatId} className="card divide-y divide-line/70 px-4">
+          <Point icon={<Eye size={20} strokeWidth={2.4} />} tone="sky">
             {t(`${name}จะกลับมาเห็นโปรไฟล์และชวนเล่นของเราได้ และเราก็จะเห็นของเขาด้วย`, `${name} will see your profile and invites again, and you'll see theirs`)}
           </Point>
-          <Point icon={<MessageCircleHeart size={17} aria-hidden />} tint="bg-peach/50">
+          <Point icon={<MessageCircleHeart size={20} strokeWidth={2.4} />} tone="pink">
             {t(
               'เขาทักแชทหาเราได้อีกครั้ง ตามที่ตั้งไว้ใน "ใครทักแชทหาเราได้บ้าง" และเราเลือกตอบรับเองได้เสมอ',
               'They can say hi to you again, within your "Who can say hi to me" setting, and you still choose whether to accept',
             )}
           </Point>
-          <Point icon={<LockKeyhole size={17} aria-hidden />} tint="bg-butter/50">
+          <Point icon={<LockKeyhole size={20} strokeWidth={2.4} />} tone="butter">
             {t('ถ้าเคยคุยแชทกันไว้ รูปในแชทนั้นจะยังล็อกอยู่ จนกว่าทั้งคู่จะกดยินยอมกันใหม่', 'If you chatted before, photos in that chat stay locked until you both agree again')}
           </Point>
         </ul>
-        <p className="px-1 text-xs text-ink-soft">
+        <p className="px-1 text-center text-xs text-ink-soft">
           {t('เขาจะไม่ได้รับการแจ้งเตือน และถ้าไม่สบายใจอีก บล็อกใหม่ได้ทุกเมื่อจากโปรไฟล์ของเขา', "They won't be notified, and if anything feels off again you can block them anytime from their profile")}
         </p>
       </motion.div>
       <div className={`mt-3 ${FOOTER}`}>
         <div className="flex flex-row-reverse gap-2">
-          <Button variant="dark" className="flex-1" icon={<LockKeyholeOpen size={18} aria-hidden />} aria-describedby={askId} onClick={onConfirm}>
+          {/* two equal halves; under 360px the lock icon steps aside so the words always fit */}
+          <Button
+            variant="dark"
+            className="min-w-0 flex-1 px-4 max-[359px]:px-3"
+            icon={<LockKeyholeOpen size={18} className="shrink-0 max-[359px]:hidden" aria-hidden />}
+            aria-describedby={askId}
+            onClick={onConfirm}
+          >
             {t('ปลดบล็อกเลย', 'Unblock')}
           </Button>
           {/* the safe answer gets the focus; iOS VoiceOver skips group names, so it carries the question and what happens */}
-          <Button ref={keepRef} variant="ghost" aria-describedby={`${askId} ${whatId}`} onClick={onCancel}>
+          <Button ref={keepRef} variant="secondary" className="min-w-0 flex-1 px-4 max-[359px]:px-3" aria-describedby={`${askId} ${whatId}`} onClick={onCancel}>
             {t('ยังก่อน', 'Not now')}
           </Button>
         </div>
@@ -325,11 +340,11 @@ function Done({
         </p>
       </div>
       {/* one button for both: the focus stays put when it turns from ลองอีกครั้ง into โอเค */}
-      <Button ref={okRef} block className="mt-1" aria-describedby={id} icon={failed ? <RotateCcw size={18} aria-hidden /> : undefined} onClick={failed ? onRetry : onOk}>
+      <Button ref={okRef} block size="lg" className="mt-1" aria-describedby={id} icon={failed ? <RotateCcw size={18} aria-hidden /> : undefined} onClick={failed ? onRetry : onOk}>
         {failed ? t('ลองอีกครั้ง', 'Try again') : t('โอเค', 'OK')}
       </Button>
       {failed && (
-        <Button variant="ghost" block onClick={onOk}>
+        <Button variant="secondary" block onClick={onOk}>
           {t('กลับไปที่รายชื่อ', 'Back to the list')}
         </Button>
       )}
@@ -339,15 +354,15 @@ function Done({
 
 function Loading() {
   return (
-    <div aria-hidden className="space-y-2.5">
+    <div aria-hidden className="card divide-y divide-line/70 px-4">
       {[0, 1, 2].map((i) => (
-        <div key={i} className={`flex items-center gap-3 rounded-3xl bg-white p-3 ${i ? 'opacity-70' : ''}`}>
-          <Bone className="size-11 shrink-0" />
+        <div key={i} className="flex items-center gap-3 py-3">
+          <Bone className="size-12 shrink-0" />
           <span className="min-w-0 flex-1 space-y-2">
             <Bone className="h-4 w-2/5" />
             <Bone className="h-3 w-1/3" />
           </span>
-          <Bone className="h-12 w-24 shrink-0" />
+          <Bone className="h-10 w-28 shrink-0" />
         </div>
       ))}
     </div>
@@ -356,7 +371,7 @@ function Loading() {
 
 function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-3xl bg-white px-5 py-7 text-center">
+    <div className="card flex flex-col items-center gap-3 px-6 py-8 text-center">
       <Avatar color="sky" size={72} face="sleepy" />
       <h3 className="font-display text-lg font-semibold">{t('โหลดรายชื่อไม่สำเร็จ', "Couldn't load the list")}</h3>
       <p className="max-w-xs text-sm text-ink-soft">{t('สัญญาณอาจสะดุดนิดหน่อย ลองอีกครั้งนะ', 'The connection may have hiccuped. Give it another go')}</p>
@@ -370,7 +385,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 /** The list is showing, but the latest load failed. */
 function Stale({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-butter/30 p-3 text-sm text-ink">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[1.25rem] bg-butter-light p-3 text-sm text-ink">
       <span className="min-w-0 flex-[1_1_10rem]">{t('รายชื่ออาจยังไม่อัปเดต', 'This list may be out of date')}</span>
       <Button variant="secondary" icon={<RotateCcw size={17} aria-hidden />} onClick={onRetry}>
         {t('โหลดใหม่', 'Reload')}
@@ -392,7 +407,7 @@ function Empty({ titleRef, onClose }: { titleRef: Ref<HTMLHeadingElement>; onClo
           'All calm here. If anyone ever makes you uneasy, you can block them from the More options (⋯) button on their profile',
         )}
       </p>
-      <Button block className="mt-1" onClick={onClose}>
+      <Button block size="lg" className="mt-1" onClick={onClose}>
         {t('โอเค', 'OK')}
       </Button>
     </motion.div>

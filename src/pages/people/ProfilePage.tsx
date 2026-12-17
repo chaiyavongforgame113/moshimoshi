@@ -54,6 +54,8 @@ function Profile({ user, match }: { user: User; match: MatchResult }) {
     )
   }, [params, setParams])
   const [sent, setSent] = useState<{ chatId: string; opener: string } | null>(null)
+  // the profile fades back in after the "sent" view; on first load the route wipe already shows it
+  const [swapped, setSwapped] = useState(false)
   const sentChat = useChat(sent?.chatId)
   useEffect(() => {
     // the server said no (the toast already explains): back to the profile, not a false "sent"
@@ -65,16 +67,17 @@ function Profile({ user, match }: { user: User; match: MatchResult }) {
     const chatId = sendMoshi(user.id, text)
     setSheetOpen(false)
     setSent({ chatId, opener: text })
+    setSwapped(true)
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
   }
 
   const cta =
     chat ? (
-      <ButtonLink to={`/app/chats/${chat.id}`} size="lg" className="w-full sm:w-auto" icon={<MessageCircle size={20} aria-hidden />}>
+      <ButtonLink to={`/app/chats/${chat.id}`} size="lg" className="w-full sm:w-auto sm:min-w-56" icon={<MessageCircle size={20} aria-hidden />}>
         {t('ไปที่แชท', 'Go to chat')}
       </ButtonLink>
     ) : (
-      <Button size="lg" className="w-full sm:w-auto" icon={<MessageCircleHeart size={20} aria-hidden />} onClick={() => setSheetOpen(true)}>
+      <Button size="lg" className="w-full sm:w-auto sm:min-w-56" icon={<MessageCircleHeart size={20} aria-hidden />} onClick={() => setSheetOpen(true)}>
         {t('ทักแชท', 'Say hi')}
       </Button>
     )
@@ -88,30 +91,36 @@ function Profile({ user, match }: { user: User; match: MatchResult }) {
         action={<SafetyMenu user={user} />}
       />
 
-      <AnimatePresence mode="wait" initial={false}>
+      {/* no initial={false} here: it would also stop the hero's pops, the prompt tilt-ins and the reveals on first load */}
+      <AnimatePresence mode="wait">
         {sent ? (
           <HelloSent key="sent" user={user} chatId={sent.chatId} opener={sent.opener} onBack={() => setSent(null)} />
         ) : (
-          <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <AboutBlock user={user} />
-            <div className="mt-4">
-              <ProfileHero user={user} />
-            </div>
-            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              {cta}
-              <IntroButton userId={user.id} />
-            </div>
+          <motion.div key="profile" initial={swapped ? { opacity: 0 } : false} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            {/* who they are, then the one main action, then what we share; the details after */}
+            <ProfileHero
+              user={user}
+              actions={
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center md:justify-start">
+                  {cta}
+                  <IntroButton userId={user.id} />
+                </div>
+              }
+            />
             <Reveal>
               <TagsBlock match={match} user={user} />
             </Reveal>
             <Reveal>
-              <QuizBlock user={user} />
+              <AboutBlock user={user} tone="sky" />
             </Reveal>
             <Reveal>
               <RoomsBlock user={user} />
             </Reveal>
             <Reveal>
               <PromptsBlock user={user} />
+            </Reveal>
+            <Reveal>
+              <QuizBlock user={user} />
             </Reveal>
           </motion.div>
         )}
@@ -126,7 +135,7 @@ function NotFound({ blocked = false }: { blocked?: boolean }) {
   return (
     <div>
       <PageHeader back="/app/people" title={blocked ? t('บล็อกเรียบร้อย', 'Blocked') : t('ไม่เจอเพื่อนคนนี้', "Can't find this friend")} />
-      <div className="card mt-4 flex flex-col items-center gap-3 rounded-3xl px-6 py-12 text-center">
+      <div className="card flex flex-col items-center gap-3 px-6 py-8 text-center">
         <Avatar color={blocked ? 'mint' : 'sky'} size={96} face={blocked ? 'smile' : 'sleepy'} />
         <h2 className="font-display text-xl font-semibold">{blocked ? t('บล็อกแล้วนะ พักใจได้เลย', 'Blocked. Take a breather') : t('หาเพื่อนคนนี้ไม่เจอแฮะ', "We couldn't find this friend")}</h2>
         <p className="max-w-sm text-ink-soft">
@@ -140,7 +149,7 @@ function NotFound({ blocked = false }: { blocked?: boolean }) {
                 'This friend may be taking a break, or the link might be off. Want to check out others on your wavelength?',
               )}
         </p>
-        <ButtonLink to="/app/people" className="mt-2">
+        <ButtonLink to="/app/people" block className="mt-2 sm:w-auto">
           {t('ไปหาคนคลื่นเดียวกัน', 'Find people on your wavelength')}
         </ButtonLink>
       </div>

@@ -1,5 +1,8 @@
 import {
   Ban,
+  BookOpen,
+  Clapperboard,
+  Coffee,
   Ear,
   Gamepad2,
   GraduationCap,
@@ -10,19 +13,27 @@ import {
   Luggage,
   MessagesSquare,
   Moon,
+  Mountain,
+  Music,
+  Palette,
+  PawPrint,
   Ribbon,
+  Shapes,
+  Sparkles,
   Sprout,
   Sun,
   Sunrise,
   Sunset,
   Ticket,
+  TrendingUp,
+  Tv,
   type LucideIcon,
 } from 'lucide-react'
 import type { MochiAccessory, MochiExpression } from '@/components/three'
 import { tagOf } from '@/data/tags'
 import { L, loc, t } from '@/lib/i18n'
 import { LIFE_STAGE_MAX, lifeStageLabel } from '@/lib/lifeStages'
-import type { IntentTemplate, MochiColor, OnlineSlot } from '@/lib/types'
+import type { IntentTemplate, MochiColor, OnlineSlot, TagCategory } from '@/lib/types'
 import { MAX_LOVES, MAX_STYLES, MIN_TAGS, STORY_MIN, textLength, type Draft, type ScreenKey } from './model'
 
 type ScreenLabel = { key: ScreenKey; label: string }
@@ -34,7 +45,7 @@ const SCREEN_LABELS: ScreenLabel[] = [
   loc<ScreenLabel>({ key: 'likes', label: L('เรื่องที่ชอบ', 'Interests') }),
   loc<ScreenLabel>({ key: 'loves', label: L('เรื่องที่รักมาก', 'Favorites') }),
   loc<ScreenLabel>({ key: 'intent', label: L('มาที่นี่เพื่อ…', 'Here for…') }),
-  loc<ScreenLabel>({ key: 'topic', label: L('อยากคุยเรื่องไหน', 'Topic') }),
+  loc<ScreenLabel>({ key: 'topic', label: L('หัวข้อคุย', 'Topic') }),
   loc<ScreenLabel>({ key: 'life', label: L('ช่วงชีวิต', 'Life stage') }),
   loc<ScreenLabel>({ key: 'online', label: L('ออนไลน์ช่วงไหน', 'Online times') }),
   loc<ScreenLabel>({ key: 'style', label: L('สไตล์การคุย', 'Chat style') }),
@@ -92,14 +103,33 @@ export const ACCESSORY_OPTIONS: AccessoryOption[] = [
 export const FACE_LABEL = labelsOf(FACE_OPTIONS) as Record<MochiExpression, string>
 export const ACCESSORY_LABEL = labelsOf(ACCESSORY_OPTIONS) as Record<MochiAccessory, string>
 
-type SlotOption = { id: OnlineSlot; Icon: LucideIcon; time: string }
+type SlotOption = { id: OnlineSlot; Icon: LucideIcon; time: string; color: MochiColor }
 
+/** each time of day in a colour of its own: sunrise butter, noon peach, sunset pink, night lavender */
 export const SLOT_OPTIONS: SlotOption[] = [
-  loc<SlotOption>({ id: 'morning', Icon: Sunrise, time: L('6–11 โมง', '6–11 am') }),
-  loc<SlotOption>({ id: 'afternoon', Icon: Sun, time: L('11–17 น.', '11 am–5 pm') }),
-  loc<SlotOption>({ id: 'evening', Icon: Sunset, time: L('17–21 น.', '5–9 pm') }),
-  loc<SlotOption>({ id: 'late', Icon: Moon, time: L('3 ทุ่มเป็นต้นไป', '9 pm onwards') }),
+  loc<SlotOption>({ id: 'morning', Icon: Sunrise, time: L('6–11 โมง', '6–11 am'), color: 'butter' }),
+  loc<SlotOption>({ id: 'afternoon', Icon: Sun, time: L('11–17 น.', '11 am–5 pm'), color: 'peach' }),
+  loc<SlotOption>({ id: 'evening', Icon: Sunset, time: L('17–21 น.', '5–9 pm'), color: 'pink' }),
+  loc<SlotOption>({ id: 'late', Icon: Moon, time: L('3 ทุ่มเป็นต้นไป', '9 pm onwards'), color: 'lavender' }),
 ]
+
+/** An icon per interest group ("popular" is the starting view), shown in the group's icon bubble. */
+export const CATEGORY_ICON: Record<TagCategory | 'popular', LucideIcon> = {
+  popular: TrendingUp,
+  game: Gamepad2,
+  anime: Tv,
+  music: Music,
+  film: Clapperboard,
+  food: Coffee,
+  outdoor: Mountain,
+  lang: Languages,
+  study: Laptop,
+  pet: PawPrint,
+  art: Palette,
+  book: BookOpen,
+  life: Sparkles,
+  other: Shapes,
+}
 
 export interface TemplateOption {
   id: IntentTemplate
@@ -226,7 +256,8 @@ export function mascotLine(screen: ScreenKey, d: Draft): MascotLine {
     case 'intent':
       return {
         line: t('มาที่นี่เพื่ออะไร?', 'What brings you here?'),
-        sub: t('เลือก 1 อย่าง เปลี่ยนทีหลังได้', 'Pick one. You can change it later'),
+        // "pick all that apply" sits over the tiles (StepIntent), where it stays after the first pick
+        sub: t('เปลี่ยนทีหลังได้', 'You can change it later'),
         face: 'wink',
       }
     case 'topic':

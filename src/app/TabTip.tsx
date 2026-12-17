@@ -78,11 +78,12 @@ export function TabTip({ tip, onDismiss }: { tip: TipKey | null; onDismiss: () =
           animate={{ opacity: 1, height: 'auto' }}
           exit={reduce ? { opacity: 0 } : { opacity: 0, height: 0 }}
           transition={reduce ? { duration: 0.15 } : { ...spring.soft, delay: 0.25 }}
-          className="overflow-hidden"
+          // phones: the same solid cream as the sticky page header under it, so the top strip reads as one band
+          className="-mx-4 overflow-hidden bg-cream px-4 lg:mx-0 lg:bg-transparent lg:px-0"
         >
           {/* a little room around the card so its soft shadow isn't clipped while it opens */}
           <div className="-mx-1 px-1 pt-[max(0.75rem,env(safe-area-inset-top))] pb-1 lg:pt-6">
-            <div className="glass flex items-center gap-3 rounded-[1.75rem] py-2 pr-2 pl-2.5">
+            <div className="card flex items-center gap-3 py-2 pr-2 pl-2.5">
               <Avatar color="peach" size={40} face={FACE[tip]} />
               <p className="min-w-0 flex-1 text-sm leading-snug text-ink">
                 <span className="font-display font-semibold">{t('น้องโมชิ: ', 'Little Mochi: ')}</span>

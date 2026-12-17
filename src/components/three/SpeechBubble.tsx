@@ -135,12 +135,15 @@ function BubbleBody({
   useLayoutEffect(() => {
     const el = measureRef.current
     if (!el) return
-    const read = () => setWidth(Math.ceil(el.getBoundingClientRect().width))
+    // layout width: getBoundingClientRect would include the pop-in scale (0.35) and squeeze the bubble
+    const read = () => setWidth(Math.ceil(parseFloat(getComputedStyle(el).width)))
     read()
     const ro = new ResizeObserver(read)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+    // re-read in the same commit as new content: the observer alone can land a frame or more late,
+    // and the box would still be the old size when the new line shows
+  }, [dots, current])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -187,8 +190,13 @@ function BubbleBody({
                   className="col-start-1 row-start-1 self-center"
                   initial={{ opacity: 0, y: 6, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, transition: { duration: 0.16 } }}
-                  transition={spring.soft}
+                  // leaving from the hidden bubble: gone at once, or it flashes cut off while the bubble pops back in
+                  exit={{ opacity: 0, y: -6, transition: { duration: shown ? 0.16 : 0 } }}
+                  // a beat after the box starts resizing, so a longer line never shows cut off at both ends
+                  transition={{ ...spring.soft, delay: 0.15 }}
+                  // any onUpdate keeps this fade on the main-thread clock with the box width; a compositor
+                  // fade would run ahead of a busy WebGL frame and show the line cut off anyway
+                  onUpdate={() => {}}
                 >
                   {dots ? <TypingDots /> : current}
                 </motion.span>
@@ -235,8 +243,8 @@ export function SpeechBubble({
   const viewW = useThree((s) => s.size.width)
   const portal = useMemo(() => ({ current: el }) as RefObject<HTMLElement>, [el])
   const all = useMemo(() => (lines && lines.length ? lines : [text]), [lines, text])
-  // follows the view (narrow phones get a slightly smaller bubble), 12.5–16.5px
-  const fontSize = Math.round(Math.min(16.5, Math.max(12.5, Math.min(viewH * 0.034, viewW * 0.038))) * size * 10) / 10
+  // follows the view (narrow phones get a slightly smaller bubble), up to 16.5px, never under 13px (text-xs)
+  const fontSize = Math.max(13, Math.round(Math.min(16.5, viewH * 0.034, viewW * 0.038) * size * 10) / 10)
   const floatSeed = useMemo(() => [...all.join('')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7), [all])
 
   return (

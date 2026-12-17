@@ -5,10 +5,10 @@ import { List, Note, P, Ph, Sub, tn } from './bits'
 import { LegalShell, type LegalSection } from './LegalShell'
 import { ADDRESS, COMPANY, EFFECTIVE, EMAIL, lastUpdated } from './placeholders'
 
-/** A component, so its label is read while rendering rather than when this module loads. */
+/** A component, so its label is read while rendering rather than when this module loads. Inline `py-3` (here and in Ext) only grows the tap area to 44px. */
 function PrivacyLink() {
   return (
-    <Link to="/privacy" className="font-semibold underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
+    <Link to="/privacy" className="py-3 font-semibold underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
       {t('นโยบายความเป็นส่วนตัว', 'Privacy Policy')}
     </Link>
   )
@@ -19,7 +19,7 @@ const privacyLink = <PrivacyLink />
 /** A link to another site's terms (opens in a new tab). */
 function Ext({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="py-3 font-semibold underline decoration-ink/25 underline-offset-4 hover:decoration-ink">
       {children}
     </a>
   )

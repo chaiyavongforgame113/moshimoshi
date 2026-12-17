@@ -12,10 +12,11 @@ import { ChoiceGrid } from '../parts/ChoiceGrid'
 export function StepOnline({ draft, update }: StepProps) {
   const reduce = useReducedMotion()
   return (
-    <div className="space-y-3">
+    <div className="flex flex-1 flex-col gap-3">
       <ChoiceGrid
         label={t('ช่วงเวลาที่ออนไลน์', 'Times you are online')}
-        choices={SLOT_OPTIONS.map(({ id, Icon, time }) => ({ value: id, label: ONLINE_LABEL[id], icon: <Icon size={18} strokeWidth={2.2} />, hint: time }))}
+        choices={SLOT_OPTIONS.map(({ id, Icon, time, color }) => ({ value: id, label: ONLINE_LABEL[id], icon: <Icon size={18} strokeWidth={2.3} />, hint: time, color }))}
+        stack
         selected={draft.online}
         onToggle={(value) => {
           const id = value as OnlineSlot
@@ -34,14 +35,14 @@ export function StepOnline({ draft, update }: StepProps) {
             animate={{ opacity: 1, height: 'auto', scale: 1 }}
             exit={{ opacity: 0, height: 0, scale: 0.96 }}
             transition={spring.soft}
-            className="rainbow-chip overflow-hidden rounded-2xl px-4 text-center font-display text-[15px] font-semibold text-ink"
+            className="rainbow-chip shrink-0 overflow-hidden rounded-[1.25rem] px-4 text-center font-display text-[15px] font-semibold text-ink"
           >
             <span className="flex flex-col items-center py-2.5">
               <span className="inline-flex items-center gap-2">
                 <Sparkles size={18} strokeWidth={2.4} aria-hidden className="shrink-0" />
                 {t('ออนไลน์ได้ทั้ง 24 ชั่วโมง!', "You're around 24/7!")}
               </span>
-              <span className="text-xs font-medium text-ink-soft">{t('ใครทักมาตอนไหนก็เจอกัน', 'Whenever someone says hi, you’re there')}</span>
+              <span className="font-body text-xs font-medium text-ink">{t('ใครทักมาตอนไหนก็เจอกัน', 'Whenever someone says hi, you’re there')}</span>
             </span>
           </motion.p>
         )}

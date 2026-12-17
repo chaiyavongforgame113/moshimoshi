@@ -43,7 +43,7 @@ export const MOODS: MoodDef[] = [
   }),
   loc<MoodDef>({
     key: 'tired',
-    label: L('เหนื่อยจัง', 'So tired'),
+    label: L('เหนื่อย', 'So tired'),
     say: L('วันนี้เหนื่อยจัง', "I'm so tired today"),
     Icon: BatteryLow,
     color: 'lavender',
@@ -54,7 +54,7 @@ export const MOODS: MoodDef[] = [
   }),
   loc<MoodDef>({
     key: 'lonely',
-    label: L('เหงานิดๆ', 'A bit lonely'),
+    label: L('เหงาๆ', 'A bit lonely'),
     say: L('เหงานิดๆ', 'Feeling a bit lonely'),
     Icon: CloudDrizzle,
     color: 'sky',

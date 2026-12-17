@@ -105,6 +105,12 @@ export function durationLabel(min: number): string {
   return [h ? `${h} ชม.` : '', m ? `${m} นาที` : ''].filter(Boolean).join(' ')
 }
 
+/** eventWhenLabel split for a date block: "วันนี้" / "21:00", "21 พ.ย." / "21:00" ("Nov 21," loses its comma). */
+export function whenParts(label: string): { day: string; time: string } {
+  const at = label.lastIndexOf(' ')
+  return at < 0 ? { day: '', time: label } : { day: label.slice(0, at).replace(/,$/, ''), time: label.slice(at + 1) }
+}
+
 /** Where an event lives in the app. */
 export const eventPath = (id: string) => `/app/events/${id}`
 

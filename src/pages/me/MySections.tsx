@@ -1,16 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Clock3, DoorOpen, Heart, PartyPopper, Pencil, Plus, Quote, Star, Trash2, X } from 'lucide-react'
+import { ChevronRight, Clock3, DoorOpen, Heart, PartyPopper, Pencil, Plus, Quote, Search, Star, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button, ButtonLink, Chip, IconButton, RoomIcon, Section, ShowMore, TagChip, zoneAction } from '@/components/ui'
 import { useCatalog } from '@/data/catalog'
 import { useRooms } from '@/data/hooks'
 import { promptKey, promptLabel, tagOf } from '@/data/tags'
-import { MOCHI } from '@/lib/colors'
+import { CATEGORY_COLOR } from '@/lib/colors'
 import { known, t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
-import type { Intent } from '@/lib/types'
+import type { Intent, MochiColor } from '@/lib/types'
 import { TEMPLATE_LABEL, WHEN_LABEL } from '@/pages/people/lib'
 import { ReactedBadge } from '@/pages/rooms/bits'
 
@@ -20,15 +20,16 @@ const FIRST = 3
 /** "แก้" in a zone's title band; the screen-reader name says what it edits */
 const EditLink = ({ onClick, label, what }: { onClick: () => void; label: string; what: string }) => (
   <button type="button" onClick={onClick} aria-label={what} className={zoneAction}>
-    <Pencil size={14} aria-hidden /> {label}
+    {/* the word steps aside on the narrowest phones so the title keeps one line */}
+    <Pencil size={16} strokeWidth={2.4} aria-hidden /> <span className="max-[359px]:sr-only">{label}</span>
   </button>
 )
 
-/** An empty section: one line, and the one thing to do about it (a secondary button: the page's main one is in "คลื่นชัดขึ้น"). */
-function Empty({ text, children }: { text: string; children: ReactNode }) {
+/** An empty section: a soft well with one line, and the one thing to do about it (a secondary button: the page's main one is in "คลื่นชัดขึ้น"). */
+function Empty({ text, children }: { text: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-3xl border-2 border-dashed border-line bg-white/50 p-4 sm:flex-row sm:items-center sm:p-5">
-      <p className="min-w-0 flex-1 text-ink-soft">{text}</p>
+    <div className="tile flex flex-col items-center gap-3 px-4 py-5 text-center">
+      <p className="max-w-sm text-ink-soft">{text}</p>
       {children}
     </div>
   )
@@ -40,11 +41,12 @@ export function MyTags({ onEdit }: { onEdit: () => void }) {
   // starred first, so the first few are the ones I love most
   const ordered = [...loves, ...me.tags.filter((id) => !me.loves.includes(id))].filter((id) => !!tagOf(id))
   return (
-    <section className="mt-4 px-1" aria-label={t('เรื่องที่ชอบ', 'My interests')}>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-ink-soft">{t('เรื่องที่ชอบ', 'My interests')}</h2>
-        {ordered.length > 0 && <EditLink onClick={onEdit} label={t('แก้', 'Edit')} what={t('แก้เรื่องที่ชอบ', 'Edit my interests')} />}
-      </div>
+    <Section
+      tone="pink"
+      icon={<Heart size={20} strokeWidth={2.4} />}
+      title={t('เรื่องที่ชอบ', 'My interests')}
+      action={ordered.length > 0 && <EditLink onClick={onEdit} label={t('แก้', 'Edit')} what={t('แก้เรื่องที่ชอบ', 'Edit my interests')} />}
+    >
       {ordered.length ? (
         <>
           <ShowMore
@@ -52,32 +54,37 @@ export function MyTags({ onEdit }: { onEdit: () => void }) {
             items={ordered}
             initial={8}
             getKey={(id) => id}
-            listClassName="flex flex-wrap gap-1.5"
+            listClassName="flex flex-wrap gap-2"
             itemClassName="max-w-full"
             render={(id) => {
               const tag = tagOf(id)
               if (!tag) return null
+              // each in its category's colour; a star marks the ones I love most
               return (
-                <Chip size="sm" icon={me.loves.includes(id) ? <Star size={12} strokeWidth={2.6} className="fill-butter" aria-label={t('รักมาก', 'Love it')} /> : undefined}>
+                <Chip
+                  color={CATEGORY_COLOR[tag.category]}
+                  icon={me.loves.includes(id) ? <Star size={14} strokeWidth={2.6} className="shrink-0 fill-butter-shade" aria-label={t('รักมาก', 'Love it')} /> : undefined}
+                >
                   {tag.label}
                 </Chip>
               )
             }}
           />
           {loves.length > 0 && (
-            <p className="mt-2 text-xs text-ink-soft">
+            <p className="mt-3 flex items-start gap-1.5 text-xs text-ink-soft">
+              <Star size={14} strokeWidth={2.6} className="mt-0.5 shrink-0 fill-butter-shade text-ink" aria-hidden />
               {t('ติดดาว = รักมาก ช่วยให้เจอคนคลื่นเดียวกันได้แม่นขึ้น', 'Star = love it. Helps us find people on your wavelength more accurately')}
             </p>
           )}
         </>
       ) : (
         <Empty text={t('ยังไม่ได้เลือกเรื่องที่ชอบเลย เลือกสัก 3 เรื่อง แล้วคนที่ชอบเหมือนกันจะเจอเราง่ายขึ้น', "No interests yet. Pick 3, and people who like the same things will find you more easily")}>
-          <Button variant="secondary" icon={<Heart size={17} strokeWidth={2.4} aria-hidden />} onClick={onEdit}>
+          <Button variant="secondary" icon={<Heart size={18} strokeWidth={2.4} aria-hidden />} onClick={onEdit}>
             {t('เลือกเรื่องที่ชอบ', 'Pick interests')}
           </Button>
         </Empty>
       )}
-    </section>
+    </Section>
   )
 }
 
@@ -87,12 +94,11 @@ const reactedTo = (map: Record<string, string[]>, key: string) => (Object.hasOwn
 export function MyPrompts({ onEdit }: { onEdit: () => void }) {
   const me = useMoshi((s) => s.me)
   const storySames = useCatalog((s) => s.storySames)
-  const p = MOCHI[me.color]
   const stories = me.prompts.filter((pa) => pa.text.trim() && promptLabel(pa))
   return (
     <Section
       tone="butter"
-      icon={<Quote size={18} strokeWidth={2.4} />}
+      icon={<Quote size={20} strokeWidth={2.4} />}
       title={t('เรื่องเล่าของเรา', 'My stories')}
       action={stories.length > 0 && <EditLink onClick={onEdit} label={t('แก้', 'Edit')} what={t('แก้เรื่องเล่า', 'Edit my stories')} />}
     >
@@ -102,19 +108,20 @@ export function MyPrompts({ onEdit }: { onEdit: () => void }) {
           initial={FIRST}
           getKey={(pa, i) => `${pa.promptId}-${i}`}
           listClassName="grid gap-3 sm:grid-cols-2"
-          itemClassName="overflow-hidden rounded-3xl border border-white shadow-[var(--shadow-soft)]"
+          // an odd last story spans both columns, so no row is half empty
+          itemClassName="sm:odd:last:col-span-2"
           render={(pa) => (
-            <div style={{ background: `linear-gradient(150deg, ${p.light} 0%, white 80%)` }} className="relative h-full p-5">
-              <Quote size={44} strokeWidth={1.6} aria-hidden className="absolute -top-1 right-3 text-ink opacity-10" />
-              <p className="relative text-sm font-semibold text-ink-soft">{promptLabel(pa)}</p>
-              <p className="relative mt-1.5 font-display text-lg leading-normal wrap-break-word text-ink">“{pa.text}”</p>
+            <div className="tile relative flex h-full flex-col items-start overflow-hidden p-4">
+              <Quote size={36} strokeWidth={2} aria-hidden className="absolute top-2.5 right-3 fill-butter text-butter-shade" />
+              <p className="relative pr-10 text-sm font-semibold text-ink-soft">{promptLabel(pa)}</p>
+              <p className="relative mt-1 font-display text-lg leading-normal wrap-break-word text-ink">“{pa.text}”</p>
               <ReactedBadge ids={reactedTo(storySames, promptKey(pa))} className="relative mt-3" />
             </div>
           )}
         />
       ) : (
         <Empty text={t('ยังไม่มีเรื่องเล่า ตอบคำถามสั้นๆ สักข้อ เพื่อนจะมีเรื่องเริ่มทักแชทง่ายขึ้น', 'No stories yet. Answer a quick question, so friends have something easy to say hi about')}>
-          <Button variant="secondary" icon={<Quote size={17} strokeWidth={2.4} aria-hidden />} onClick={onEdit}>
+          <Button variant="secondary" icon={<Quote size={18} strokeWidth={2.4} aria-hidden />} onClick={onEdit}>
             {t('เล่าเรื่องของเรา', 'Share a story')}
           </Button>
         </Empty>
@@ -124,7 +131,7 @@ export function MyPrompts({ onEdit }: { onEdit: () => void }) {
 }
 
 /** My open invites ("ชวนเล่น"). The database keeps at most 3, so the list never needs "ดูเพิ่ม". */
-export function MyIntents() {
+export function MyIntents({ tone = 'butter' }: { tone?: MochiColor }) {
   const intents = useMoshi((s) => s.myIntents)
   // after deleting one, the focus goes to "ชวนเพิ่ม" (or the empty state's button) instead of getting lost
   const box = useRef<HTMLDivElement>(null)
@@ -138,30 +145,35 @@ export function MyIntents() {
   return (
     <div ref={box}>
       <Section
-        tone="mint"
-        icon={<PartyPopper size={18} strokeWidth={2.4} />}
+        tone={tone}
+        icon={<PartyPopper size={20} strokeWidth={2.4} />}
         title={t('ชวนเล่นของเรา', 'My invites')}
         action={
           intents.length > 0 && intents.length < 3 ? (
             <Link to="/app/people/invites/compose" data-after-delete className={zoneAction}>
-              <Plus size={15} strokeWidth={2.6} aria-hidden /> {t('ชวนเพิ่ม', 'New invite')}
+              <Plus size={16} strokeWidth={2.6} aria-hidden />
+              {/* the words step aside on the narrowest phones so the title keeps one line */}
+              <span className="max-[359px]:sr-only">{t('ชวนเพิ่ม', 'New invite')}</span>
             </Link>
           ) : undefined
         }
       >
         {intents.length === 0 ? (
           <Empty
-            text={t(
-              'ยังไม่มีชวนเล่น ชวนเพื่อนมาทำอะไรด้วยกันสักอย่าง คนที่ชอบเรื่องเดียวกันจะได้กด "ฉันด้วย" ง่ายๆ',
-              'No invites yet. Invite people to do something together, so anyone into the same thing can tap "Me too"',
-            )}
+            text={
+              <>
+                {t('ยังไม่มีชวนเล่น ชวนเพื่อนมาทำอะไรด้วยกันสักอย่าง คนที่ชอบเรื่องเดียวกันจะได้กด', 'No invites yet. Invite people to do something together, so anyone into the same thing can tap')}{' '}
+                {/* the button's name never splits across lines (Thai breaks ฉัน|ด้วย) */}
+                <span className="whitespace-nowrap">{t('"ฉันด้วย" ง่ายๆ', '"Me too"')}</span>
+              </>
+            }
           >
             <ButtonLink variant="secondary" to="/app/people/invites/compose" data-after-delete icon={<Plus size={18} strokeWidth={2.6} aria-hidden />}>
               {t('ชวนเล่น', 'Start an invite')}
             </ButtonLink>
           </Empty>
         ) : (
-          <ul className="grid gap-3">
+          <ul className="grid gap-3 md:grid-cols-2">
             <AnimatePresence initial={false}>
               {intents.map((i) => (
                 <InviteCard key={i.id} intent={i} onRemoved={() => (refocus.current = true)} />
@@ -201,40 +213,38 @@ function InviteCard({ intent, onRemoved }: { intent: Intent; onRemoved: () => vo
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, x: 40, transition: { duration: 0.2 } }}
       transition={spring.soft}
-      className="card rounded-3xl p-4"
+      className="tile p-4"
     >
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap gap-1.5">
-            <Chip size="sm" color="butter">
-              {TEMPLATE_LABEL[intent.template]}
-            </Chip>
-            {tag && <TagChip tag={tag} size="sm" />}
-            <Chip size="sm" icon={<Clock3 size={12} aria-hidden />}>
-              {known(intent.whenLabel) ?? WHEN_LABEL[intent.when]}
-            </Chip>
-          </div>
-          <p className="mt-2 font-display text-lg leading-normal wrap-break-word">{intent.text}</p>
-          <ReactedBadge kind="metoo" ids={intent.joinedBy} className="mt-2" />
-        </div>
-        <div className="flex shrink-0 flex-col gap-1.5">
+      {/* chips and words take the full width; who joined sits bottom-left, edit and delete bottom-right */}
+      <div className="flex flex-wrap gap-1.5">
+        <Chip size="sm" color="butter">
+          {TEMPLATE_LABEL[intent.template]}
+        </Chip>
+        {tag && <TagChip tag={tag} size="sm" />}
+        <Chip size="sm" icon={<Clock3 size={12} aria-hidden />}>
+          {known(intent.whenLabel) ?? WHEN_LABEL[intent.when]}
+        </Chip>
+      </div>
+      <p className="mt-2 font-display text-lg leading-normal wrap-break-word text-ink">{intent.text}</p>
+      <div className="mt-3 flex items-center gap-2">
+        <ReactedBadge kind="metoo" ids={intent.joinedBy} className="min-w-0" />
+        <div className="ml-auto flex shrink-0 gap-2">
           <Link
             to={`/app/people/invites/compose?edit=${intent.id}`}
             aria-label={t(`แก้ไขชวนเล่น "${intent.text}"`, `Edit invite "${intent.text}"`)}
             title={t('แก้ไข', 'Edit')}
-            className="inline-flex size-11 items-center justify-center rounded-full bg-cream-3/70 text-ink hover:bg-cream-3"
+            className="inline-flex size-11 items-center justify-center rounded-full bg-white text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)] transition-[scale,background-color] duration-150 ease-squish hover:bg-cream active:scale-90"
           >
-            <Pencil size={17} aria-hidden />
+            <Pencil size={18} strokeWidth={2.4} aria-hidden />
           </Link>
           <IconButton
             id={`${ids}-delete`}
             label={t(`ลบชวนเล่น "${intent.text}"`, `Delete invite "${intent.text}"`)}
-            variant="soft"
             aria-expanded={asking}
             aria-controls={asking ? `${ids}-ask` : undefined}
             onClick={() => ask(!asking)}
           >
-            <X size={18} aria-hidden />
+            <X size={18} strokeWidth={2.4} aria-hidden />
           </IconButton>
         </div>
       </div>
@@ -250,21 +260,21 @@ function InviteCard({ intent, onRemoved }: { intent: Intent; onRemoved: () => vo
             transition={spring.soft}
             className="overflow-hidden"
           >
-            <div role="group" aria-labelledby={`${ids}-q`} className="mt-3 rounded-2xl bg-coral/15 p-3">
+            <div role="group" aria-labelledby={`${ids}-q`} className="mt-3 border-t border-line/70 pt-3">
               <p id={`${ids}-q`} className="font-display font-semibold text-ink">
                 {t('ลบชวนเล่นนี้ไหม?', 'Delete this invite?')}
               </p>
               <p id={`${ids}-what`} className="text-sm text-ink-soft">
                 {t('ลบแล้วจะหายไปเลย คนที่กด "ฉันด้วย" ไว้ก็จะไม่เห็นอีก', `It'll be gone for good, and people who tapped "Me too" won't see it anymore`)}
               </p>
-              <div className="mt-2.5 flex flex-wrap-reverse justify-end gap-2">
-                <Button ref={keep} variant="ghost" size="sm" aria-describedby={`${ids}-q ${ids}-what`} onClick={() => ask(false)}>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button ref={keep} variant="secondary" className="min-w-0 px-4 max-[359px]:px-3" aria-describedby={`${ids}-q ${ids}-what`} onClick={() => ask(false)}>
                   {t('ยังก่อน', 'Keep it')}
                 </Button>
                 <Button
                   variant="dark"
-                  size="sm"
-                  icon={<Trash2 size={15} aria-hidden />}
+                  className="min-w-0 px-4 max-[359px]:px-3"
+                  icon={<Trash2 size={17} className="shrink-0 max-[359px]:hidden" aria-hidden />}
                   onClick={() => {
                     onRemoved()
                     remove(intent.id)
@@ -288,12 +298,13 @@ export function MyRooms() {
   return (
     <Section
       tone="sky"
-      icon={<DoorOpen size={18} strokeWidth={2.4} />}
+      icon={<DoorOpen size={20} strokeWidth={2.4} />}
       title={t('ห้องของเรา', 'My rooms')}
       action={
         list.length > 0 ? (
           <Link to="/app/rooms" className={zoneAction}>
-            {t('หาห้องใหม่', 'Find a new room')}
+            <Search size={16} strokeWidth={2.6} aria-hidden />
+            <span className="max-[359px]:sr-only">{t('หาห้องใหม่', 'Find a new room')}</span>
           </Link>
         ) : undefined
       }
@@ -303,15 +314,16 @@ export function MyRooms() {
           items={list}
           initial={FIRST}
           getKey={(room) => room.id}
-          listClassName="flex flex-wrap gap-2"
-          itemClassName="max-w-full"
+          listClassName="grid gap-2.5 sm:grid-cols-2"
+          itemClassName="sm:odd:last:col-span-2"
           render={(room) => (
             <Link
               to={`/app/rooms/${room.id}`}
-              className="inline-flex h-14 max-w-full items-center gap-2.5 rounded-full bg-white py-1.5 pr-4 pl-1.5 font-display font-semibold shadow-[var(--shadow-soft)] transition-transform hover:-translate-y-0.5 active:scale-95"
+              className="tile group flex min-h-16 items-center gap-3 py-2.5 pr-3 pl-2.5 transition-[scale] duration-150 ease-squish active:scale-[0.98]"
             >
-              <RoomIcon room={room} size={42} />
-              <span className="min-w-0 truncate">{room.name}</span>
+              <RoomIcon room={room} size={44} />
+              <span className="min-w-0 flex-1 truncate font-display text-[1.0625rem] font-semibold text-ink">{room.name}</span>
+              <ChevronRight size={20} strokeWidth={2.4} className="shrink-0 text-ink-soft transition-[translate] duration-150 group-hover:translate-x-0.5" aria-hidden />
             </Link>
           )}
         />

@@ -17,27 +17,29 @@ export function WaveCardEntry({ className = 'mt-5' }: { className?: string }) {
     <>
       <Zone
         tone={archetype.tone}
-        icon={<Waves size={18} />}
+        icon={<Waves size={20} strokeWidth={2.4} />}
         title={t('บัตรคลื่นของฉัน', 'My wave card')}
         note={t('แชร์ให้เพื่อนกดมาเทียบคลื่นกัน', 'Share it so friends can compare waves with you')}
         className={className}
       >
-        <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-          <span className="relative shrink-0">
-            <Avatar color={me.color} face={me.face ?? 'happy'} size={72} />
-            <span
-              aria-hidden
-              className="absolute -right-2 -bottom-1 inline-flex size-9 items-center justify-center rounded-full bg-white text-lg shadow-[var(--shadow-soft)]"
-            >
-              {archetype.emoji}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <span className="relative shrink-0">
+              <Avatar color={me.color} face={me.face ?? 'happy'} size={72} />
+              <span
+                aria-hidden
+                className="absolute -right-2 -bottom-1 inline-flex size-9 items-center justify-center rounded-full bg-white text-lg shadow-[var(--shadow-clay)] ring-1 ring-line/70"
+              >
+                {archetype.emoji}
+              </span>
             </span>
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-ink-soft">{t('คลื่นของเราคือ', 'Your wave is')}</p>
-            <p className="font-display text-xl leading-snug font-semibold break-words text-ink">{archetype.title}</p>
-            <p className="mt-0.5 text-sm text-ink-soft">{archetype.line}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-ink-soft">{t('คลื่นของเราคือ', 'Your wave is')}</p>
+              <p className="font-display text-[1.1875rem] leading-snug font-semibold break-words text-ink">{archetype.title}</p>
+              <p className="mt-0.5 text-sm text-ink-soft">{archetype.line}</p>
+            </div>
           </div>
-          <Button variant="secondary" icon={<Share2 size={18} aria-hidden />} onClick={() => setOpen(true)} className="w-full shrink-0 sm:w-auto">
+          <Button variant="secondary" block icon={<Share2 size={18} aria-hidden />} onClick={() => setOpen(true)} className="shrink-0 sm:w-auto">
             {t('เปิดบัตรคลื่น', 'Open my card')}
           </Button>
         </div>

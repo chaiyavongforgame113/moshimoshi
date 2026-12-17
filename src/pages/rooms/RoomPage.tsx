@@ -1,15 +1,16 @@
-import { motion } from 'motion/react'
-import { ChevronLeft, DoorClosed, Info } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
+import { ChevronLeft, DoorClosed, Info, Users } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { Avatar, ButtonLink, IconButton, RoomIcon } from '@/components/ui'
 import { useDataReady, useRoom, useRoomHistoryReady, useRoomWatch } from '@/data/hooks'
 import { useIsWide } from '@/lib/hooks'
-import { t } from '@/lib/i18n'
+import { dateLocale, t } from '@/lib/i18n'
 import { spring } from '@/lib/motion'
 import { useMoshi } from '@/lib/store'
 import type { Room } from '@/lib/types'
 import { PageSkeleton } from '@/pages/people/Skeleton'
+import { LiveDot } from './bits'
 import { ChatTab } from './room/ChatTab'
 import type { Draft } from './room/Composer'
 import { useRoomToggle } from './LeaveRoom'
@@ -40,6 +41,7 @@ function RoomView({ room }: { room: Room }) {
   // the chat's join panel, then in the composer
   const [draft, setDraft] = useState<Draft | null>(null)
   const [infoOpen, setInfoOpen] = useState(false)
+  const reduce = useReducedMotion()
   const infoId = useId()
   const infoRef = useRef<HTMLDivElement>(null)
   // Watching a clip puts the player at the top, beside the chat from 1280px.
@@ -93,9 +95,10 @@ function RoomView({ room }: { room: Room }) {
   )
 
   return (
-    <div className="flex min-h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] flex-col lg:min-h-[calc(100dvh-4rem)]" style={{ '--room-bar': `${barHeight}px` } as CSSProperties}>
+    <div className="flex min-h-[calc(100dvh-var(--nav-space,0px))] flex-col lg:min-h-[calc(100dvh-4rem)]" style={{ '--room-bar': `${barHeight}px` } as CSSProperties}>
       <RoomTopBar
         room={room}
+        joined={joined}
         barRef={barRef}
         solid={watching}
         actions={
@@ -115,10 +118,10 @@ function RoomView({ room }: { room: Room }) {
       />
       <div id={infoId} ref={infoRef} hidden={!infoOpen} className="mb-4 scroll-mt-[calc(var(--room-bar)+0.5rem)]">
         {infoOpen && (
-          <>
+          <motion.div initial={reduce ? false : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={spring.soft}>
             <RoomHero room={room} joined={joined} onToggleJoin={() => toggle(room)} still={watching} />
             <RoomEventPin room={room} />
-          </>
+          </motion.div>
         )}
       </div>
       {/* phones and tablets: straight under the top bar, sticking there while the chat scrolls */}
@@ -144,13 +147,15 @@ function RoomView({ room }: { room: Room }) {
 /** The compact, sticky room header. */
 function RoomTopBar({
   room,
+  joined,
   barRef,
   solid = false,
   actions,
 }: {
   room: Room
+  joined: boolean
   barRef: RefObject<HTMLDivElement | null>
-  /** always a solid bar (a video sticks right under it) */
+  /** no cream fade under the bar (a video sticks right under it) */
   solid?: boolean
   actions: ReactNode
 }) {
@@ -162,18 +167,38 @@ function RoomTopBar({
     else navigate('/app/rooms')
   }
 
+  const members = room.memberCount + (joined ? 1 : 0)
   return (
     <div
       ref={barRef}
-      className={`safe-top sticky top-0 z-30 -mx-4 mb-3 flex items-center gap-2 px-4 pb-2 lg:mx-0 lg:rounded-b-3xl lg:px-2 lg:pt-6 ${
-        solid ? 'bg-cream' : 'bg-cream/80 backdrop-blur-xl'
+      // the PageHeader recipe: solid cream at every pointer type (MASTER §10) with a soft fade under it; no fade while a clip sticks below
+      className={`safe-top sticky top-0 z-30 -mx-4 mb-3 flex min-h-[4.25rem] items-center gap-2.5 bg-cream px-4 pb-2.5 lg:mx-0 lg:rounded-b-3xl lg:px-2 lg:pt-6 ${
+        solid ? '' : 'after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-cream after:to-transparent lg:after:hidden'
       }`}
     >
       <IconButton label={t('ย้อนกลับ', 'Back')} onClick={back}>
-        <ChevronLeft size={22} />
+        <ChevronLeft size={22} strokeWidth={2.6} aria-hidden />
       </IconButton>
-      <span className="hidden shrink-0 sm:inline-flex"><RoomIcon room={room} size={34} /></span>
-      <h1 className="min-w-0 flex-1 truncate font-display text-lg font-semibold">{room.name}</h1>
+      {/* the narrowest phones give its room to the name */}
+      <RoomIcon room={room} size={40} className="max-[359px]:hidden" />
+      <div className="min-w-0 flex-1">
+        <h1 className="truncate font-display text-[1.0625rem] leading-snug font-bold">{room.name}</h1>
+        <p className="flex min-w-0 items-center gap-1.5 text-xs leading-snug text-ink-soft">
+          {room.onlineCount > 0 ? (
+            <>
+              <LiveDot />
+              <span className="truncate">{t(`กำลังคุย ${room.onlineCount} คน`, `${room.onlineCount} chatting now`)}</span>
+            </>
+          ) : (
+            <>
+              <Users size={14} strokeWidth={2.4} aria-hidden className="shrink-0" />
+              <span className="truncate">
+                {t(`สมาชิก ${members.toLocaleString('th-TH')} คน`, `${members.toLocaleString(dateLocale())} ${members === 1 ? 'member' : 'members'}`)}
+              </span>
+            </>
+          )}
+        </p>
+      </div>
       <div className="flex shrink-0 items-center gap-2">{actions}</div>
     </div>
   )
@@ -181,7 +206,7 @@ function RoomTopBar({
 
 function RoomNotFound() {
   return (
-    <div className="flex min-h-[70dvh] flex-col items-center justify-center px-4 py-12 text-center">
+    <div className="flex min-h-[70dvh] flex-col items-center justify-center px-4 py-8 text-center">
       <div className="relative">
         <motion.span
           className="inline-flex"
@@ -192,7 +217,7 @@ function RoomNotFound() {
           <Avatar color="lavender" size={120} face="sleepy" />
         </motion.span>
         <motion.span
-          className="absolute -top-2 -right-6 flex size-12 items-center justify-center rounded-full bg-white shadow-[var(--shadow-soft)]"
+          className="absolute -top-2 -right-6 flex size-12 items-center justify-center rounded-full bg-white text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)]"
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ ...spring.bouncy, delay: 0.25 }}

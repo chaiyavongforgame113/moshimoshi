@@ -15,7 +15,7 @@ export function RichText({ text }: { text: string }) {
     <>
       {text.split(/(@\S+)/).map((part, i) =>
         part.startsWith('@') ? (
-          <b key={i} className="rounded-md bg-butter/60 px-1 font-semibold">
+          <b key={i} className="rounded-md bg-butter-light px-1 font-semibold">
             {part}
           </b>
         ) : (
@@ -66,7 +66,8 @@ export function TheirBubble({
       <div className="w-9 shrink-0">
         {head &&
           (author ? (
-            <Link to={`/app/people/${u.id}`} aria-label={t(`ดูโปรไฟล์ ${u.name}`, `See ${u.name}'s profile`)} className="block rounded-full">
+            // 36px face, 44px to hit
+            <Link to={`/app/people/${u.id}`} aria-label={t(`ดูโปรไฟล์ ${u.name}`, `See ${u.name}'s profile`)} className="relative block rounded-full after:absolute after:-inset-1">
               <Avatar color={u.color} size={36} online={u.isOnline} ring={host} />
             </Link>
           ) : (
@@ -75,18 +76,21 @@ export function TheirBubble({
       </div>
       <div className="flex max-w-[82%] min-w-0 flex-col items-start sm:max-w-[75%]">
         {head && (
-          <p className="mb-1 flex flex-wrap items-center gap-x-1.5 text-xs leading-normal">
+          <p className="mb-1 flex flex-wrap items-center gap-x-1.5 pl-1 text-xs leading-normal">
             <span className="font-display text-sm font-semibold text-ink">{u.name}</span>
-            {host && <span className="rounded-full bg-butter/70 px-2 py-px font-semibold text-ink">{t('พี่โมชิ', 'Mochi host')}</span>}
+            {host && <span className="rounded-full bg-butter-light px-2 font-semibold text-ink">{t('พี่โมชิ', 'Mochi host')}</span>}
             <span className="text-ink-soft">{known(m.at)}</span>
           </p>
         )}
-        <p className="max-w-full rounded-3xl rounded-tl-lg border border-line bg-white px-4 py-2.5 text-[15px] leading-relaxed [overflow-wrap:anywhere] text-ink shadow-[var(--shadow-soft)]">
+        {/* white clay; the first line of a run gets the little tail by the face */}
+        <p
+          className={`max-w-full rounded-[1.375rem] bg-white px-4 py-2.5 leading-relaxed [overflow-wrap:anywhere] text-ink ring-1 ring-line/70 shadow-[var(--shadow-clay)] ${head ? 'rounded-tl-md' : ''}`}
+        >
           <RichText text={m.text} />
         </p>
         {(onSame || onMore) && (
-          // gap-2: the ⋯'s wider hit area stays clear of "เหมือนกัน!"
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          // tucked under the bubble's edge like stickers (clear of its last line); gap-2: the ⋯'s wider hit area stays clear of "เหมือนกัน!"
+          <div className="relative -mt-2 flex flex-wrap items-center gap-2 pl-2.5">
             {onSame && <SameToggle on={same} onToggle={onSame} people={people} />}
             {onMore && <MoreButton name={author ? u.name : undefined} onOpen={onMore} />}
           </div>
@@ -96,19 +100,22 @@ export function TheirBubble({
   )
 }
 
-export function MyBubble({ message: m, me }: { message: ChatMessage; me: User }) {
-  const p = MOCHI[me.color]
+/**
+ * My own line: the same warm peach bubble as a one-to-one chat (MessageList), whatever my mochi's colour, so "me"
+ * reads the same everywhere (peach = me). `me` stays in the props for callers.
+ */
+export function MyBubble({ message: m }: { message: ChatMessage; me: User }) {
   return (
     <div className="flex flex-col items-end">
       <p
-        className="max-w-[82%] rounded-3xl rounded-br-lg px-4 py-2.5 text-[15px] leading-relaxed [overflow-wrap:anywhere] shadow-[var(--shadow-soft)] sm:max-w-[75%]"
-        style={{ background: `linear-gradient(160deg, ${p.light}, ${p.base})`, color: p.ink }}
+        className="max-w-[82%] rounded-[1.375rem] rounded-br-md px-4 py-2.5 leading-relaxed [overflow-wrap:anywhere] text-ink shadow-[inset_0_-2px_0_rgb(201_92_64/0.12),inset_0_1.5px_0_rgb(255_255_255/0.75),0_10px_22px_-14px_rgb(201_92_64/0.55)] sm:max-w-[75%]"
+        style={{ background: `linear-gradient(160deg, ${MOCHI.peach.light}, ${MOCHI.peach.base})` }}
       >
         <RichText text={m.text} />
       </p>
       <div className="mt-1 flex max-w-[82%] flex-wrap items-center justify-end gap-x-2 gap-y-1 sm:max-w-[75%]">
         <ReactedBadge ids={m.sameBy} />
-        <span className="mr-1 text-[11px] text-ink-soft">{known(m.at)}</span>
+        <span className="mr-1 text-xs text-ink-soft">{known(m.at)}</span>
       </div>
     </div>
   )
